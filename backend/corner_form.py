@@ -42,15 +42,29 @@ BASE_URL = "https://www.football-data.co.uk/mmz4281"
 
 # As oito ligas domésticas do quadro. As competições de selecções e as
 # europeias não têm cantos em lado nenhum que sirva, e ficam de fora.
+#
+# Aceita os dois nomes por que uma liga é chamada nesta aplicação: o código
+# do football-data.org ("PL") e o nome que o quadro usa como chave ("Premier
+# League"). Isto já se estragou uma vez — a tabela só tinha os códigos, o
+# preenchimento passava o nome, e o resultado era nenhuma liga ter cantos,
+# em silêncio, porque um .get() que falha devolve None e segue em frente.
 LEAGUE_FILES: Dict[str, str] = {
     "PPL": "P1",
+    "Liga Portugal": "P1",
     "PL": "E0",
+    "Premier League": "E0",
     "ELC": "E1",
+    "Championship": "E1",
     "PD": "SP1",
+    "La Liga": "SP1",
     "SA": "I1",
+    "Serie A": "I1",
     "BL1": "D1",
+    "Bundesliga": "D1",
     "FL1": "F1",
+    "Ligue 1": "F1",
     "DED": "N1",
+    "Eredivisie": "N1",
 }
 
 # Quantos jogos conta a "forma recente", igual ao resto da aplicação.

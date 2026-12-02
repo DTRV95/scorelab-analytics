@@ -265,3 +265,41 @@ def test_every_real_team_resolves_to_itself_and_to_nobody_else(liga):
     duplicados = {k: v for k, v in resolvidos.items() if len(v) > 1}
     assert not duplicados, f"duas equipas de {liga} na mesma: {duplicados}"
     assert len(resolvidos) == len(nomes_api)
+
+
+def test_every_league_the_board_fills_can_find_its_corner_file():
+    """A chave da liga tem de ser a mesma dos dois lados.
+
+    Esta e a falha que ja aconteceu e nao deu erro nenhum: o preenchimento
+    passava "Premier League" e a tabela so tinha "PL". LEAGUE_FILES.get()
+    devolvia None, league_rows() devolvia lista vazia, corner_record()
+    devolvia None, e o quadro saia com setenta jogos e zero cantos sem uma
+    linha de aviso em lado nenhum.
+    """
+    from football_data import SUPPORTED_LEAGUES
+
+    # As oito domesticas tem ficheiro, pelo nome E pelo codigo.
+    domesticas = {
+        "Liga Portugal", "Premier League", "Championship", "La Liga",
+        "Serie A", "Bundesliga", "Ligue 1", "Eredivisie",
+    }
+    for nome in domesticas:
+        assert nome in SUPPORTED_LEAGUES, f"{nome} deixou de ser preenchida"
+        codigo = SUPPORTED_LEAGUES[nome]
+        assert corner_form.LEAGUE_FILES.get(nome), f"{nome} sem ficheiro de cantos"
+        assert corner_form.LEAGUE_FILES.get(codigo), f"{codigo} sem ficheiro de cantos"
+        assert corner_form.LEAGUE_FILES[nome] == corner_form.LEAGUE_FILES[codigo]
+
+    # E as que nao tem cantos continuam sem, de propósito.
+    for nome in set(SUPPORTED_LEAGUES) - domesticas:
+        assert corner_form.LEAGUE_FILES.get(nome) is None, f"{nome} nao devia ter cantos"
+
+
+def test_the_league_name_and_the_league_code_give_the_same_corners():
+    semear("Premier League", [jogo("Man City", "Arsenal", 8, 3)] * 4)
+
+    pelo_nome = corner_record("Premier League", "Manchester City FC", "Arsenal FC", epoca="2627")
+    pelo_codigo = corner_record("PL", "Manchester City FC", "Arsenal FC", epoca="2627")
+
+    assert pelo_nome is not None
+    assert pelo_nome == pelo_codigo
