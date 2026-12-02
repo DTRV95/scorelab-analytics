@@ -16,6 +16,10 @@ import model
 from model import (
     CALIBRATION_INTERCEPT,
     CALIBRATION_SLOPE,
+    GOALS_SHRINK_BASE,
+    GOALS_SHRINK_MAX_FACTOR,
+    GOALS_SHRINK_MIN_FACTOR,
+    GOALS_SHRINK_SLOPE,
     MARKET_CALIBRATION,
     MIN_HEADLINE_PCT,
     analisar_jogo,
@@ -26,6 +30,7 @@ from model import (
     pick_headline_market,
     probabilidades_jogo,
     settle_markets,
+    shrink_towards_average_total,
 )
 
 LEAGUE_HOME = 1.49
@@ -90,22 +95,77 @@ def test_average_teams_predict_an_average_scoreline():
 
 
 def test_average_match_markets_are_not_skewed_to_unders():
-    """O chão desceu de 44 para 42, e a razão fica escrita.
+    """O chão está em 42, e a razão fica escrita.
 
     Um jogo exactamente médio tem lambda 2,63, e a Poisson desse lambda dá
-    49,0% de mais de 2.5. O modelo calibrado dá 43,9%: a correcção por
-    mercado é um desvio constante em log-odds, acerta na média do conjunto
-    de jogos e empurra de mais os jogos de poucos golos. É o preço de
-    corrigir à saída em vez de corrigir o lambda na origem, e está
-    apontado em MARKET_CALIBRATION como o passo seguinte.
+    49,0% de mais de 2.5. O modelo dá 45,3%.
 
-    O que este teste guarda continua a ser o que guardava: a regressão que
-    arrastava os golos para zero. 43,9% não é zero; 30% seria."""
+    O chão esteve em 44, desceu para 42 quando a correcção por mercado era a
+    única que havia (dava 43,9%), e fica em 42 agora que o encolhimento do
+    total também entrou (dá 45,3%). Os 3,7 pontos que faltam são a correcção
+    a ser feita duas vezes, o que está dito e contado em MARKET_CALIBRATION:
+    enquanto os desvios de saída não forem medidos outra vez com o
+    encolhimento a correr, os golos leem baixo.
+
+    O que este teste guarda é a regressão que arrastava os golos para zero.
+    45,3% não é zero; 30% seria."""
     result = analisar_jogo(average_match(9))
     probs = {m["mercado"]: m["prob_usada_pct"] for m in result["mercados"]}
 
     assert 42 <= probs["Mais de 2.5 Golos"] <= 60, probs["Mais de 2.5 Golos"]
     assert 46 <= probs["Ambas Marcam"] <= 62, probs["Ambas Marcam"]
+
+
+def test_shrinking_the_total_keeps_the_ratio_between_the_sides():
+    """A razão entre as equipas é a parte que o modelo acerta, e não se mexe.
+
+    Encolher cada lado em separado piora o 1X2 (Brier 0,61883 contra 0,61805
+    de não corrigir nada, em 5 952 jogos fora da amostra). Escalar os dois
+    pelo mesmo factor melhora-o (0,61777). A diferença entre as duas coisas é
+    exactamente esta razão.
+    """
+    for home, away in [(0.6, 0.4), (1.0, 0.8), (1.45, 1.15), (2.0, 1.5), (3.2, 2.6)]:
+        novo_home, novo_away = shrink_towards_average_total(home, away)
+        assert novo_home / novo_away == pytest.approx(home / away, rel=1e-9)
+
+
+def test_shrinking_the_total_pulls_towards_the_rate_that_happens():
+    """O ponto fixo é a média de golos que acontece mesmo.
+
+    1,45 / (1 - 0,475) = 2,762, e os 23 643 jogos marcaram 2,7614 de média.
+    O parâmetro não foi escolhido para lá cair: saiu da verosimilhança e caiu.
+    """
+    fixo = GOALS_SHRINK_BASE / (1 - GOALS_SHRINK_SLOPE)
+    assert fixo == pytest.approx(2.761, abs=0.01)
+
+    # Um jogo de muitos golos desce, um de poucos sobe, e o ponto fixo fica.
+    alto = sum(shrink_towards_average_total(2.4, 1.8))
+    assert 4.2 > alto > fixo
+
+    baixo = sum(shrink_towards_average_total(1.0, 0.8))
+    assert 1.8 < baixo < fixo
+
+    parado = sum(shrink_towards_average_total(fixo / 2, fixo / 2))
+    assert parado == pytest.approx(fixo, abs=1e-9)
+
+
+def test_shrinking_the_total_does_not_extrapolate_past_what_was_measured():
+    """A recta foi medida entre 1,6 e 4,6 de total. Fora disso, travão.
+
+    Os limites deste ficheiro deixam o lambda descer a 0,15 por lado. Sem
+    travão, um jogo de 0,30 de total pediria 1,59 — cinco vezes mais, tirado
+    de uma faixa onde não há jogos nenhuns para medir.
+    """
+    muito_baixo = sum(shrink_towards_average_total(0.15, 0.15))
+    assert muito_baixo == pytest.approx(0.30 * GOALS_SHRINK_MAX_FACTOR, abs=1e-9)
+
+    muito_alto = sum(shrink_towards_average_total(3.8, 3.4))
+    assert muito_alto == pytest.approx(7.2 * GOALS_SHRINK_MIN_FACTOR, abs=1e-9)
+
+    # E dentro da faixa com jogos nenhum travão pega.
+    for total in (1.6, 2.0, 2.6, 3.5, 4.6):
+        factor = sum(shrink_towards_average_total(total / 2, total / 2)) / total
+        assert GOALS_SHRINK_MIN_FACTOR < factor < GOALS_SHRINK_MAX_FACTOR
 
 
 def test_complementary_markets_sum_to_one():
