@@ -416,20 +416,32 @@ def test_calibration_leaves_a_forecast_it_has_nothing_to_say_about():
 
 
 def test_each_market_carries_its_own_measured_bias():
-    """Measured on 692 fixtures of nine competitions: the simulation makes
-    matches too one-sided. Both teams scoring landed 61% of the times it was
-    called at 52%, more than 2.5 landed 58% against 52% — and more than 3.5,
-    the blowout it pays for those with, landed slightly less than it said."""
+    """Medido em 625 jogos entre 13 de Outubro e 1 de Dezembro.
+
+    A tabela anterior foi ajustada a 15 de Outubro sobre uma subestimativa
+    — "ambas marcam" entrava 61% das vezes que era dada a 52% — e passou do
+    ponto: com ela, passou a ser dada a 63,3% e a entrar 53,4%. Espelhos. O
+    valor que entra aqui em cada mercado é o que o quadro produzia **antes**
+    do desvio desse mercado, e o que sai é onde a realidade o pôs.
+    """
     # O valor cru que a curva global transforma em cada média medida.
     def raw(target: float) -> float:
         z = math.log(target / (1 - target))
         return 100 / (1 + math.exp(-((z - CALIBRATION_INTERCEPT) / CALIBRATION_SLOPE)))
 
-    assert calibrate_pct(raw(0.524), "Ambas Marcam") == pytest.approx(61.0, abs=0.2)
-    assert calibrate_pct(raw(0.520), "Mais de 2.5 Golos") == pytest.approx(57.8, abs=0.2)
+    assert calibrate_pct(raw(0.548), "Ambas Marcam") == pytest.approx(53.4, abs=0.4)
+    assert calibrate_pct(raw(0.558), "Mais de 2.5 Golos") == pytest.approx(55.8, abs=0.4)
+    assert calibrate_pct(raw(0.278), "Empate") == pytest.approx(20.2, abs=0.4)
+    assert calibrate_pct(raw(0.325), "Fora") == pytest.approx(34.7, abs=0.4)
+    assert calibrate_pct(raw(0.497), "1X e Mais de 1.5 Golos") == pytest.approx(
+        50.7, abs=0.4
+    )
+    # A casa é a referência do trio, que é renormalizado: só os desvios
+    # relativos contam, por isso esta fica onde estava.
     assert calibrate_pct(raw(0.394), "Casa") == pytest.approx(44.1, abs=0.2)
-    assert calibrate_pct(raw(0.320), "Fora") == pytest.approx(28.7, abs=0.2)
-    # Mais de 3.5 é o único mercado de golos que o modelo exagerava.
+    # Mais de 3.5 desvia 2,6 pontos com margem de 3,8 — não fala, não se
+    # mexe. Corrigir um mercado dentro da própria margem é ajustar ruído, e
+    # foi testado fora da amostra: o "2X e Mais de 1.5" piorou.
     assert calibrate_pct(raw(0.361), "Mais de 3.5 Golos") < 36.1
     # Um mercado sem viés medido continua só com a curva de todos.
     assert calibrate_pct(60, "Mercado que não existe") == calibrate_pct(60)
