@@ -145,3 +145,123 @@ def test_the_season_code_turns_over_in_july():
     assert season_code(date(2027, 5, 20)) == "2627"
     assert season_code(date(2027, 7, 1)) == "2728"
     assert season_code(date(2026, 6, 30)) == "2526"
+
+
+# As equipas como o football-data.co.uk as escreve (epoca 2026/27) e como o
+# football-data.org as escreve. Os dois lados sao reais, copiados dos dados.
+LIGAS_REAIS = {
+    "PL": (
+        "Arsenal|Aston Villa|Bournemouth|Brentford|Brighton|Chelsea|Coventry|"
+        "Crystal Palace|Everton|Fulham|Hull|Ipswich|Leeds|Liverpool|Man City|"
+        "Man United|Newcastle|Nott'm Forest|Sunderland|Tottenham",
+        [
+            "Arsenal FC", "Aston Villa FC", "AFC Bournemouth", "Brentford FC",
+            "Brighton & Hove Albion FC", "Chelsea FC", "Coventry City FC",
+            "Crystal Palace FC", "Everton FC", "Fulham FC", "Hull City AFC",
+            "Ipswich Town FC", "Leeds United FC", "Liverpool FC",
+            "Manchester City FC", "Manchester United FC", "Newcastle United FC",
+            "Nottingham Forest FC", "Sunderland AFC", "Tottenham Hotspur FC",
+        ],
+    ),
+    "PD": (
+        "Alaves|Ath Bilbao|Ath Madrid|Barcelona|Betis|Celta|Elche|Espanol|"
+        "Getafe|La Coruna|Levante|Malaga|Osasuna|Real Madrid|Santander|Sevilla|"
+        "Sociedad|Valencia|Vallecano|Villarreal",
+        [
+            "Deportivo Alavés", "Athletic Club", "Club Atlético de Madrid",
+            "FC Barcelona", "Real Betis Balompié", "RC Celta de Vigo", "Elche CF",
+            "RCD Espanyol de Barcelona", "Getafe CF", "RC Deportivo de La Coruña",
+            "Levante UD", "Málaga CF", "CA Osasuna", "Real Madrid CF",
+            "Real Racing Club de Santander", "Sevilla FC",
+            "Real Sociedad de Fútbol", "Valencia CF", "Rayo Vallecano de Madrid",
+            "Villarreal CF",
+        ],
+    ),
+    "SA": (
+        "Atalanta|Bologna|Cagliari|Como|Fiorentina|Frosinone|Genoa|Inter|"
+        "Juventus|Lazio|Lecce|Milan|Monza|Napoli|Parma|Roma|Sassuolo|Torino|"
+        "Udinese|Venezia",
+        [
+            "Atalanta BC", "Bologna FC 1909", "Cagliari Calcio", "Como 1907",
+            "ACF Fiorentina", "Frosinone Calcio", "Genoa CFC",
+            "FC Internazionale Milano", "Juventus FC", "SS Lazio", "US Lecce",
+            "AC Milan", "AC Monza", "SSC Napoli", "Parma Calcio 1913", "AS Roma",
+            "US Sassuolo Calcio", "Torino FC", "Udinese Calcio", "Venezia FC",
+        ],
+    ),
+    "BL1": (
+        "Augsburg|Bayern Munich|Dortmund|Ein Frankfurt|Elversberg|FC Koln|"
+        "Freiburg|Hamburg|Hoffenheim|Leverkusen|M'gladbach|Mainz|Paderborn|"
+        "RB Leipzig|Schalke 04|Stuttgart|Union Berlin|Werder Bremen",
+        [
+            "FC Augsburg", "FC Bayern München", "Borussia Dortmund",
+            "Eintracht Frankfurt", "SV Elversberg", "1. FC Köln",
+            "Sport-Club Freiburg", "Hamburger SV", "TSG 1899 Hoffenheim",
+            "Bayer 04 Leverkusen", "Borussia Mönchengladbach", "1. FSV Mainz 05",
+            "SC Paderborn 07", "RB Leipzig", "FC Schalke 04", "VfB Stuttgart",
+            "1. FC Union Berlin", "SV Werder Bremen",
+        ],
+    ),
+    "FL1": (
+        "Angers|Auxerre|Brest|Le Havre|Le Mans|Lens|Lille|Lorient|Lyon|"
+        "Marseille|Monaco|Nice|Paris FC|Paris SG|Rennes|Strasbourg|Toulouse|Troyes",
+        [
+            "Angers SCO", "AJ Auxerre", "Stade Brestois 29", "Le Havre AC",
+            "Le Mans FC", "RC Lens", "LOSC Lille", "FC Lorient",
+            "Olympique Lyonnais", "Olympique de Marseille", "AS Monaco FC",
+            "OGC Nice", "Paris FC", "Paris Saint-Germain FC",
+            "Stade Rennais FC 1901", "RC Strasbourg Alsace", "Toulouse FC",
+            "ESTAC Troyes",
+        ],
+    ),
+    "PPL": (
+        "Academico Viseu|Alverca|Arouca|Benfica|Casa Pia|Estoril|Estrela|"
+        "Famalicao|Gil Vicente|Guimaraes|Maritimo|Moreirense|Nacional|Porto|"
+        "Rio Ave|Santa Clara|Sp Braga|Sp Lisbon",
+        [
+            "Académico de Viseu FC", "FC Alverca", "FC Arouca", "SL Benfica",
+            "Casa Pia AC", "GD Estoril Praia", "CF Estrela da Amadora",
+            "FC Famalicão", "Gil Vicente FC", "Vitória SC", "CS Marítimo",
+            "Moreirense FC", "CD Nacional", "FC Porto", "Rio Ave FC",
+            "CD Santa Clara", "SC Braga", "Sporting CP",
+        ],
+    ),
+    "DED": (
+        "Ajax|AZ Alkmaar|Cambuur|Den Haag|Excelsior|Feyenoord|For Sittard|"
+        "Go Ahead Eagles|Groningen|Heerenveen|Nijmegen|PSV Eindhoven|"
+        "Sparta Rotterdam|Telstar|Twente|Utrecht|Willem II|Zwolle",
+        [
+            "AFC Ajax", "AZ", "SC Cambuur-Leeuwarden", "ADO Den Haag",
+            "SBV Excelsior", "Feyenoord Rotterdam", "Fortuna Sittard",
+            "Go Ahead Eagles", "FC Groningen", "SC Heerenveen", "NEC Nijmegen",
+            "PSV", "Sparta Rotterdam", "SC Telstar", "FC Twente", "FC Utrecht",
+            "Willem II Tilburg", "PEC Zwolle",
+        ],
+    ),
+}
+
+
+@pytest.mark.parametrize("liga", sorted(LIGAS_REAIS))
+def test_every_real_team_resolves_to_itself_and_to_nobody_else(liga):
+    """Os 132 nomes reais das sete ligas que cabem aqui, nos dois alfabetos.
+
+    Este teste e a rede. O casamento de nomes e a parte desta funcionalidade
+    que se estraga sozinha — muda um nome, sobe uma equipa de divisao — e uma
+    equipa sem cantos nao da erro nenhum, so desaparece do ecra.
+
+    Guarda as duas falhas: a que nao casa (fica sem cantos) e a que casa com
+    a equipa errada (mostra os cantos do vizinho). A segunda e pior, e ja
+    aconteceu: o "RCD Espanyol de Barcelona" resolvia para o Barcelona.
+    """
+    nomes_csv, nomes_api = LIGAS_REAIS[liga]
+    csv = nomes_csv.split("|")
+
+    resolvidos = {}
+    for api in nomes_api:
+        achado = corner_form.resolve_team(csv, api)
+        assert achado is not None, f"{api} nao casou com nada em {liga}"
+        resolvidos.setdefault(achado, []).append(api)
+
+    duplicados = {k: v for k, v in resolvidos.items() if len(v) > 1}
+    assert not duplicados, f"duas equipas de {liga} na mesma: {duplicados}"
+    assert len(resolvidos) == len(nomes_api)

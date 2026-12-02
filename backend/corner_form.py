@@ -99,7 +99,10 @@ _EXCECOES: Dict[str, Tuple[str, ...]] = {
     "ath bilbao": ("athletic club", "athletic bilbao"),
     "sociedad": ("real sociedad",),
     "betis": ("real betis", "real betis balompie"),
-    "espanol": ("espanyol", "rcd espanyol"),
+    # Sem o "espanyol barcelona", a regra solta dava o Espanyol ao Barcelona:
+    # "barcelona" cabe dentro de "espanyol barcelona" e era o unico candidato,
+    # logo a unicidade nao salvava. E o pior falso positivo que apanhei.
+    "espanol": ("espanyol", "rcd espanyol", "espanyol barcelona", "rcd espanyol barcelona"),
     "vallecano": ("rayo vallecano",),
     "la coruna": ("deportivo la coruna", "deportivo"),
     "celta": ("celta vigo", "celta de vigo"),
@@ -118,11 +121,19 @@ _EXCECOES: Dict[str, Tuple[str, ...]] = {
     "den haag": ("ado den haag",),
     "zwolle": ("pec zwolle",),
     "sparta rotterdam": ("sparta",),
-    "inter": ("internazionale", "inter milan"),
+    "inter": ("internazionale", "inter milan", "internazionale milano", "inter milano"),
     "milan": ("ac milan",),
     "roma": ("as roma",),
     "napoli": ("ssc napoli",),
     "juventus": ("juventus turin",),
+    "brest": ("stade brestois 29", "stade brestois", "brestois"),
+    "rennes": ("stade rennais 1901", "stade rennais", "rennais"),
+    "le havre": ("le havre ac", "havre"),
+    "monaco": ("as monaco",),
+    "nice": ("ogc nice",),
+    "lille": ("losc lille", "losc"),
+    "strasbourg": ("rc strasbourg alsace", "strasbourg alsace"),
+    "troyes": ("estac troyes", "estac"),
 }
 
 
@@ -139,31 +150,63 @@ def normalise(nome: str) -> str:
     return " ".join(palavras)
 
 
-def same_team(csv_name: str, api_name: str) -> bool:
-    """Se os dois nomes são a mesma equipa, com confiança bastante.
-
-    Em caso de dúvida diz que não. Um falso negativo esconde os cantos de um
-    jogo; um falso positivo mostra os cantos de outra equipa como se fossem
-    desta.
-    """
+def exact_or_alias(csv_name: str, api_name: str) -> bool:
+    """Igual depois de normalizar, ou um alias escrito à mão."""
     a, b = normalise(csv_name), normalise(api_name)
     if not a or not b:
         return False
     if a == b:
         return True
+    return any(normalise(alias) == b for alias in _EXCECOES.get(a, ()))
 
-    for alias in _EXCECOES.get(a, ()):
-        if normalise(alias) == b:
-            return True
 
+def loose_match(csv_name: str, api_name: str) -> bool:
+    """Um nome inteiro contido no outro, palavra a palavra.
+
+    Sozinha esta regra é perigosa — "Paris" cabe dentro de "Paris FC" e de
+    "Paris Saint-Germain" — e por isso nunca é usada sozinha: quem decide é
+    resolve_team(), que só aceita quando há um único candidato na liga.
+    """
+    a, b = normalise(csv_name), normalise(api_name)
+    if not a or not b:
+        return False
     pa, pb = a.split(), b.split()
-    # Um nome inteiro contido no outro só conta com duas palavras ou mais:
-    # "real" dentro de "real madrid" e "real sociedad" casava com os dois.
-    if len(pa) >= 2 and all(p in pb for p in pa):
-        return True
-    if len(pb) >= 2 and all(p in pa for p in pb):
-        return True
-    return False
+    if not pa or not pb:
+        return False
+    return all(p in pb for p in pa) or all(p in pa for p in pb)
+
+
+def resolve_team(csv_names, api_name: str) -> Optional[str]:
+    """Qual das equipas do CSV é esta, ou nenhuma.
+
+    Duas passagens, e a ordem importa. Primeiro o nome exacto e os aliases,
+    que são deliberados; só se isso não resolver é que entra a regra solta,
+    e aí exige-se que haja UM candidato e não mais.
+
+    A unicidade é o que torna a regra solta segura. "Tottenham" encontra um
+    só "Tottenham Hotspur" e passa; "Paris" encontraria o Paris FC e o Paris
+    SG, fica ambíguo, e devolve nada. Melhor um jogo sem cantos do que os
+    cantos do vizinho.
+    """
+    nomes = [n for n in csv_names if n]
+
+    certos = [n for n in nomes if exact_or_alias(n, api_name)]
+    if len(certos) == 1:
+        return certos[0]
+    if len(certos) > 1:
+        return None
+
+    soltos = [n for n in nomes if loose_match(n, api_name)]
+    return soltos[0] if len(soltos) == 1 else None
+
+
+def same_team(csv_name: str, api_name: str) -> bool:
+    """Se dois nomes sozinhos são a mesma equipa, sem a liga por perto.
+
+    Só o exacto e os aliases. A regra solta precisa de saber quem mais há na
+    liga para ser segura, e isso é trabalho de resolve_team().
+    """
+    return exact_or_alias(csv_name, api_name)
 
 
 def season_code(hoje: Optional[date] = None) -> str:
@@ -209,6 +252,13 @@ def league_rows(league_code: str, epoca: Optional[str] = None) -> List[dict]:
     return linhas
 
 
+def _team_names(linhas: List[dict]) -> List[str]:
+    nomes = {(l.get("HomeTeam") or "").strip() for l in linhas}
+    nomes |= {(l.get("AwayTeam") or "").strip() for l in linhas}
+    nomes.discard("")
+    return sorted(nomes)
+
+
 def _inteiro(valor: Optional[str]) -> Optional[int]:
     try:
         return int(float(valor))
@@ -232,28 +282,31 @@ def corner_record(
     if not linhas:
         return None
 
+    # Primeiro decide-se QUEM sao as duas equipas, uma unica vez e com toda a
+    # liga a vista. So depois se contam jogos: assim a mesma decisao vale
+    # para todas as linhas, e nao ha o risco de uma linha casar e outra nao.
+    nomes_csv = _team_names(linhas)
+    nome_casa = resolve_team(nomes_csv, home_name)
+    nome_fora = resolve_team(nomes_csv, away_name)
+    if not nome_casa or not nome_fora:
+        return None
+
     casa = {"games": 0, "for": 0, "against": 0, "recent": []}
     fora = {"games": 0, "for": 0, "against": 0, "recent": []}
 
-    nomes_csv = set()
     for linha in linhas:
         anfitriao = (linha.get("HomeTeam") or "").strip()
         visitante = (linha.get("AwayTeam") or "").strip()
-        if not anfitriao or not visitante:
-            continue
-        nomes_csv.add(anfitriao)
-        nomes_csv.add(visitante)
-
         hc, ac = _inteiro(linha.get("HC")), _inteiro(linha.get("AC"))
         if hc is None or ac is None:
             continue
 
-        if same_team(anfitriao, home_name):
+        if anfitriao == nome_casa:
             casa["games"] += 1
             casa["for"] += hc
             casa["against"] += ac
             casa["recent"].append((hc, ac))
-        if same_team(visitante, away_name):
+        if visitante == nome_fora:
             fora["games"] += 1
             fora["for"] += ac
             fora["against"] += hc
@@ -320,8 +373,5 @@ def unmatched(league_code: str, nomes: List[str], epoca: Optional[str] = None) -
     if not linhas:
         return list(nomes)
 
-    do_csv = {(l.get("HomeTeam") or "").strip() for l in linhas}
-    do_csv |= {(l.get("AwayTeam") or "").strip() for l in linhas}
-    do_csv.discard("")
-
-    return [n for n in nomes if not any(same_team(c, n) for c in do_csv)]
+    do_csv = _team_names(linhas)
+    return [n for n in nomes if resolve_team(do_csv, n) is None]
