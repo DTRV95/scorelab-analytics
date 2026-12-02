@@ -404,6 +404,42 @@ def corner_record(
     }
 
 
+def match_corners(
+    league_code: str,
+    home_name: str,
+    away_name: str,
+    epoca: Optional[str] = None,
+    blocking: bool = False,
+) -> Optional[Tuple[int, int]]:
+    """Os cantos que um jogo ja disputado deu, para o conferir.
+
+    Devolve None enquanto o CSV nao trouxer esse jogo. O football-data.co.uk
+    publica a jornada umas horas depois dela acabar, logo um jogo de hoje a
+    noite so e conferivel amanha — e nao ter resposta ainda nao e o mesmo que
+    ter dado zero cantos.
+    """
+    linhas = league_rows(league_code, epoca, blocking=blocking)
+    if not linhas:
+        return None
+
+    nomes = _team_names(linhas)
+    nome_casa = resolve_team(nomes, home_name)
+    nome_fora = resolve_team(nomes, away_name)
+    if not nome_casa or not nome_fora:
+        return None
+
+    for linha in linhas:
+        if (linha.get("HomeTeam") or "").strip() != nome_casa:
+            continue
+        if (linha.get("AwayTeam") or "").strip() != nome_fora:
+            continue
+        hc, ac = _inteiro(linha.get("HC")), _inteiro(linha.get("AC"))
+        if hc is None or ac is None:
+            return None
+        return hc, ac
+    return None
+
+
 def league_corner_averages(
     league_code: str, epoca: Optional[str] = None, blocking: bool = False
 ) -> Optional[Dict[str, float]]:

@@ -312,3 +312,19 @@ def has_corner_data(data) -> bool:
     if casa is None or fora is None:
         return False
     return _jogos(data, "casa") > 0 and _jogos(data, "fora") > 0
+
+
+def settle_corner_markets(home_corners: int, away_corners: int) -> Dict[str, bool]:
+    """Que linhas de cantos entraram, dado o que o jogo deu.
+
+    Le as mesmas CORNER_LINES que a previsao usa, para uma linha nao poder
+    querer dizer uma coisa quando e prevista e outra quando e conferida.
+    """
+    total = max(int(home_corners), 0) + max(int(away_corners), 0)
+
+    settled: Dict[str, bool] = {}
+    for linha in CORNER_LINES:
+        acima = total > linha
+        settled[f"Mais de {linha} Cantos"] = acima
+        settled[f"Menos de {linha} Cantos"] = not acima
+    return settled

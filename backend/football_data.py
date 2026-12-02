@@ -1088,6 +1088,28 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
             skipped += 1
             continue
 
+        # Os cantos conferem-se à parte porque vêm de outra fonte, e podem
+        # não estar lá ainda: o football-data.co.uk publica a jornada umas
+        # horas depois dela acabar, logo um jogo desta noite só é conferível
+        # amanhã. Não ter resposta não é o mesmo que ter dado zero cantos, e
+        # por isso os mercados de cantos ficam simplesmente de fora da
+        # contagem em vez de entrarem como falhados.
+        from corner_form import match_corners
+        from corners import settle_corner_markets
+
+        nome_casa = (played.get("homeTeam") or {}).get("shortName") or (
+            played.get("homeTeam") or {}
+        ).get("name")
+        nome_fora = (played.get("awayTeam") or {}).get("shortName") or (
+            played.get("awayTeam") or {}
+        ).get("name")
+
+        cantos_reais = None
+        if nome_casa and nome_fora:
+            cantos_reais = match_corners(league_key, nome_casa, nome_fora)
+        if cantos_reais:
+            outcomes.update(settle_corner_markets(*cantos_reais))
+
         # Todos os mercados marcados, e não só o que ficou à frente.
         #
         # A tabela que se abre num jogo tem quinze linhas, e depois do apito
@@ -1118,6 +1140,11 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
                 "kickoff": kickoff,
                 "home_goals": home_goals,
                 "away_goals": away_goals,
+                # Nulos quando a jornada ainda nao foi publicada na fonte dos
+                # cantos. Nulo quer dizer "ainda nao se sabe", nao "zero".
+                "home_corners": cantos_reais[0] if cantos_reais else None,
+                "away_corners": cantos_reais[1] if cantos_reais else None,
+                "total_cantos_esperados": forecast.get("total_cantos_esperados"),
                 "headline_market": headline["mercado"],
                 "headline_pct": headline["probabilidade_pct"],
                 "league_pct": rates.get(headline["mercado"]),
