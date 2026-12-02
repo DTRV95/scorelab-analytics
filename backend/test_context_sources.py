@@ -2,6 +2,7 @@
 
 import io
 import json
+import time
 import urllib.error
 import urllib.request
 
@@ -20,7 +21,26 @@ class _Answer(io.BytesIO):
 
 # --- notícias -----------------------------------------------------------
 
-def _rss(*titles, pub="Wed, 21 Oct 2026 10:00:00 +0000"):
+def _ontem() -> str:
+    """Uma data que está sempre dentro da janela das notícias.
+
+    Estava aqui uma data escrita à mão, 21 de Outubro de 2026. A janela
+    é de sete dias, por isso a 28 desse mês a data saiu dela e levou
+    sete testes atrás de si — testes sobre ler, desduplicar e separar
+    títulos, nenhum deles sobre a janela. Um teste que depende do dia
+    em que corre não falha quando o código parte; falha sozinho, e
+    quando parte a sério já ninguém olha.
+
+    Quem quer mesmo testar a janela passa `pub` à mão, e há um teste
+    que faz isso.
+    """
+    return time.strftime(
+        "%a, %d %b %Y %H:%M:%S +0000", time.gmtime(time.time() - 86400)
+    )
+
+
+def _rss(*titles, pub=None):
+    pub = pub or _ontem()
     items = "".join(
         f"<item><title>{title}</title>"
         f"<link>https://exemplo.pt/{i}</link>"
