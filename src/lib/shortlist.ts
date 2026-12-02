@@ -69,28 +69,58 @@ export function onShortlist(match: Pick): boolean {
  *     mercados que levam o empate   n=128   diz 69.1%   entra 57.0%   ±8.8
  *     golos e resultado seco        n=151   diz 67.3%   entra 57.0%   ±8.1
  *
- * Abaixo dos 55% não se corrige nada. A faixa dos 35% entrou sete pontos
- * acima do prometido, e corrigir para cima baixaria o preço mínimo — ou
- * seja, mandaria aceitar odds piores por causa de uma medição que mal
- * passa a margem. O erro que custa dinheiro é só num sentido.
+ * Não se corrige para cima em lado nenhum. A faixa dos 35% entrou sete
+ * pontos acima do prometido, e corrigir para cima baixaria o preço
+ * mínimo — ou seja, mandaria aceitar odds piores por causa de uma
+ * medição que mal passa a margem.
  *
- * A rampa entre 55 e 60 existe para não haver um degrau: sem ela, 59,9%
- * e 60,1% pediriam preços a treze cêntimos de distância.
+ * A rampa existe para não haver um degrau: sem ela, duas
+ * probabilidades a um décimo de distância pediriam preços a treze
+ * cêntimos uma da outra.
+ *
+ * (Os números acima são de 279 previsões. A curva que está em uso
+ * abaixo foi refeita com 9375 e as faixas mudaram — a nota ao lado das
+ * constantes tem a medição actual.)
  */
 /**
- * Onze pontos, que é o extremo pessimista do que está medido.
+ * Sete pontos, a partir dos 50 e a subir até aos 72.
  *
- * Em 1695 previsões conferidas, acima dos 60% o modelo promete 69,0% e
- * entrega 62,4%: um desvio de 6,6 pontos com margem de 4,8. O valor
- * central seria 6,6 e o pior caso plausível é 11,4.
+ * Esta curva era onze pontos de corte a partir dos 60, escolhidos como
+ * o pior caso plausível de 1695 previsões: o desvio medido era 6,6 com
+ * margem de 4,8, e ficou 11 porque descontar de mais parecia custar
+ * só uma aposta que não se fez.
  *
- * Fica o pior caso de propósito. Descontar de mais custa uma aposta que
- * não se fez; descontar de menos custa dinheiro. Entre os dois erros,
- * só um é recuperável.
+ * Com 9375 previsões conferidas a curva vê-se, e a escolha estava mal
+ * nos dois sentidos:
+ *
+ *     o modelo diz    n     erro real   margem   cortávamos
+ *     45–50%        1011      +0,3       3,1         0
+ *     50–55%         933      −3,4       3,3         0
+ *     55–60%         869      +0,7       3,3       5,4
+ *     60–65%         697      −3,9       3,7        11
+ *     65–70%         593      −5,6       4,0        11
+ *     70–75%         457      −7,1       4,5        11
+ *     75–80%         298      −4,9       5,2        11
+ *
+ * Cortávamos 5,4 pontos na faixa dos 55 aos 60, onde o modelo está
+ * calibrado, e 11 na dos 60 aos 65, onde erra 3,9. A forma estava
+ * errada, não só o tamanho.
+ *
+ * E o argumento de que exagerar o corte era grátis estava errado. Não
+ * é: penalizar todos os favoritos em seis pontos a mais do que merecem
+ * empurra a escolha para os azarões, que é o defeito que o motor de
+ * sugestões passou meses a arrastar. Descontar de mais não custa uma
+ * aposta que não se fez — custa a aposta errada no lugar da certa.
+ *
+ * Por isso fica o valor central medido e não o pior caso: a rampa
+ * começa onde o erro começa (50) e chega aos sete pontos onde ele
+ * chega (72). Medido contra o mês de Novembro com preço, esta curva dá
+ * Brier 0,22449 contra 0,22547 da anterior — que era pior do que não
+ * corrigir nada (0,22523).
  */
-const OVERSELL_PP = 11;
-const OVERSELL_FROM = 55;
-const OVERSELL_FULL = 60;
+const OVERSELL_PP = 7;
+const OVERSELL_FROM = 50;
+const OVERSELL_FULL = 72;
 
 /**
  * A probabilidade depois de descontado o exagero do modelo.

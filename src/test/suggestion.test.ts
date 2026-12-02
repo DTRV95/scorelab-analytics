@@ -94,7 +94,12 @@ describe("suggest", () => {
     // É o caso de todos os oito jogos de um sábado: amostra entre 17% e
     // 42%. Antes isto travava o jogo inteiro e saía o mesmo cartão em
     // todos eles.
-    const got = suggest(input({ amostraPct: 33 }));
+    const got = suggest(
+      input({
+        amostraPct: 33,
+        prices: { Casa: 1.9, "Menos de 3.5 Golos": 1.8 },
+      }),
+    );
 
     expect(got.pick).not.toBeNull();
     expect(got.call).toBe("pequena");
@@ -206,7 +211,7 @@ describe("suggest", () => {
     // odd que está em cima do justo era dizer uma coisa falsa.
     const certo = suggest(
       input({
-        markets: [{ mercado: "Casa", probabilidade_pct: 53 }],
+        markets: [{ mercado: "Casa", probabilidade_pct: 55 }],
         prices: { Casa: 1.93 },
         implied: { Casa: 51 },
       }),
@@ -230,7 +235,7 @@ describe("suggest", () => {
     // por o mercado evitado ser o mesmo que o escolhido.
     const got = suggest(
       input({
-        markets: [{ mercado: "Mais de 2.5 Golos", probabilidade_pct: 68.5 }],
+        markets: [{ mercado: "Mais de 2.5 Golos", probabilidade_pct: 61 }],
         prices: { "Mais de 2.5 Golos": 2.06 },
         implied: { "Mais de 2.5 Golos": 45.9 },
       }),
@@ -273,9 +278,9 @@ describe("suggest", () => {
   it("não aponta como armadilha a aposta que acabou de sugerir", () => {
     const got = suggest(
       input({
-        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 67.2 }],
+        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 67 }],
         prices: { "Menos de 3.5 Golos": 1.9 },
-        implied: { "Menos de 3.5 Golos": 47 },
+        implied: { "Menos de 3.5 Golos": 50 },
       }),
     );
 
@@ -448,7 +453,7 @@ describe("a faixa em que uma aposta se defende", () => {
       input({
         markets: [
           { mercado: "1X", probabilidade_pct: 93 },
-          { mercado: "Mais de 2.5 Golos", probabilidade_pct: 67 },
+          { mercado: "Mais de 2.5 Golos", probabilidade_pct: 62 },
         ],
         prices: { "1X": 1.11, "Mais de 2.5 Golos": 2.05 },
         implied: { "1X": 90, "Mais de 2.5 Golos": 48 },
@@ -494,7 +499,7 @@ describe("a faixa em que uma aposta se defende", () => {
   it("deixa passar o 1,70 e a aposta que paga o dobro", () => {
     const limite = suggest(
       input({
-        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 78 }],
+        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 74 }],
         prices: { "Menos de 3.5 Golos": 1.72 },
         implied: { "Menos de 3.5 Golos": 56 },
       }),

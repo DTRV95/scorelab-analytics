@@ -4,7 +4,7 @@ import { askOnce } from "@/lib/askOnce";
 /**
  * Quanto é que o modelo exagera, mercado a mercado, medido.
  *
- * Havia uma curva única: acima dos 55% descontavam-se até onze pontos, a
+ * Havia uma curva única: a partir dos 50% descontam-se até sete pontos, a
  * todos os mercados por igual. Os dados dizem que isso é grosseiro. Em
  * 1695 previsões conferidas, o 1X promete 72% e entrega 61,5% — onze
  * pontos a menos, fora da sua margem — enquanto "Mais de 2.5 Golos"
