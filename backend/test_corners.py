@@ -216,3 +216,58 @@ def test_the_band_widens_when_there_are_fewer_games():
 def test_the_band_brackets_the_forecast():
     for mercado in corner_forecast(Jogo())["mercados"].values():
         assert mercado["min_pct"] <= mercado["probabilidade_pct"] <= mercado["max_pct"]
+
+
+def test_the_board_schema_does_not_drop_the_corner_fields():
+    """Um campo que o esquema nao conhece sai do motor e nao chega a pagina.
+
+    Ja tinha acontecido com league_pct e edge_pp, esta escrito no proprio
+    schemas.py, e voltou a acontecer com os cantos: os mercados apareciam no
+    quadro e o total esperado nao, porque ProbabilityBoardMatch nao o
+    declarava. O FastAPI deita fora o que o modelo de resposta nao tem, sem
+    erro nenhum.
+
+    Este teste passa uma linha do quadro pelo esquema e exige que os campos
+    de cantos sobrevivam a ida e volta.
+    """
+    from schemas import ProbabilityBoardMatch
+
+    linha = {
+        "fixture_id": 1,
+        "league": "Premier League",
+        "home_name": "Arsenal",
+        "away_name": "Tottenham",
+        "kickoff": None,
+        "headline_market": "Casa",
+        "headline_pct": 55.0,
+        "amostra_pct": 60.0,
+        "amostra_label": "Média",
+        "lambda_casa": 1.6,
+        "lambda_fora": 1.1,
+        "total_golos_esperados": 2.7,
+        "total_cantos_esperados": 9.47,
+        "lambda_cantos_casa": 5.13,
+        "lambda_cantos_fora": 4.34,
+        "mercados": [
+            {
+                "mercado": "Mais de 9.5 Cantos",
+                "grupo": "Cantos",
+                "probabilidade_pct": 47.1,
+                "min_pct": 40.0,
+                "max_pct": 54.0,
+            }
+        ],
+    }
+
+    saida = ProbabilityBoardMatch(**linha).model_dump()
+
+    assert saida["total_cantos_esperados"] == pytest.approx(9.47)
+    assert saida["lambda_cantos_casa"] == pytest.approx(5.13)
+    assert saida["lambda_cantos_fora"] == pytest.approx(4.34)
+    assert saida["mercados"][0]["grupo"] == "Cantos"
+
+    # E um jogo sem cantos passa na mesma, com os campos a nulo.
+    sem = dict(linha)
+    for campo in ("total_cantos_esperados", "lambda_cantos_casa", "lambda_cantos_fora"):
+        sem.pop(campo)
+    assert ProbabilityBoardMatch(**sem).model_dump()["total_cantos_esperados"] is None
