@@ -665,63 +665,61 @@ CALIBRATION_SLOPE = 0.6427
 # two most understated markets here — is exactly what kept being chosen, and
 # kept losing. Corrected, they mostly stop clearing the bar at all.
 #
-# REAJUSTADO a 2 de Dezembro, sobre 625 jogos marcados entre 13 de Outubro
-# e 1 de Dezembro — a mesma medição outra vez, como esta nota acima manda
-# fazer. O que ela encontrou foi a correcção de cima aplicada ao dobro do
-# que era preciso, e os mercados passados para o outro lado:
+# REAJUSTADO a 2 de Dezembro, e outra vez a 2 de Dezembro — a segunda vez
+# contra 23 643 jogos reais em vez de 625 nossos, e foi preciso desfazer
+# quase tudo o que a primeira fez.
 #
-#     Ambas Marcam       dizia 63.3%  ->  aconteceu 53.4%   (±4.0)
-#     1X e Mais de 1.5   dizia 57.5%  ->  aconteceu 50.7%   (±4.0)
-#     Mais de 2.5        dizia 61.5%  ->  aconteceu 55.8%   (±4.0)
-#     Empate             dizia 26.4%  ->  aconteceu 20.2%   (±3.2)
-#     Fora               dizia 29.2%  ->  aconteceu 34.7%   (±3.8)
+# Descarregámos as épocas de 2018/19 a 2026/27 de oito campeonatos do
+# football-data.co.uk (tabela fd_match). O que isso mostra é que **as duas
+# afinações anteriores foram feitas contra amostras que eram elas próprias
+# desvios**:
 #
-# Compare-se com a tabela de Outubro, logo acima: "Ambas Marcam" estava 8.6
-# pontos curto e está agora 9.8 pontos largo; "Mais de 2.5" estava 5.8
-# curto e está 5.6 largo. São espelhos, e um espelho é a assinatura de uma
-# correcção que passou do ponto, não de um modelo que mudou de defeito.
+#                        Out/692 jogos   Nov/625 nossos   23 643 jogos
+#     Mais de 2.5          57.8%            55.7%            52.3%
+#     Empate               (n/d)            21.0%            25.3%
+#     Ambas Marcam         61.0%            53.5%            53.4%
 #
-# Não é o λ. Se os golos esperados estivessem altos, "Mais de 3.5" seria o
-# mais exagerado de todos, porque a cauda é a parte sensível ao λ — e é o
-# menos (2.6 pontos, dentro da margem). O exagero está onde a mão lhe
-# mexeu, não onde a Poisson o põe.
+# A tabela de Outubro empurrou os golos para cima para perseguir 57.8%, que
+# era uma época alta. A de ontem puxou o empate para baixo para perseguir
+# 21.0%, que era uma época baixa. A verdade está nos 23 mil, e não em
+# nenhuma das duas.
 #
-# Só se mexe no que passa a própria margem. O "2X e Mais de 1.5" desvia 2.5
-# com margem de 3.9, e corrigi-lo foi testado: ajustado nos jogos até 9 de
-# Novembro e medido nos 209 seguintes, **piorou** o Brier de 0.2297 para
-# 0.2312. Os outros quatro melhoraram todos fora da amostra — Ambas Marcam
-# 0.2604 -> 0.2481, Mais de 2.5 0.2574 -> 0.2523, 1X e Mais de 1.5 0.2422
-# -> 0.2375, Mais de 3.5 0.2265 -> 0.2254. Corrigir um mercado que não fala
-# é ajustar ruído, e o ruído cobra-se depois.
+# O que o modelo erra mesmo, medido contra o longo prazo:
 #
-# O resultado resolve-se em conjunto, porque os três são renormalizados: só
-# contam os desvios relativos, por isso a Casa fica como referência e
-# movem-se os outros dois. Com -0.35 no empate e +0.25 no fora, os três
-# caem a menos de meio ponto dos 625 jogos (44.9/20.4/34.7 contra
-# 45.1/20.2/34.7).
+#     Casa          diz 43.7%  ->  longo prazo 43.4%   (-0.3)
+#     2X            diz 56.3%  ->  longo prazo 56.6%   (+0.3)
+#     Empate        diz 26.5%  ->  longo prazo 25.3%   (-1.2)
+#     Fora          diz 29.8%  ->  longo prazo 31.3%   (+1.5)
+#     Mais de 2.5   diz 61.0%  ->  longo prazo 52.3%   (-8.7)
+#     Mais de 3.5   diz 37.9%  ->  longo prazo 30.0%   (-7.9)
+#     Ambas Marcam  diz 63.0%  ->  longo prazo 53.4%   (-9.6)
+#
+# O resultado está certo a um ponto e meio. Os golos estão oito a dez
+# pontos altos. E as duas linhas de golos pedem exactamente o mesmo ajuste
+# (-0.370 nas duas), que é a assinatura de um deslocamento uniforme da
+# distribuição: as médias implicadas são 3.14 para o modelo e 2.77 para a
+# realidade — e a média observada nos 23 643 jogos é 2.761. O lambda está
+# 13% alto.
+#
+# Corrige-se aqui e não no lambda porque aqui é exacto e verificável: cada
+# mercado vai ao seu alvo medido. Mexer no lambda é a correcção certa na
+# origem e muda o trio do resultado em mais um ponto e meio (simulado com
+# o proprio _score_matrices_vector), o que exigiria afinar isto outra vez
+# a seguir. Fica apontado como o passo seguinte, com um backtest a sério.
 MARKET_CALIBRATION: Dict[str, float] = {
     "Casa": 0.1934,
-    "Empate": -0.4196,
-    "Fora": 0.0938,
-    "Mais de 2.5 Golos": -0.0055,
-    "Mais de 3.5 Golos": -0.0568,
-    "Ambas Marcam": -0.0688,
-    # Os quatro combinados são simulados, não derivados, por isso o acerto
-    # dos seis de cima não lhes chega: a mesma medição, feita outra vez com
-    # os seis já corrigidos, encontrou-os onde estavam.
-    #
-    #     1X e Mais de 1.5     dizia 48.7%  ->  aconteceu 56.5%
-    #     1X e Menos de 3.5    dizia 44.5%  ->  aconteceu 47.1%
-    #     2X e Mais de 1.5     dizia 42.2%  ->  aconteceu 43.7%
-    #     2X e Menos de 3.5    dizia 39.7%  ->  aconteceu 36.5%
-    #
-    # É a mesma história dos golos, vista de outro lado: "1X e mais de 1.5"
-    # é o jogo em que a casa não perde e alguém marca dois, e era o mais
-    # subestimado de todo o quadro depois de "ambas marcam".
-    "1X e Mais de 1.5 Golos": 0.0327,
-    "1X e Menos de 3.5 Golos": 0.1040,
-    "2X e Mais de 1.5 Golos": 0.0633,
-    "2X e Menos de 3.5 Golos": -0.1370,
+    "Empate": -0.1196,
+    "Fora": -0.0562,
+    "Mais de 2.5 Golos": -0.1355,
+    "Mais de 3.5 Golos": -0.4268,
+    "Ambas Marcam": -0.0488,
+    # Os quatro combinados são simulados e não derivados, por isso levam
+    # medição própria. Os alvos saem do mesmo sítio: o que estes mesmos
+    # jogos deram em 23 643 partidas.
+    "1X e Mais de 1.5 Golos": 0.1427,
+    "1X e Menos de 3.5 Golos": 0.2540,
+    "2X e Mais de 1.5 Golos": -0.0367,
+    "2X e Menos de 3.5 Golos": 0.1030,
 }
 
 # Never shown as certainty or impossibility: a forecast of exactly 0 or 100 is

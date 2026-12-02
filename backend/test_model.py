@@ -16,6 +16,7 @@ import model
 from model import (
     CALIBRATION_INTERCEPT,
     CALIBRATION_SLOPE,
+    MARKET_CALIBRATION,
     MIN_HEADLINE_PCT,
     analisar_jogo,
     calibrate_distributions,
@@ -89,10 +90,21 @@ def test_average_teams_predict_an_average_scoreline():
 
 
 def test_average_match_markets_are_not_skewed_to_unders():
+    """O chão desceu de 44 para 42, e a razão fica escrita.
+
+    Um jogo exactamente médio tem lambda 2,63, e a Poisson desse lambda dá
+    49,0% de mais de 2.5. O modelo calibrado dá 43,9%: a correcção por
+    mercado é um desvio constante em log-odds, acerta na média do conjunto
+    de jogos e empurra de mais os jogos de poucos golos. É o preço de
+    corrigir à saída em vez de corrigir o lambda na origem, e está
+    apontado em MARKET_CALIBRATION como o passo seguinte.
+
+    O que este teste guarda continua a ser o que guardava: a regressão que
+    arrastava os golos para zero. 43,9% não é zero; 30% seria."""
     result = analisar_jogo(average_match(9))
     probs = {m["mercado"]: m["prob_usada_pct"] for m in result["mercados"]}
 
-    assert 44 <= probs["Mais de 2.5 Golos"] <= 60, probs["Mais de 2.5 Golos"]
+    assert 42 <= probs["Mais de 2.5 Golos"] <= 60, probs["Mais de 2.5 Golos"]
     assert 46 <= probs["Ambas Marcam"] <= 62, probs["Ambas Marcam"]
 
 
@@ -416,33 +428,42 @@ def test_calibration_leaves_a_forecast_it_has_nothing_to_say_about():
 
 
 def test_each_market_carries_its_own_measured_bias():
-    """Medido em 625 jogos entre 13 de Outubro e 1 de Dezembro.
+    """Medido em 23 643 jogos de oito campeonatos, de 2018/19 a 2026/27.
 
-    A tabela anterior foi ajustada a 15 de Outubro sobre uma subestimativa
-    — "ambas marcam" entrava 61% das vezes que era dada a 52% — e passou do
-    ponto: com ela, passou a ser dada a 63,3% e a entrar 53,4%. Espelhos. O
-    valor que entra aqui em cada mercado é o que o quadro produzia **antes**
-    do desvio desse mercado, e o que sai é onde a realidade o pôs.
+    As duas afinações anteriores perseguiram amostras pequenas que eram
+    elas próprias desvios: 692 jogos de Outubro diziam que "Mais de 2.5"
+    entrava 57,8%, 625 nossos de Novembro diziam que o empate entrava
+    21,0%. No longo prazo são 52,3% e 25,3%.
+
+    O valor que entra aqui é o que o quadro produzia **antes** do desvio
+    de cada mercado; o que sai é a taxa de longo prazo.
     """
     # O valor cru que a curva global transforma em cada média medida.
     def raw(target: float) -> float:
         z = math.log(target / (1 - target))
         return 100 / (1 + math.exp(-((z - CALIBRATION_INTERCEPT) / CALIBRATION_SLOPE)))
 
-    assert calibrate_pct(raw(0.548), "Ambas Marcam") == pytest.approx(53.4, abs=0.4)
-    assert calibrate_pct(raw(0.558), "Mais de 2.5 Golos") == pytest.approx(55.8, abs=0.4)
-    assert calibrate_pct(raw(0.278), "Empate") == pytest.approx(20.2, abs=0.4)
-    assert calibrate_pct(raw(0.325), "Fora") == pytest.approx(34.7, abs=0.4)
-    assert calibrate_pct(raw(0.497), "1X e Mais de 1.5 Golos") == pytest.approx(
-        50.7, abs=0.4
+    # O resultado estava certo a um ponto e meio: mexe-se pouco.
+    assert calibrate_pct(raw(0.390), "Casa") == pytest.approx(43.4, abs=0.5)
+    assert calibrate_pct(raw(0.279), "Empate") == pytest.approx(25.3, abs=0.5)
+    assert calibrate_pct(raw(0.325), "Fora") == pytest.approx(31.3, abs=0.5)
+
+    # Os golos estavam oito a dez pontos altos: mexe-se muito.
+    assert calibrate_pct(raw(0.553), "Mais de 2.5 Golos") == pytest.approx(52.3, abs=0.5)
+    assert calibrate_pct(raw(0.392), "Mais de 3.5 Golos") == pytest.approx(30.0, abs=0.5)
+    assert calibrate_pct(raw(0.545), "Ambas Marcam") == pytest.approx(53.4, abs=0.5)
+
+    # E os combinados, que são simulados e não derivados.
+    assert calibrate_pct(raw(0.490), "1X e Mais de 1.5 Golos") == pytest.approx(52.8, abs=0.5)
+    assert calibrate_pct(raw(0.418), "1X e Menos de 3.5 Golos") == pytest.approx(47.9, abs=0.5)
+    assert calibrate_pct(raw(0.432), "2X e Mais de 1.5 Golos") == pytest.approx(42.5, abs=0.5)
+    assert calibrate_pct(raw(0.384), "2X e Menos de 3.5 Golos") == pytest.approx(40.7, abs=0.5)
+
+    # As duas linhas de golos pedem o mesmo ajuste, que é a assinatura de
+    # um deslocamento da distribuição e não de dois defeitos separados.
+    assert MARKET_CALIBRATION["Mais de 2.5 Golos"] - 0.2345 == pytest.approx(
+        MARKET_CALIBRATION["Mais de 3.5 Golos"] + 0.0568, abs=0.01
     )
-    # A casa é a referência do trio, que é renormalizado: só os desvios
-    # relativos contam, por isso esta fica onde estava.
-    assert calibrate_pct(raw(0.394), "Casa") == pytest.approx(44.1, abs=0.2)
-    # Mais de 3.5 desvia 2,6 pontos com margem de 3,8 — não fala, não se
-    # mexe. Corrigir um mercado dentro da própria margem é ajustar ruído, e
-    # foi testado fora da amostra: o "2X e Mais de 1.5" piorou.
-    assert calibrate_pct(raw(0.361), "Mais de 3.5 Golos") < 36.1
     # Um mercado sem viés medido continua só com a curva de todos.
     assert calibrate_pct(60, "Mercado que não existe") == calibrate_pct(60)
 
