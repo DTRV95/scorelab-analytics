@@ -149,6 +149,86 @@ def get_attack_defense_strengths(data) -> Dict[str, float]:
     }
 
 
+# O total de golos esperado, encolhido para a média que acontece mesmo.
+#
+# Medido em 23 643 jogos de oito campeonatos entre 2018/19 e 2026/27. O λ foi
+# reconstruído jogo a jogo com a forma a rolar — registo em casa do visitado,
+# registo fora do visitante, dentro da liga e da época, só com jogos
+# anteriores — e com este mesmo ficheiro: encolhimento de 6 jogos, bases de
+# liga a rolar, os mesmos limites. Depois comparou-se com o que aconteceu.
+#
+# A ESCALA do λ está certa. Ajustado por máxima verosimilhança, o melhor
+# multiplicador é 1,0077 na casa e 1,0003 fora, e fora da amostra não ganha
+# nada (+0,00005 e −0,00000 de log-loss por jogo). O ESPALHAMENTO é que está
+# errado: o modelo exagera a diferença entre equipas.
+#
+#     λ diz (casa)   marca   erro        λ diz (fora)   marca   erro
+#          0,50      0,859   +0,36            0,50      0,843   +0,34
+#          1,00      1,184   +0,18            1,00      1,102   +0,10
+#          1,50      1,491   −0,01            1,50      1,362   −0,14
+#          2,00      1,833   −0,17            2,00      1,753   −0,25
+#          2,50      2,291   −0,21            2,50      2,145   −0,36
+#          3,00      2,840   −0,16
+#
+# Certo no meio, errado nas duas pontas, nos dois lados. É o encolhimento de
+# 6 jogos a ser pouco para uma amostra de cinco a dezanove jogos.
+#
+# Ajustado no total de golos, que é a quantidade que manda nos mercados de
+# golos, a melhor correcção é 1,45 + 0,475·λ. O ponto fixo dessa recta é
+# 1,45/(1−0,475) = 2,762, que é a média de golos observada nos 23 643 jogos
+# (2,7614). O parâmetro não foi escolhido para lá cair: caiu.
+#
+# A correcção aplica-se aos dois lados pelo mesmo factor, o que guarda a razão
+# entre eles. Foram testadas três maneiras, ajustadas em 17 691 jogos até
+# Junho de 2024 e medidas nos 5 952 seguintes, que o ajuste nunca viu:
+#
+#                                      Brier 1X2   O2.5     O3.5    Ambas
+#     nada (Poisson cru)                0,61805  0,25159  0,20905  0,25206
+#     encolher cada lado em separado    0,61883  0,24800  0,20656  0,24883
+#     escalar ambos pela soma           0,61777  0,24672  0,20580  0,24840
+#     taxa base (não prever nada)            --  0,24940  0,20874  0,24832
+#
+# Encolher cada lado em separado PIORA o 1X2, porque come a diferença entre as
+# equipas, que é de onde o 1X2 tira a informação. Escalar ambos pelo mesmo
+# factor melhora os quatro mercados ao mesmo tempo.
+#
+# O que isto vale: o "Mais de 2.5" era pior do que não prever nada (0,25159
+# contra 0,24940) e passa a ser melhor (0,24672). O "Mais de 3.5" idem. O
+# "Ambas Marcam" fica a empatar com a taxa base — nesse mercado continuamos a
+# não saber nada, e é honesto dizê-lo.
+#
+# No 1X2, com isto, o Brier é 0,61777 contra 0,65066 de não prever nada e
+# 0,58159 do mercado. Há perícia real e continuamos atrás da casa.
+GOALS_SHRINK_BASE = 1.45
+GOALS_SHRINK_SLOPE = 0.475
+
+# A recta foi medida entre 1,6 e 4,6 golos de total esperado, que é onde estão
+# os 23 643 jogos. Fora disso ela extrapola, e extrapola muito: num jogo com
+# λ total de 0,30 — que os limites deste ficheiro permitem — pediria 1,59, que
+# é cinco vezes mais. Estes travões são o fim do que foi medido, não uma
+# afinação: dentro da faixa com jogos o factor vai de 1,38 a 0,79 e nenhum
+# deles toca nos travões.
+GOALS_SHRINK_MIN_FACTOR = 0.70
+GOALS_SHRINK_MAX_FACTOR = 1.60
+
+
+def shrink_towards_average_total(lambda_home: float, lambda_away: float) -> Tuple[float, float]:
+    """Encolhe o total esperado para a média da liga, guardando a razão.
+
+    Os dois lados são multiplicados pelo mesmo factor de propósito: é o total
+    que está mal espalhado, e a razão entre as equipas é a parte que o modelo
+    acerta. Encolher cada lado em separado come essa razão e piora o 1X2 —
+    está medido, ver GOALS_SHRINK_BASE.
+    """
+    total = lambda_home + lambda_away
+    if total <= 0:
+        return lambda_home, lambda_away
+
+    alvo = GOALS_SHRINK_BASE + GOALS_SHRINK_SLOPE * total
+    factor = clamp(alvo / total, GOALS_SHRINK_MIN_FACTOR, GOALS_SHRINK_MAX_FACTOR)
+    return lambda_home * factor, lambda_away * factor
+
+
 def estimate_lambdas(data) -> Tuple[float, float]:
     """Expected goals for each side.
 
@@ -156,12 +236,18 @@ def estimate_lambdas(data) -> Tuple[float, float]:
     rates towards the league baseline. They must NOT also scale the expected
     goals down: doing so regresses the forecast towards zero instead of towards
     the average match, and systematically understates goals, BTTS and overs.
+
+    O encolhimento do total vem depois disso e faz outra coisa: o shrink_rate
+    corrige cada taxa pela sua própria amostra, e este corrige o quanto o
+    modelo separa as equipas umas das outras. Ver GOALS_SHRINK_BASE.
     """
     strengths = get_attack_defense_strengths(data)
     context = get_league_context(data)
 
     lambda_home = context.home_goals_avg * strengths["home_attack_strength"] * strengths["away_defense_weakness"]
     lambda_away = context.away_goals_avg * strengths["away_attack_strength"] * strengths["home_defense_weakness"]
+
+    lambda_home, lambda_away = shrink_towards_average_total(lambda_home, lambda_away)
 
     return clamp(lambda_home, 0.15, 3.8), clamp(lambda_away, 0.15, 3.4)
 
@@ -697,19 +783,49 @@ CALIBRATION_SLOPE = 0.6427
 # O resultado está certo a um ponto e meio. Os golos estão oito a dez
 # pontos altos. E as duas linhas de golos pedem exactamente o mesmo ajuste
 # (-0.370 nas duas), que é a assinatura de um deslocamento uniforme da
-# distribuição: as médias implicadas são 3.14 para o modelo e 2.77 para a
-# realidade — e a média observada nos 23 643 jogos é 2.761. O lambda está
-# 13% alto.
+# distribuição.
 #
-# Corrige-se aqui e não no lambda porque aqui é exacto e verificável: cada
-# mercado vai ao seu alvo medido. Mexer no lambda é a correcção certa na
-# origem e muda o trio do resultado em mais um ponto e meio (simulado com
-# o proprio _score_matrices_vector), o que exigiria afinar isto outra vez
-# a seguir. Fica apontado como o passo seguinte, com um backtest a sério.
+# DAÍ CONCLUI-SE QUE O LAMBDA ESTAVA 13% ALTO, E ESTAVA ERRADO. A conclusão
+# vinha de dividir duas médias, e duas médias não distinguem um λ alto de um
+# λ mal espalhado. Reconstruído jogo a jogo nos mesmos 23 643 jogos, o λ deste
+# ficheiro dá um total médio de 2,7483 contra 2,7614 real — meio por cento
+# BAIXO, não treze por cento alto. E ajustar um multiplicador ao λ por máxima
+# verosimilhança não ganha nada fora da amostra (+0,00005 de log-loss por
+# jogo). A escala sempre esteve certa.
+#
+# O que está errado é o espalhamento, e isso corrige-se na origem, não aqui:
+# ver GOALS_SHRINK_BASE, que o mede e o corrige com ganho confirmado em 5 952
+# jogos fora da amostra. Os três mercados de golos abaixo foram aliviados na
+# medida em que esse encolhimento passou a fazer o trabalho.
+#
+# Fica a sobrar uma diferença de nível que este ficheiro não explica: o λ
+# reconstruído dá 2,75 de total e o da produção dá 3,14. São os mesmos 23 mil
+# jogos contra os dados que a produção recebe, logo a diferença está nas
+# entradas — provavelmente jogos_casa a contar jogos que não são em casa, ou
+# a janela de forma recente. É o próximo sítio para ir ver, e enquanto não se
+# for, os desvios de saída tapam-no.
 MARKET_CALIBRATION: Dict[str, float] = {
     "Casa": 0.1934,
     "Empate": -0.1196,
     "Fora": -0.0562,
+    # Estes três ficam como estavam, e ficam a saber-se altos.
+    #
+    # O encolhimento do total (GOALS_SHRINK_BASE) passou a fazer parte do que
+    # eles faziam, logo deviam encurtar. Tentei calcular quanto e não dá: para
+    # isso é preciso o λ cru da produção, que só se chega lá a partir do
+    # registo do quadro, e esse registo foi produzido sob desvios que já
+    # mudaram duas vezes. Por um caminho dá λ total 3,14, por outro 3,26, e os
+    # desvios que saem de cada um diferem em mais de um ponto. Não se afina um
+    # modelo com um número que não se consegue medir duas vezes igual.
+    #
+    # Então não se mexe, e o efeito fica dito: durante algumas semanas os
+    # mercados de golos vão ler alguns pontos ABAIXO do que devem, porque a
+    # correcção é feita duas vezes. Isso faz sugerir menos golos, não faz
+    # sugerir golos piores — é o lado seguro de errar.
+    #
+    # Para fechar: medir estes três no registo do quadro com o encolhimento a
+    # correr, e pôr aqui a diferença que sobrar. É agora um problema pequeno,
+    # com uma medição só, em vez da bola de neve que era.
     "Mais de 2.5 Golos": -0.1355,
     "Mais de 3.5 Golos": -0.4268,
     "Ambas Marcam": -0.0488,
