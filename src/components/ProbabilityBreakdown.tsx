@@ -17,6 +17,16 @@ export interface ProbabilityResult {
   amostra_pct: number;
   amostra_label: string;
   mercados: ProbabilityMarket[];
+  /**
+   * Ausente quando o jogo vem sem histórico de cantos.
+   *
+   * O motor devolve nulo em vez da média da liga de propósito: sem jogos
+   * atrás, a média da liga seria a mesma previsão para toda a gente, e
+   * mostrá-la era pôr no ecrã um número que não sabe nada.
+   */
+  total_cantos_esperados?: number | null;
+  lambda_cantos_casa?: number | null;
+  lambda_cantos_fora?: number | null;
 }
 
 export const MARKET_LABELS: Record<string, string> = {
@@ -29,6 +39,12 @@ export const MARKET_LABELS: Record<string, string> = {
   "Menos de 2.5 Golos": "Menos de 2.5 Golos",
   "Mais de 3.5 Golos": "Mais de 3.5 Golos",
   "Menos de 3.5 Golos": "Menos de 3.5 Golos",
+  "Mais de 8.5 Cantos": "Mais de 8.5 Cantos",
+  "Menos de 8.5 Cantos": "Menos de 8.5 Cantos",
+  "Mais de 9.5 Cantos": "Mais de 9.5 Cantos",
+  "Menos de 9.5 Cantos": "Menos de 9.5 Cantos",
+  "Mais de 10.5 Cantos": "Mais de 10.5 Cantos",
+  "Menos de 10.5 Cantos": "Menos de 10.5 Cantos",
   "Ambas Marcam": "Ambas Marcam",
   // Stored multiples normalise "Ambas Marcam" to the BTTS spelling, so both
   // names have to land on the same Portuguese label.
@@ -40,7 +56,16 @@ export const MARKET_LABELS: Record<string, string> = {
   "2X e Mais de 1.5 Golos": "2X e Mais de 1.5 Golos",
 };
 
-const GROUP_ORDER = ["Resultado", "Golos", "Ambas Marcam", "Combinados"];
+const GROUP_ORDER = [
+  "Resultado",
+  "Golos",
+  "Ambas Marcam",
+  "Combinados",
+  // Os cantos ficam em último porque é o mercado onde sabemos menos: o
+  // ganho medido sobre não prever nada é de 0,0015 de Brier por aposta,
+  // real mas pequeno. A ordem do ecrã diz isso sem ter de o escrever.
+  "Cantos",
+];
 
 /**
  * Verde acima de 60, azul no meio, cinzento em baixo.
@@ -117,7 +142,11 @@ export function ProbabilityBreakdown({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-2">
+      <div
+        className={`grid gap-2 ${
+          data.total_cantos_esperados != null ? "grid-cols-4" : "grid-cols-3"
+        }`}
+      >
         <div className="rounded-xl border border-border bg-[hsl(var(--sl-surface))] p-3 text-center">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             xG Casa
@@ -142,6 +171,16 @@ export function ProbabilityBreakdown({
             {data.total_golos_esperados.toFixed(2)}
           </p>
         </div>
+        {data.total_cantos_esperados != null && (
+          <div className="rounded-xl border border-border bg-[hsl(var(--sl-surface))] p-3 text-center">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Cantos
+            </p>
+            <p className="mt-1.5 font-mono-data text-xl font-bold text-foreground">
+              {data.total_cantos_esperados.toFixed(2)}
+            </p>
+          </div>
+        )}
       </div>
 
       {heading ?? (
