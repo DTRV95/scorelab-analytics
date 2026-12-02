@@ -1,4 +1,22 @@
-fastapi
-uvicorn
-numpy
-slowapi
+# Versoes fixas, e fixas de proposito.
+#
+# Isto esteve meses sem versao nenhuma — "fastapi", "uvicorn", "numpy",
+# "slowapi" e mais nada — o que quer dizer que cada build instalava o que
+# estivesse publicado nesse dia. Enquanto nada se mexeu la fora funcionou;
+# no dia 2 de Dezembro de 2026 um deploy falhou sem uma linha dos requisitos
+# ter mudado, e a unica coisa que podia ter mudado era o que vinha de fora.
+#
+# O starlette, que o fastapi arrasta, passou entretanto de 0.x para 1.10.
+# Uma mudanca de versao maior num servico que nao pedia versao nenhuma.
+#
+# Cada uma destas foi vista a arrancar: uvicorn main:app num ambiente limpo
+# so com este ficheiro, health check 200 em dois segundos.
+#
+# Para subir qualquer uma: subir, correr os testes, por o uvicorn a andar e
+# so depois commitar. Nao desfixar.
+fastapi==0.165.0
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.55.0
+numpy==2.5.5
+slowapi==0.1.10
