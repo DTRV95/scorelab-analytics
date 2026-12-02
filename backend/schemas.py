@@ -138,6 +138,13 @@ class ProbabilityBoardMatch(BaseModel):
     lambda_casa: float
     lambda_fora: float
     total_golos_esperados: float
+    # Os cantos tambem precisam de ser declarados aqui, pela mesma razao que
+    # league_pct e edge_pp acima: um campo que o esquema nao conhece sai do
+    # motor e nao chega a pagina, sem nada dito. Aconteceu: os mercados de
+    # cantos apareciam e o total esperado nao.
+    total_cantos_esperados: Optional[float] = None
+    lambda_cantos_casa: Optional[float] = None
+    lambda_cantos_fora: Optional[float] = None
     mercados: List[ProbabilityMarketResult]
 
 

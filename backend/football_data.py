@@ -860,6 +860,12 @@ def probability_board(days: int = 7, limit: int = 140) -> Dict[str, Any]:
                 "lambda_casa": result["lambda_casa"],
                 "lambda_fora": result["lambda_fora"],
                 "total_golos_esperados": result["total_golos_esperados"],
+                # Nulos quando o jogo nao tem historico de cantos, que sao as
+                # competicoes sem fonte. Tem de ir declarado no esquema ou o
+                # FastAPI deita-o fora a saida — ver ProbabilityBoardMatch.
+                "total_cantos_esperados": result.get("total_cantos_esperados"),
+                "lambda_cantos_casa": result.get("lambda_cantos_casa"),
+                "lambda_cantos_fora": result.get("lambda_cantos_fora"),
                 "mercados": result["mercados"],
             }
         )
