@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
@@ -29,7 +30,21 @@ MAX_RESULT_LOOKUPS = 200
 # que resta é a rede para uma semana fora do normal.
 MAX_BOARD_MATCHES = 140
 
-app = FastAPI(title="ScoreLab API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Os CSV de cantos começam a chegar antes do primeiro pedido.
+
+    warm_up() não espera por nenhum: lança as descargas em linhas à parte e
+    devolve logo. No plano gratuito do Render a instância adormece, e sem
+    isto a primeira abertura do quadro depois de acordar saía sem cantos.
+    """
+    import corner_form
+
+    corner_form.warm_up()
+    yield
+
+
+app = FastAPI(title="ScoreLab API", lifespan=lifespan)
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -139,14 +154,17 @@ def data_corner_source(request: Request):
             )
             continue
 
-        linhas = corner_form.league_rows(nome, epoca)
+        # Aqui espera-se: o unico proposito desta pagina e dizer se a
+        # fonte responde, e uma pagina que responde 'ainda nao sei' nao
+        # diagnostica nada.
+        linhas = corner_form.league_rows(nome, epoca, blocking=True)
         com_cantos = sum(
             1
             for l in linhas
             if corner_form._inteiro(l.get("HC")) is not None
             and corner_form._inteiro(l.get("AC")) is not None
         )
-        base = corner_form.league_corner_averages(nome, epoca)
+        base = corner_form.league_corner_averages(nome, epoca, blocking=True)
         ligas.append(
             {
                 "liga": nome,

@@ -29,6 +29,7 @@ contado em `unmatched`, para se ver que falta em vez de se adivinhar.
 from __future__ import annotations
 
 import csv
+import functools
 import io
 import threading
 import time
@@ -151,6 +152,7 @@ _EXCECOES: Dict[str, Tuple[str, ...]] = {
 }
 
 
+@functools.lru_cache(maxsize=4096)
 def normalise(nome: str) -> str:
     """Tira acentos, pontuação e as palavras que não distinguem nada."""
     sem_acentos = "".join(
@@ -238,8 +240,39 @@ def _fetch_csv(ficheiro: str, epoca: str) -> List[dict]:
     return list(csv.DictReader(io.StringIO(bruto)))
 
 
-def league_rows(league_code: str, epoca: Optional[str] = None) -> List[dict]:
-    """As linhas da época de uma liga, em cache por seis horas."""
+_a_descarregar: set = set()
+
+
+def _refresh(chave: str, ficheiro: str, epoca: str) -> None:
+    try:
+        linhas = _fetch_csv(ficheiro, epoca)
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError):
+        # Sem CSV não há cantos, e não há cantos é um estado legítimo. Fica
+        # o que estava em cache, nem que seja nada.
+        return
+    finally:
+        with _lock:
+            _a_descarregar.discard(chave)
+
+    with _lock:
+        _cache[chave] = (time.time(), linhas)
+
+
+def league_rows(
+    league_code: str, epoca: Optional[str] = None, blocking: bool = True
+) -> List[dict]:
+    """As linhas da época de uma liga, em cache por seis horas.
+
+    Com `blocking=False` nunca espera pela rede: devolve o que estiver em
+    cache, mesmo velho, e manda buscar o resto numa linha à parte.
+
+    O quadro usa essa forma, e tem uma razão. Oito CSV descarregados dentro
+    do pedido chegaram para o empurrar de trinta e cinco segundos para lá
+    dos cinquenta e cinco, e no plano gratuito do Render a instância
+    adormece — ou seja, isso acontecia à primeira abertura, que é
+    precisamente a que alguém está a ver. Os cantos valem 0,0015 de Brier
+    por aposta; não valem um quadro que não abre.
+    """
     ficheiro = LEAGUE_FILES.get(league_code)
     if not ficheiro:
         return []
@@ -250,16 +283,28 @@ def league_rows(league_code: str, epoca: Optional[str] = None) -> List[dict]:
 
     with _lock:
         guardado = _cache.get(chave)
-        if guardado and agora - guardado[0] < CACHE_SECONDS:
-            return guardado[1]
+        fresco = guardado and agora - guardado[0] < CACHE_SECONDS
+
+    if fresco:
+        return guardado[1]
+
+    if not blocking:
+        with _lock:
+            ja_vai = chave in _a_descarregar
+            if not ja_vai:
+                _a_descarregar.add(chave)
+        if not ja_vai:
+            threading.Thread(
+                target=_refresh, args=(chave, ficheiro, epoca), daemon=True
+            ).start()
+        # Velho serve: uma jornada atrasada nos cantos de uma equipa muda a
+        # previsão em décimas, e esperar muda-a em não aparecer de todo.
+        return guardado[1] if guardado else []
 
     try:
         linhas = _fetch_csv(ficheiro, epoca)
     except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError):
-        # Sem CSV não há cantos, e não há cantos é um estado legítimo.
-        with _lock:
-            anterior = _cache.get(chave)
-        return anterior[1] if anterior else []
+        return guardado[1] if guardado else []
 
     with _lock:
         _cache[chave] = (agora, linhas)
@@ -285,6 +330,7 @@ def corner_record(
     home_name: str,
     away_name: str,
     epoca: Optional[str] = None,
+    blocking: bool = False,
 ) -> Optional[Dict[str, int]]:
     """Os cantos do visitado em casa e do visitante fora, nesta época.
 
@@ -292,7 +338,7 @@ def corner_record(
     um dos lados não tem jogos — que são os três casos em que a previsão
     seria a média da liga a fingir que é uma previsão.
     """
-    linhas = league_rows(league_code, epoca)
+    linhas = league_rows(league_code, epoca, blocking=blocking)
     if not linhas:
         return None
 
@@ -353,10 +399,10 @@ def corner_record(
 
 
 def league_corner_averages(
-    league_code: str, epoca: Optional[str] = None
+    league_code: str, epoca: Optional[str] = None, blocking: bool = False
 ) -> Optional[Dict[str, float]]:
     """A base de cantos da própria liga, que é para onde o modelo encolhe."""
-    linhas = league_rows(league_code, epoca)
+    linhas = league_rows(league_code, epoca, blocking=blocking)
     casa = fora = jogos = 0
     for linha in linhas:
         hc, ac = _inteiro(linha.get("HC")), _inteiro(linha.get("AC"))
@@ -389,3 +435,23 @@ def unmatched(league_code: str, nomes: List[str], epoca: Optional[str] = None) -
 
     do_csv = _team_names(linhas)
     return [n for n in nomes if resolve_team(do_csv, n) is None]
+
+
+def warm_up() -> None:
+    """Manda buscar os oito CSV em linhas à parte, sem esperar por nenhum.
+
+    Chamado no arranque. No plano gratuito do Render a instância adormece, e
+    sem isto a primeira abertura do quadro depois de acordar saía sem cantos
+    — correcta, porque não inventar é o desenho, mas vazia na única vez que
+    alguém está mesmo a olhar.
+    """
+    epoca = season_code()
+    for ficheiro in sorted(set(LEAGUE_FILES.values())):
+        chave = f"{ficheiro}:{epoca}"
+        with _lock:
+            if chave in _a_descarregar or chave in _cache:
+                continue
+            _a_descarregar.add(chave)
+        threading.Thread(
+            target=_refresh, args=(chave, ficheiro, epoca), daemon=True
+        ).start()
