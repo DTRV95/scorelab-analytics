@@ -52,7 +52,19 @@ export interface MarketQuote {
   market: string;
   /** O que o modelo diz, em bruto. */
   raw: number;
-  /** O mesmo, já descontado o exagero medido. */
+  /**
+   * O que o modelo defende, já descontado o exagero medido por mercado.
+   *
+   * Não é o número com que se aposta: é a nossa pretensão antes de ser
+   * confrontada com o preço. Serve para medir de quanto discordamos
+   * das casas, que é uma pergunta sobre a pretensão e não sobre o que
+   * sobra dela.
+   */
+  claimed: number;
+  /**
+   * O número com que se decide: a pretensão já encolhida na direcção
+   * do mercado.
+   */
   ours: number;
   /** O que o mercado diz, sem a margem da casa. */
   marketPct: number | null;
@@ -193,6 +205,33 @@ const PRICE_FLOOR = 1.7;
  * à vista.
  */
 const CHANCE_FLOOR = 40;
+/**
+ * Quanto da nossa discordância com o mercado é que se mantém.
+ *
+ * Esta é a correcção que faltava, e a que as 84 sugestões conferidas
+ * pediram por escrito. As correcções por mercado já lá estavam e não
+ * chegavam: no grupo "aposta pequena", o maior dos três, prometíamos
+ * 47,1% **já corrigidos** e entraram 31,7% — quinze pontos de exagero
+ * contra uma margem de catorze e meio, que é a primeira má notícia
+ * desta casa a sair fora da margem.
+ *
+ * O problema não é por mercado, é de selecção: o motor escolhe
+ * precisamente onde o nosso número mais excede o deles, que é onde é
+ * mais provável que o errado seja o nosso. Corrigir mercado a mercado
+ * não apanha isso; encolher na direcção do preço apanha.
+ *
+ * Quanto encolher, medido nas 81 sugestões com preço: o declive de
+ * (resultado − mercado) sobre (nós − mercado) dá **0,27**. Só um
+ * quarto da discordância se confirma. E o Brier diz a mesma coisa sem
+ * rodeios — nós 0,2385, o mercado 0,2348: o preço é melhor previsor do
+ * que nós, já antes de lhe tirarmos a margem.
+ *
+ * Fica em metade e não em 0,27, porque a margem de erro daquele 0,27 é
+ * larga ao ponto de não dizer nada com 81 pontos. Metade é o meio
+ * honesto entre o que está medido e não acreditar nele — e errar para
+ * este lado custa apostas que não se fizeram, que é o erro barato.
+ */
+const SHRINK = 0.5;
 /** O histórico a partir do qual não se pede nada de especial. */
 const SAMPLE_FULL = 70;
 /** E o máximo que a falta dele chega a pedir, por mais curta que seja. */
@@ -339,24 +378,46 @@ export function required(amostraPct: number): number {
   }).points;
 }
 
+/**
+ * A nossa pretensão, puxada na direcção do preço.
+ *
+ * Só para baixo. Sermos mais pessimistas do que as casas nunca nos
+ * custou dinheiro — nas 33 sugestões que mandaram passar dizíamos
+ * 55,5% e entraram 63,6%, e esse engano não paga nada a ninguém.
+ * Sermos mais optimistas do que elas é a conta deste ficheiro inteiro.
+ *
+ * É a mesma regra de sempre, aplicada a outra coisa: o juízo por cima
+ * do modelo só pode travar, nunca acelerar.
+ */
+function shrunk(claim: number, marketPct: number | null): number {
+  if (marketPct === null || claim <= marketPct) return claim;
+  return marketPct + SHRINK * (claim - marketPct);
+}
+
 export function quotes(input: SuggestionInput): MarketQuote[] {
   return input.markets.map((entry) => {
-    const ours = measuredPct(
+    const claimed = measuredPct(
       entry.probabilidade_pct,
       input.adjustments[entry.mercado],
     );
     const marketPct = input.implied?.[entry.mercado] ?? null;
     const price = input.prices?.[entry.mercado] ?? null;
+    const ours = shrunk(claimed, marketPct);
 
     return {
       market: entry.mercado,
       raw: entry.probabilidade_pct,
+      claimed,
       ours,
       marketPct,
       price,
       fairPrice: fairOdd(ours),
       edge: price && price > 1 ? ours - 100 / price : null,
-      gap: marketPct === null ? null : ours - marketPct,
+      // Sobre a pretensão e não sobre o que sobra dela: o veto dos
+      // azarões pergunta de quanto é que discordámos, e encolher já é
+      // a resposta a essa discordância. Medi-la depois de encolher era
+      // contá-la a meio e desarmar o veto.
+      gap: marketPct === null ? null : claimed - marketPct,
       derived: (input.derived ?? []).includes(entry.mercado),
     };
   });
@@ -413,7 +474,9 @@ const SIDED = /^(Casa|Fora|1X|2X|12)$/i;
 function excess(q: MarketQuote): number {
   if (q.marketPct === null || q.marketPct <= 0) return 1;
   if ((q.gap ?? 0) < GAP_MIN) return 1;
-  return q.ours / q.marketPct;
+  // Sobre a pretensão, como o `gap`: é de quanto discordámos, não de
+  // quanto sobrou depois de encolher.
+  return q.claimed / q.marketPct;
 }
 
 /** Estamos acima das casas ao ponto de isto merecer ser nomeado. */
