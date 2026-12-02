@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Loader2, RefreshCw, Target } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Flag, Loader2, RefreshCw, Target } from "lucide-react";
 import {
   CartesianGrid,
   Legend,
@@ -270,6 +271,16 @@ export default function ModelAccuracy() {
                 ? ` Medido ${measuredAgo(measuredAt)}.`
                 : ""}
             </p>
+            {/* Os cantos têm página própria porque vêm de outra fonte, têm
+                outra distribuição e outra medição — misturá-los nesta tabela
+                era dar a entender que são a mesma coisa que os golos. */}
+            <Link
+              to="/cantos"
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Ver o registo dos cantos
+            </Link>
           </div>
           <Button
             variant="ghost"

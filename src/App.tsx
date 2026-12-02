@@ -26,6 +26,7 @@ const MatchAnalysis = lazy(routeLoaders.matchAnalysis);
 const ProbabilityRadar = lazy(routeLoaders.probability);
 const ModelLab = lazy(routeLoaders.modelLab);
 const ModelAccuracy = lazy(routeLoaders.accuracy);
+const CornerResults = lazy(routeLoaders.cantos);
 const Leagues = lazy(routeLoaders.leagues);
 const MatchDeepDive = lazy(routeLoaders.matchDeepDive);
 const Challenges = lazy(routeLoaders.challenge);
@@ -91,6 +92,7 @@ const App = () => {
                     <Route path="/match/:fixtureId" element={<ProtectedRoute><MatchDeepDive /></ProtectedRoute>} />
                     <Route path="/ligas" element={<ProtectedRoute><Leagues /></ProtectedRoute>} />
                     <Route path="/accuracy" element={<ProtectedRoute><ModelAccuracy /></ProtectedRoute>} />
+                    <Route path="/cantos" element={<ProtectedRoute><CornerResults /></ProtectedRoute>} />
                     <Route path="/model-lab" element={<ProtectedRoute><OwnerRoute><ModelLab /></OwnerRoute></ProtectedRoute>} />
                     <Route path="/bankroll" element={<ProtectedRoute><BankrollTools /></ProtectedRoute>} />
                     <Route path="/apostas" element={<ProtectedRoute><LooseBets /></ProtectedRoute>} />
