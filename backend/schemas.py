@@ -76,6 +76,25 @@ class ProbabilityRequest(BaseModel):
     dixon_coles_rho: float = Field(default=-0.08, ge=-0.5, le=0.5)
     shrinkage_matches: float = Field(default=6.0, ge=0.0, le=30.0)
 
+    # Cantos. Opcionais: sem eles nao sai previsao de cantos nenhuma, em vez
+    # de sair a media da liga disfarcada de previsao. Ver backend/corners.py.
+    cantos_casa: Optional[int] = None
+    cantos_sofridos_casa: Optional[int] = None
+    cantos_casa_rec: Optional[int] = None
+    cantos_sofridos_casa_rec: Optional[int] = None
+    cantos_fora: Optional[int] = None
+    cantos_sofridos_fora: Optional[int] = None
+    cantos_fora_rec: Optional[int] = None
+    cantos_sofridos_fora_rec: Optional[int] = None
+    # Contagens proprias: um jogo cujo CSV nao traz colunas de cantos conta
+    # para os golos e nao pode contar para os cantos.
+    jogos_cantos_casa: Optional[int] = None
+    jogos_cantos_casa_rec: Optional[int] = None
+    jogos_cantos_fora: Optional[int] = None
+    jogos_cantos_fora_rec: Optional[int] = None
+    league_home_corners_avg: float = Field(default=5.43, gt=0)
+    league_away_corners_avg: float = Field(default=4.47, gt=0)
+
 
 class ProbabilityMarketResult(BaseModel):
     mercado: str
@@ -92,6 +111,11 @@ class ProbabilityResponse(BaseModel):
     amostra_pct: float
     amostra_label: str
     mercados: List[ProbabilityMarketResult]
+    # Nulos quando o jogo vem sem historico de cantos, que e o caso honesto
+    # de nao haver nada a dizer.
+    total_cantos_esperados: Optional[float] = None
+    lambda_cantos_casa: Optional[float] = None
+    lambda_cantos_fora: Optional[float] = None
 
 
 class ProbabilityBoardMatch(BaseModel):

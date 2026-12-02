@@ -1021,7 +1021,7 @@ def probabilidades_jogo(data, iterations: int = BOOTSTRAP_ITERATIONS) -> Dict[st
             }
         )
 
-    return {
+    resposta: Dict[str, Any] = {
         "lambda_casa": round(lambda_home, 3),
         "lambda_fora": round(lambda_away, 3),
         "total_golos_esperados": round(lambda_home + lambda_away, 3),
@@ -1029,6 +1029,29 @@ def probabilidades_jogo(data, iterations: int = BOOTSTRAP_ITERATIONS) -> Dict[st
         "amostra_label": sample_label,
         "mercados": mercados,
     }
+
+    # Os cantos entram ao lado e nao no meio: sao outro motor, com outra
+    # distribuicao e outra medicao, e so aparecem se o jogo trouxer historico
+    # de cantos. Ver backend/corners.py.
+    from corners import corner_forecast, has_corner_data
+
+    if has_corner_data(data):
+        cantos = corner_forecast(data)
+        for nome, valores in cantos["mercados"].items():
+            mercados.append(
+                {
+                    "mercado": nome,
+                    "grupo": "Cantos",
+                    "probabilidade_pct": valores["probabilidade_pct"],
+                    "min_pct": valores["min_pct"],
+                    "max_pct": valores["max_pct"],
+                }
+            )
+        resposta["total_cantos_esperados"] = cantos["total_cantos_esperados"]
+        resposta["lambda_cantos_casa"] = cantos["lambda_cantos_casa"]
+        resposta["lambda_cantos_fora"] = cantos["lambda_cantos_fora"]
+
+    return resposta
 
 
 def analisar_jogo(data):
