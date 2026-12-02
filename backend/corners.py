@@ -97,6 +97,19 @@ CORNER_TOTAL_MAX = 12.5
 MAX_CORNERS = 30
 
 
+def _jogos(data, lado: str, recente: bool = False) -> int:
+    """Quantos jogos contam para a taxa de cantos deste lado.
+
+    Prefere a contagem propria dos cantos quando ela existe: um jogo sem as
+    colunas de cantos no CSV conta para os golos e nao pode contar aqui.
+    """
+    sufixo = "_rec" if recente else ""
+    proprio = getattr(data, f"jogos_cantos_{lado}{sufixo}", None)
+    if proprio is not None:
+        return proprio
+    return getattr(data, f"jogos_{lado}{sufixo}", 0) or 0
+
+
 def estimate_corner_lambdas(data) -> Tuple[float, float]:
     """Cantos esperados de cada lado, ja encolhidos para a base da liga.
 
@@ -114,15 +127,15 @@ def estimate_corner_lambdas(data) -> Tuple[float, float]:
         getattr(data, "shrinkage_matches", CORNER_SHRINKAGE_MATCHES), 0.0, 30.0
     )
 
-    jogos_casa = max(getattr(data, "jogos_casa", 0), getattr(data, "jogos_casa_rec", 0))
-    jogos_fora = max(getattr(data, "jogos_fora", 0), getattr(data, "jogos_fora_rec", 0))
+    jogos_casa = max(_jogos(data, "casa"), _jogos(data, "casa", True))
+    jogos_fora = max(_jogos(data, "fora"), _jogos(data, "fora", True))
 
     ataque_casa = shrink_rate(
         weighted_rate(
             getattr(data, "cantos_casa", 0),
-            getattr(data, "jogos_casa", 0),
+            _jogos(data, "casa"),
             getattr(data, "cantos_casa_rec", 0),
-            getattr(data, "jogos_casa_rec", 0),
+            _jogos(data, "casa", True),
         ),
         jogos_casa,
         liga_casa,
@@ -131,9 +144,9 @@ def estimate_corner_lambdas(data) -> Tuple[float, float]:
     sofridos_casa = shrink_rate(
         weighted_rate(
             getattr(data, "cantos_sofridos_casa", 0),
-            getattr(data, "jogos_casa", 0),
+            _jogos(data, "casa"),
             getattr(data, "cantos_sofridos_casa_rec", 0),
-            getattr(data, "jogos_casa_rec", 0),
+            _jogos(data, "casa", True),
         ),
         jogos_casa,
         liga_fora,
@@ -142,9 +155,9 @@ def estimate_corner_lambdas(data) -> Tuple[float, float]:
     ataque_fora = shrink_rate(
         weighted_rate(
             getattr(data, "cantos_fora", 0),
-            getattr(data, "jogos_fora", 0),
+            _jogos(data, "fora"),
             getattr(data, "cantos_fora_rec", 0),
-            getattr(data, "jogos_fora_rec", 0),
+            _jogos(data, "fora", True),
         ),
         jogos_fora,
         liga_fora,
@@ -153,9 +166,9 @@ def estimate_corner_lambdas(data) -> Tuple[float, float]:
     sofridos_fora = shrink_rate(
         weighted_rate(
             getattr(data, "cantos_sofridos_fora", 0),
-            getattr(data, "jogos_fora", 0),
+            _jogos(data, "fora"),
             getattr(data, "cantos_sofridos_fora_rec", 0),
-            getattr(data, "jogos_fora_rec", 0),
+            _jogos(data, "fora", True),
         ),
         jogos_fora,
         liga_casa,
@@ -238,8 +251,8 @@ def corner_total_standard_error(data) -> float:
     mesmo factor que o lambda, porque e o lambda ja encolhido que vai para a
     distribuicao.
     """
-    jogos_casa = max(getattr(data, "jogos_casa", 0), getattr(data, "jogos_casa_rec", 0))
-    jogos_fora = max(getattr(data, "jogos_fora", 0), getattr(data, "jogos_fora_rec", 0))
+    jogos_casa = max(_jogos(data, "casa"), _jogos(data, "casa", True))
+    jogos_fora = max(_jogos(data, "fora"), _jogos(data, "fora", True))
     if jogos_casa <= 0 or jogos_fora <= 0:
         return 0.0
 
@@ -298,4 +311,4 @@ def has_corner_data(data) -> bool:
     fora = getattr(data, "cantos_fora", None)
     if casa is None or fora is None:
         return False
-    return (getattr(data, "jogos_casa", 0) > 0) and (getattr(data, "jogos_fora", 0) > 0)
+    return _jogos(data, "casa") > 0 and _jogos(data, "fora") > 0

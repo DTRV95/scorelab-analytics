@@ -820,6 +820,7 @@ def probability_board(days: int = 7, limit: int = 140) -> Dict[str, Any]:
                     if averages
                     else {}
                 ),
+                **prefill.get("cantos", {}),
             )
             result = probabilidades_jogo(data)
             # Against the competition's own rates, so the game is led with
@@ -1052,6 +1053,7 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
                     if averages
                     else {}
                 ),
+                **prefill.get("cantos", {}),
             )
             forecast = probabilidades_jogo(data, iterations=RESULTS_ITERATIONS)
             rates = rates_before.get(played.get("id")) or {}
@@ -1245,6 +1247,18 @@ def _prefill_for_match(
     if averages:
         payload["league_averages"] = averages
 
+    # Os cantos vêm de outro sítio, porque este fornecedor não os tem: ver
+    # backend/corner_form.py. Falham em silêncio de propósito — sem cantos o
+    # jogo continua a ter tudo o resto, e o motor não inventa a média da liga.
+    from corner_form import corner_record, league_corner_averages
+
+    cantos = corner_record(league_key, payload["equipa_casa"], payload["equipa_fora"])
+    if cantos:
+        payload["cantos"] = dict(cantos)
+        base_cantos = league_corner_averages(league_key)
+        if base_cantos:
+            payload["cantos"].update(base_cantos)
+
     return payload
 
 
@@ -1350,6 +1364,7 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
                     if averages
                     else {}
                 ),
+                **prefill.get("cantos", {}),
             )
             forecast = probabilidades_jogo(data, iterations=ACCURACY_ITERATIONS)
         except ProviderUnavailable:

@@ -86,6 +86,12 @@ class ProbabilityRequest(BaseModel):
     cantos_sofridos_fora: Optional[int] = None
     cantos_fora_rec: Optional[int] = None
     cantos_sofridos_fora_rec: Optional[int] = None
+    # Contagens proprias: um jogo cujo CSV nao traz colunas de cantos conta
+    # para os golos e nao pode contar para os cantos.
+    jogos_cantos_casa: Optional[int] = None
+    jogos_cantos_casa_rec: Optional[int] = None
+    jogos_cantos_fora: Optional[int] = None
+    jogos_cantos_fora_rec: Optional[int] = None
     league_home_corners_avg: float = Field(default=5.43, gt=0)
     league_away_corners_avg: float = Field(default=4.47, gt=0)
 
