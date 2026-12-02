@@ -150,7 +150,7 @@ def test_the_season_code_turns_over_in_july():
 # As equipas como o football-data.co.uk as escreve (epoca 2026/27) e como o
 # football-data.org as escreve. Os dois lados sao reais, copiados dos dados.
 LIGAS_REAIS = {
-    "PL": (
+    "Premier League": (
         "Arsenal|Aston Villa|Bournemouth|Brentford|Brighton|Chelsea|Coventry|"
         "Crystal Palace|Everton|Fulham|Hull|Ipswich|Leeds|Liverpool|Man City|"
         "Man United|Newcastle|Nott'm Forest|Sunderland|Tottenham",
@@ -163,7 +163,7 @@ LIGAS_REAIS = {
             "Nottingham Forest FC", "Sunderland AFC", "Tottenham Hotspur FC",
         ],
     ),
-    "PD": (
+    "La Liga": (
         "Alaves|Ath Bilbao|Ath Madrid|Barcelona|Betis|Celta|Elche|Espanol|"
         "Getafe|La Coruna|Levante|Malaga|Osasuna|Real Madrid|Santander|Sevilla|"
         "Sociedad|Valencia|Vallecano|Villarreal",
@@ -177,7 +177,7 @@ LIGAS_REAIS = {
             "Villarreal CF",
         ],
     ),
-    "SA": (
+    "Serie A": (
         "Atalanta|Bologna|Cagliari|Como|Fiorentina|Frosinone|Genoa|Inter|"
         "Juventus|Lazio|Lecce|Milan|Monza|Napoli|Parma|Roma|Sassuolo|Torino|"
         "Udinese|Venezia",
@@ -189,7 +189,7 @@ LIGAS_REAIS = {
             "US Sassuolo Calcio", "Torino FC", "Udinese Calcio", "Venezia FC",
         ],
     ),
-    "BL1": (
+    "Bundesliga": (
         "Augsburg|Bayern Munich|Dortmund|Ein Frankfurt|Elversberg|FC Koln|"
         "Freiburg|Hamburg|Hoffenheim|Leverkusen|M'gladbach|Mainz|Paderborn|"
         "RB Leipzig|Schalke 04|Stuttgart|Union Berlin|Werder Bremen",
@@ -202,7 +202,7 @@ LIGAS_REAIS = {
             "1. FC Union Berlin", "SV Werder Bremen",
         ],
     ),
-    "FL1": (
+    "Ligue 1": (
         "Angers|Auxerre|Brest|Le Havre|Le Mans|Lens|Lille|Lorient|Lyon|"
         "Marseille|Monaco|Nice|Paris FC|Paris SG|Rennes|Strasbourg|Toulouse|Troyes",
         [
@@ -214,7 +214,7 @@ LIGAS_REAIS = {
             "ESTAC Troyes",
         ],
     ),
-    "PPL": (
+    "Liga Portugal": (
         "Academico Viseu|Alverca|Arouca|Benfica|Casa Pia|Estoril|Estrela|"
         "Famalicao|Gil Vicente|Guimaraes|Maritimo|Moreirense|Nacional|Porto|"
         "Rio Ave|Santa Clara|Sp Braga|Sp Lisbon",
@@ -226,7 +226,7 @@ LIGAS_REAIS = {
             "CD Santa Clara", "SC Braga", "Sporting CP",
         ],
     ),
-    "DED": (
+    "Eredivisie": (
         "Ajax|AZ Alkmaar|Cambuur|Den Haag|Excelsior|Feyenoord|For Sittard|"
         "Go Ahead Eagles|Groningen|Heerenveen|Nijmegen|PSV Eindhoven|"
         "Sparta Rotterdam|Telstar|Twente|Utrecht|Willem II|Zwolle",
@@ -347,3 +347,78 @@ def test_stale_corners_are_better_than_none():
     finally:
         corner_form._fetch_csv = original
         corner_form._a_descarregar.clear()
+
+
+# Os nomes que o quadro produziu mesmo, a 2 de Dezembro de 2026, colhidos da
+# resposta de /data/probability-board em producao. Sao shortName do
+# football-data.org, que e o que o preenchimento usa — e nao o nome longo.
+NOMES_DO_QUADRO = [
+    ("Bundesliga", "1. FC Köln"), ("Bundesliga", "Augsburg"), ("Bundesliga", "Bayern"),
+    ("Bundesliga", "Bremen"), ("Bundesliga", "Frankfurt"), ("Bundesliga", "Freiburg"),
+    ("Bundesliga", "Hoffenheim"), ("Bundesliga", "HSV"), ("Bundesliga", "Leverkusen"),
+    ("Bundesliga", "M'gladbach"), ("Bundesliga", "Mainz"), ("Bundesliga", "RB Leipzig"),
+    ("Bundesliga", "SC Paderborn"), ("Bundesliga", "Union Berlin"),
+    ("Championship", "Birmingham"), ("Championship", "Blackburn"), ("Championship", "Bolton"),
+    ("Championship", "Bristol City"), ("Championship", "Cardiff"), ("Championship", "Charlton"),
+    ("Championship", "Derby County"), ("Championship", "Lincoln City"),
+    ("Championship", "Middlesbrough"), ("Championship", "Millwall"), ("Championship", "Norwich"),
+    ("Championship", "Portsmouth"), ("Championship", "QPR"), ("Championship", "Sheffield Utd"),
+    ("Championship", "Southampton"), ("Championship", "Stoke"), ("Championship", "Swansea"),
+    ("Championship", "Watford"), ("Championship", "West Brom"), ("Championship", "West Ham"),
+    ("Championship", "Wolverhampton"), ("Championship", "Wrexham"),
+    ("Eredivisie", "AZ"), ("Eredivisie", "Feyenoord"), ("Eredivisie", "Groningen"),
+    ("Eredivisie", "NEC"), ("Eredivisie", "PSV"), ("Eredivisie", "Sittard"),
+    ("Eredivisie", "Sparta"), ("Eredivisie", "Telstar"), ("Eredivisie", "Willem II"),
+    ("Eredivisie", "Zwolle"),
+    ("La Liga", "Alavés"), ("La Liga", "Atleti"), ("La Liga", "Barça"), ("La Liga", "Celta"),
+    ("La Liga", "Deportivo"), ("La Liga", "Espanyol"), ("La Liga", "Levante"),
+    ("La Liga", "Rayo Vallecano"), ("La Liga", "Real Madrid"), ("La Liga", "Real Sociedad"),
+    ("La Liga", "Santander"), ("La Liga", "Villarreal"),
+    ("Liga Portugal", "Arouca"), ("Liga Portugal", "Braga"), ("Liga Portugal", "CD Nacional"),
+    ("Liga Portugal", "Marítimo"), ("Liga Portugal", "Porto"), ("Liga Portugal", "Santa Clara"),
+    ("Liga Portugal", "SL Benfica"), ("Liga Portugal", "Sporting CP"),
+    ("Ligue 1", "Angers SCO"), ("Ligue 1", "Auxerre"), ("Ligue 1", "Le Havre"),
+    ("Ligue 1", "Le Mans"), ("Ligue 1", "Lille"), ("Ligue 1", "Lorient"), ("Ligue 1", "Monaco"),
+    ("Ligue 1", "Paris FC"), ("Ligue 1", "PSG"), ("Ligue 1", "RC Lens"),
+    ("Ligue 1", "Strasbourg"), ("Ligue 1", "Toulouse"),
+    ("Premier League", "Arsenal"), ("Premier League", "Aston Villa"),
+    ("Premier League", "Bournemouth"), ("Premier League", "Brentford"),
+    ("Premier League", "Brighton Hove"), ("Premier League", "Chelsea"),
+    ("Premier League", "Coventry City"), ("Premier League", "Crystal Palace"),
+    ("Premier League", "Everton"), ("Premier League", "Fulham"), ("Premier League", "Hull City"),
+    ("Premier League", "Ipswich Town"), ("Premier League", "Leeds United"),
+    ("Premier League", "Liverpool"), ("Premier League", "Man City"),
+    ("Premier League", "Man United"), ("Premier League", "Newcastle"),
+    ("Premier League", "Nottingham"), ("Premier League", "Sunderland"),
+    ("Premier League", "Tottenham"),
+    ("Serie A", "Bologna"), ("Serie A", "Como 1907"), ("Serie A", "Frosinone"),
+    ("Serie A", "Inter"), ("Serie A", "Lecce"), ("Serie A", "Monza"), ("Serie A", "Napoli"),
+    ("Serie A", "Roma"),
+]
+
+CSV_DA_EPOCA = {
+    "Championship": (
+        "Birmingham|Blackburn|Bolton|Bristol City|Burnley|Cardiff|Charlton|Derby|Lincoln|"
+        "Middlesbrough|Millwall|Norwich|Portsmouth|Preston|QPR|Sheffield United|Southampton|"
+        "Stoke|Swansea|Watford|West Brom|West Ham|Wolves|Wrexham"
+    ),
+}
+
+
+def test_the_names_the_board_really_produces_all_resolve():
+    """Os nomes que o quadro deu mesmo, em producao, a 2 de Dezembro.
+
+    Os outros testes usavam o nome LONGO do football-data.org ("Tottenham
+    Hotspur FC"). O preenchimento usa o shortName, que para varios clubes e
+    a alcunha: "Barça", "Atleti", "HSV". Tres jogos do quadro ficaram sem
+    cantos por causa disso, e nenhum teste dava por nada.
+    """
+    csv_por_liga = {liga: nomes.split("|") for liga, (nomes, _) in LIGAS_REAIS.items()}
+    csv_por_liga["Championship"] = CSV_DA_EPOCA["Championship"].split("|")
+
+    falhas = []
+    for liga, nome in NOMES_DO_QUADRO:
+        if corner_form.resolve_team(csv_por_liga[liga], nome) is None:
+            falhas.append(f"{liga}: {nome}")
+
+    assert not falhas, "sem cantos por causa do nome: " + ", ".join(falhas)
