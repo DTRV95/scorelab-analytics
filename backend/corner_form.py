@@ -84,23 +84,18 @@ _RUIDO = {
 
 # O que nenhuma regra apanha. Chave: nome normalizado do football-data.co.uk.
 _EXCECOES: Dict[str, Tuple[str, ...]] = {
-    "man united": ("manchester united",),
     "man city": ("manchester city",),
-    "nottm forest": ("nottingham forest", "nottingham"),
+    "nottm forest": ("nottingham forest", "nottingham", "forest"),
     "west brom": ("west bromwich albion", "west bromwich"),
-    "sheffield united": ("sheffield utd",),
-    "wolves": ("wolverhampton wanderers", "wolverhampton"),
     "newcastle": ("newcastle united",),
     "leeds": ("leeds united",),
     "hull": ("hull city",),
-    "mgladbach": ("borussia monchengladbach", "monchengladbach"),
-    "dortmund": ("borussia dortmund",),
+    "mgladbach": ("borussia monchengladbach", "monchengladbach", "gladbach"),
     "ein frankfurt": ("eintracht frankfurt",),
     "fc koln": ("koln", "cologne", "1 koln"),
     "leverkusen": ("bayer leverkusen", "bayer 04 leverkusen"),
     "bayern munich": ("bayern munchen", "bayern"),
     "stuttgart": ("vfb stuttgart",),
-    "hamburg": ("hamburger sv", "hamburger"),
     "mainz": ("mainz 05", "1 mainz 05"),
     "hoffenheim": ("tsg 1899 hoffenheim", "tsg hoffenheim"),
     "werder bremen": ("werder",),
@@ -110,7 +105,7 @@ _EXCECOES: Dict[str, Tuple[str, ...]] = {
     "paris fc": ("paris",),
     "marseille": ("olympique marseille", "olympique de marseille"),
     "lyon": ("olympique lyonnais", "olympique lyon"),
-    "ath madrid": ("atletico madrid", "atletico de madrid"),
+    "ath madrid": ("atletico madrid", "atletico de madrid", "atleti"),
     "ath bilbao": ("athletic club", "athletic bilbao"),
     "sociedad": ("real sociedad",),
     "betis": ("real betis", "real betis balompie"),
@@ -141,6 +136,17 @@ _EXCECOES: Dict[str, Tuple[str, ...]] = {
     "roma": ("as roma",),
     "napoli": ("ssc napoli",),
     "juventus": ("juventus turin",),
+    # Alcunhas. O football-data.org usa shortName, e o shortName de varios
+    # clubes e a alcunha e nao o nome: "Barça", "Atleti", "HSV". Estas tres
+    # apanhei-as no quadro a serio; as outras estao aqui porque sao a mesma
+    # especie de nome e aparecem noutros dias.
+    "barcelona": ("barca", "fc barcelona"),
+    "hamburg": ("hsv", "hamburger sv", "hamburger"),
+    "dortmund": ("borussia dortmund", "bvb"),
+    "tottenham": ("tottenham hotspur", "spurs"),
+    "man united": ("manchester united", "man utd"),
+    "sheffield united": ("sheffield utd",),
+    "wolves": ("wolverhampton wanderers", "wolverhampton"),
     "brest": ("stade brestois 29", "stade brestois", "brestois"),
     "rennes": ("stade rennais 1901", "stade rennais", "rennais"),
     "le havre": ("le havre ac", "havre"),
