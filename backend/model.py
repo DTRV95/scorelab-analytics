@@ -664,13 +664,48 @@ CALIBRATION_SLOPE = 0.6427
 # league, and an overstated "Menos de 2.5" or "BTTS No" — the mirror of the
 # two most understated markets here — is exactly what kept being chosen, and
 # kept losing. Corrected, they mostly stop clearing the bar at all.
+#
+# REAJUSTADO a 2 de Dezembro, sobre 625 jogos marcados entre 13 de Outubro
+# e 1 de Dezembro — a mesma medição outra vez, como esta nota acima manda
+# fazer. O que ela encontrou foi a correcção de cima aplicada ao dobro do
+# que era preciso, e os mercados passados para o outro lado:
+#
+#     Ambas Marcam       dizia 63.3%  ->  aconteceu 53.4%   (±4.0)
+#     1X e Mais de 1.5   dizia 57.5%  ->  aconteceu 50.7%   (±4.0)
+#     Mais de 2.5        dizia 61.5%  ->  aconteceu 55.8%   (±4.0)
+#     Empate             dizia 26.4%  ->  aconteceu 20.2%   (±3.2)
+#     Fora               dizia 29.2%  ->  aconteceu 34.7%   (±3.8)
+#
+# Compare-se com a tabela de Outubro, logo acima: "Ambas Marcam" estava 8.6
+# pontos curto e está agora 9.8 pontos largo; "Mais de 2.5" estava 5.8
+# curto e está 5.6 largo. São espelhos, e um espelho é a assinatura de uma
+# correcção que passou do ponto, não de um modelo que mudou de defeito.
+#
+# Não é o λ. Se os golos esperados estivessem altos, "Mais de 3.5" seria o
+# mais exagerado de todos, porque a cauda é a parte sensível ao λ — e é o
+# menos (2.6 pontos, dentro da margem). O exagero está onde a mão lhe
+# mexeu, não onde a Poisson o põe.
+#
+# Só se mexe no que passa a própria margem. O "2X e Mais de 1.5" desvia 2.5
+# com margem de 3.9, e corrigi-lo foi testado: ajustado nos jogos até 9 de
+# Novembro e medido nos 209 seguintes, **piorou** o Brier de 0.2297 para
+# 0.2312. Os outros quatro melhoraram todos fora da amostra — Ambas Marcam
+# 0.2604 -> 0.2481, Mais de 2.5 0.2574 -> 0.2523, 1X e Mais de 1.5 0.2422
+# -> 0.2375, Mais de 3.5 0.2265 -> 0.2254. Corrigir um mercado que não fala
+# é ajustar ruído, e o ruído cobra-se depois.
+#
+# O resultado resolve-se em conjunto, porque os três são renormalizados: só
+# contam os desvios relativos, por isso a Casa fica como referência e
+# movem-se os outros dois. Com -0.35 no empate e +0.25 no fora, os três
+# caem a menos de meio ponto dos 625 jogos (44.9/20.4/34.7 contra
+# 45.1/20.2/34.7).
 MARKET_CALIBRATION: Dict[str, float] = {
     "Casa": 0.1934,
-    "Empate": -0.0696,
-    "Fora": -0.1562,
-    "Mais de 2.5 Golos": 0.2345,
+    "Empate": -0.4196,
+    "Fora": 0.0938,
+    "Mais de 2.5 Golos": -0.0055,
     "Mais de 3.5 Golos": -0.0568,
-    "Ambas Marcam": 0.3512,
+    "Ambas Marcam": -0.0688,
     # Os quatro combinados são simulados, não derivados, por isso o acerto
     # dos seis de cima não lhes chega: a mesma medição, feita outra vez com
     # os seis já corrigidos, encontrou-os onde estavam.
@@ -683,7 +718,7 @@ MARKET_CALIBRATION: Dict[str, float] = {
     # É a mesma história dos golos, vista de outro lado: "1X e mais de 1.5"
     # é o jogo em que a casa não perde e alguém marca dois, e era o mais
     # subestimado de todo o quadro depois de "ambas marcam".
-    "1X e Mais de 1.5 Golos": 0.3127,
+    "1X e Mais de 1.5 Golos": 0.0327,
     "1X e Menos de 3.5 Golos": 0.1040,
     "2X e Mais de 1.5 Golos": 0.0633,
     "2X e Menos de 3.5 Golos": -0.1370,
