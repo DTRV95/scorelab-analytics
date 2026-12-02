@@ -39,7 +39,7 @@ describe("quotes", () => {
 
     expect(linha.marketPct).toBe(52);
     expect(linha.price).toBe(1.9);
-    expect(linha.gap).toBeCloseTo(linha.ours - 52, 5);
+    expect(linha.gap).toBeCloseTo(linha.claimed - 52, 5);
   });
 
   it("dá preço justo mesmo onde as casas não cotam", () => {
@@ -206,7 +206,7 @@ describe("suggest", () => {
     // odd que está em cima do justo era dizer uma coisa falsa.
     const certo = suggest(
       input({
-        markets: [{ mercado: "Casa", probabilidade_pct: 52 }],
+        markets: [{ mercado: "Casa", probabilidade_pct: 53 }],
         prices: { Casa: 1.93 },
         implied: { Casa: 51 },
       }),
@@ -230,7 +230,7 @@ describe("suggest", () => {
     // por o mercado evitado ser o mesmo que o escolhido.
     const got = suggest(
       input({
-        markets: [{ mercado: "Mais de 2.5 Golos", probabilidade_pct: 65 }],
+        markets: [{ mercado: "Mais de 2.5 Golos", probabilidade_pct: 68.5 }],
         prices: { "Mais de 2.5 Golos": 2.06 },
         implied: { "Mais de 2.5 Golos": 45.9 },
       }),
@@ -353,7 +353,7 @@ describe("o azarão", () => {
       input({
         markets: [
           { mercado: "Fora", probabilidade_pct: 30 },
-          { mercado: "Menos de 3.5 Golos", probabilidade_pct: 66 },
+          { mercado: "Menos de 3.5 Golos", probabilidade_pct: 68 },
         ],
         prices: { Fora: 4.0, "Menos de 3.5 Golos": 1.95 },
         implied: { Fora: 26, "Menos de 3.5 Golos": 52 },
@@ -362,6 +362,76 @@ describe("o azarão", () => {
 
     expect(got.call).toBe("apostar");
     expect(got.pick?.market).toBe("Menos de 3.5 Golos");
+  });
+});
+
+describe("encolher na direcção do mercado", () => {
+  // As 84 sugestões conferidas: no grupo "aposta pequena", o maior dos
+  // três, prometíamos 47,1% já corrigidos por mercado e entraram 31,7%
+  // — quinze pontos de exagero contra uma margem de catorze e meio. A
+  // correcção por mercado não apanha isto porque o problema é de
+  // selecção: escolhe-se onde mais discordamos, que é onde é mais
+  // provável que o errado sejamos nós.
+
+  it("fica a meio caminho quando estamos acima das casas", () => {
+    const linha = quotes(
+      input({
+        markets: [{ mercado: "Casa", probabilidade_pct: 50 }],
+        prices: { Casa: 2.5 },
+        implied: { Casa: 40 },
+      }),
+    )[0];
+
+    expect(linha.claimed).toBe(50);
+    expect(linha.ours).toBe(45);
+    // O preço justo e a vantagem saem do número encolhido.
+    expect(linha.edge).toBeCloseTo(45 - 40, 5);
+  });
+
+  it("não mexe quando estamos abaixo delas", () => {
+    // Sermos mais pessimistas do que as casas nunca nos custou
+    // dinheiro: nas 33 que mandaram passar dizíamos 55,5% e entraram
+    // 63,6%, e esse engano não paga nada a ninguém.
+    const linha = quotes(
+      input({
+        markets: [{ mercado: "Casa", probabilidade_pct: 40 }],
+        prices: { Casa: 2.0 },
+        implied: { Casa: 50 },
+      }),
+    )[0];
+
+    expect(linha.claimed).toBe(40);
+    expect(linha.ours).toBe(40);
+  });
+
+  it("mede a discordância na pretensão, não no que sobra dela", () => {
+    // Encolher é a resposta à discordância. Medi-la depois de encolher
+    // era contá-la a meio e desarmar o veto dos azarões.
+    const linha = quotes(
+      input({
+        markets: [{ mercado: "Fora", probabilidade_pct: 24 }],
+        prices: { Fora: 5.0 },
+        implied: { Fora: 16 },
+      }),
+    )[0];
+
+    expect(linha.gap).toBe(8);
+    expect(linha.ours).toBe(20);
+  });
+
+  it("deixa cair a aposta que só existia por causa do exagero", () => {
+    // 47 contra 41 de preço justo passava como vantagem de seis
+    // pontos. Metade disso não chega à fasquia, e era essa a aposta
+    // que vinha a perder 18,7%.
+    const got = suggest(
+      input({
+        markets: [{ mercado: "Ambas Marcam", probabilidade_pct: 47 }],
+        prices: { "Ambas Marcam": 2.42 },
+        implied: { "Ambas Marcam": 39 },
+      }),
+    );
+
+    expect(got.call).toBe("passar");
   });
 });
 
@@ -378,7 +448,7 @@ describe("a faixa em que uma aposta se defende", () => {
       input({
         markets: [
           { mercado: "1X", probabilidade_pct: 93 },
-          { mercado: "Mais de 2.5 Golos", probabilidade_pct: 66 },
+          { mercado: "Mais de 2.5 Golos", probabilidade_pct: 67 },
         ],
         prices: { "1X": 1.11, "Mais de 2.5 Golos": 2.05 },
         implied: { "1X": 90, "Mais de 2.5 Golos": 48 },
@@ -424,7 +494,7 @@ describe("a faixa em que uma aposta se defende", () => {
   it("deixa passar o 1,70 e a aposta que paga o dobro", () => {
     const limite = suggest(
       input({
-        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 74 }],
+        markets: [{ mercado: "Menos de 3.5 Golos", probabilidade_pct: 78 }],
         prices: { "Menos de 3.5 Golos": 1.72 },
         implied: { "Menos de 3.5 Golos": 56 },
       }),

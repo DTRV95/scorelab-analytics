@@ -16,6 +16,7 @@ import type { AccuracyMarket } from "@/lib/modelAccuracy";
 const pick = (over: Partial<MarketQuote> = {}): MarketQuote => ({
   market: "1X",
   raw: 70,
+  claimed: 59,
   ours: 59,
   marketPct: 57,
   price: 1.8,
