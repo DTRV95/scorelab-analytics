@@ -190,6 +190,95 @@ def data_corner_source(request: Request):
     }
 
 
+@app.get("/data/corner-results")
+@limiter.limit("6/minute")
+def data_corner_results(request: Request, days: int = 1):
+    """Os cantos mais prováveis de cada jogo, e quantos bateram.
+
+    Sem response_model de propósito, como /data/corner-source: um modelo de
+    resposta que não declare um campo deita-o fora à saída, e isso já custou
+    um mosaico que não acendia.
+
+    O que sai daqui é o que a aposta seria: de cada jogo, a linha de cantos
+    que o modelo pôs mais alto. Não é a média dos seis mercados — essa é
+    sempre perto de 50% porque metade deles é o avesso da outra metade, e
+    não diz nada sobre o que se faria com dinheiro.
+
+    Os jogos cuja jornada a fonte dos cantos ainda não publicou ficam de
+    fora em vez de contarem como falhados, e aparecem em `por_conferir`.
+    """
+    dados = football_data.board_results(days=max(1, min(days, 14)))
+
+    jogos = []
+    for linha in dados.get("matches", []):
+        cantos = [
+            m
+            for m in linha.get("mercados", [])
+            if m["mercado"].endswith("Cantos")
+        ]
+        if not cantos:
+            continue
+        escolha = max(cantos, key=lambda m: m["probabilidade_pct"])
+        jogos.append(
+            {
+                "liga": linha.get("league"),
+                "jogo": f"{linha.get('home_name')} - {linha.get('away_name')}",
+                "kickoff": linha.get("kickoff"),
+                "mercado": escolha["mercado"],
+                "probabilidade_pct": escolha["probabilidade_pct"],
+                "odd_minima": round(100 / escolha["probabilidade_pct"], 2)
+                if escolha["probabilidade_pct"] > 0
+                else None,
+                "cantos_esperados": linha.get("total_cantos_esperados"),
+                "cantos_reais": (
+                    linha["home_corners"] + linha["away_corners"]
+                    if linha.get("home_corners") is not None
+                    else None
+                ),
+                "entrou": escolha["landed"],
+            }
+        )
+
+    jogos.sort(key=lambda j: j["probabilidade_pct"], reverse=True)
+
+    acertos = sum(1 for j in jogos if j["entrou"])
+    prometido = sum(j["probabilidade_pct"] for j in jogos)
+
+    por_linha: dict = {}
+    for j in jogos:
+        bloco = por_linha.setdefault(
+            j["mercado"], {"mercado": j["mercado"], "n": 0, "acertos": 0, "diz": 0.0}
+        )
+        bloco["n"] += 1
+        bloco["acertos"] += 1 if j["entrou"] else 0
+        bloco["diz"] += j["probabilidade_pct"]
+
+    for bloco in por_linha.values():
+        bloco["taxa_real_pct"] = round(100 * bloco["acertos"] / bloco["n"], 1)
+        bloco["diz_pct"] = round(bloco["diz"] / bloco["n"], 1)
+        bloco.pop("diz")
+
+    por_conferir = sum(1 for j in jogos if j["cantos_reais"] is None)
+
+    return {
+        "dias": days,
+        "resumo": {
+            "jogos": len(jogos),
+            "acertos": acertos,
+            "taxa_real_pct": round(100 * acertos / len(jogos), 1) if jogos else None,
+            "taxa_prometida_pct": round(prometido / len(jogos), 1) if jogos else None,
+            "desvio_pp": (
+                round(100 * acertos / len(jogos) - prometido / len(jogos), 1)
+                if jogos
+                else None
+            ),
+            "por_conferir": por_conferir,
+        },
+        "por_linha": sorted(por_linha.values(), key=lambda b: -b["n"]),
+        "jogos": jogos,
+    }
+
+
 @app.get("/data/sources")
 @limiter.limit("6/minute")
 def data_sources(request: Request):

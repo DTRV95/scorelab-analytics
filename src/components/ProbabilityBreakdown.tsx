@@ -60,11 +60,11 @@ const GROUP_ORDER = [
   "Resultado",
   "Golos",
   "Ambas Marcam",
-  "Combinados",
-  // Os cantos ficam em último porque é o mercado onde sabemos menos: o
-  // ganho medido sobre não prever nada é de 0,0015 de Brier por aposta,
-  // real mas pequeno. A ordem do ecrã diz isso sem ter de o escrever.
+  // Os cantos vêm antes dos combinados porque são uma linha sobre uma coisa
+  // só, medida em 23 641 jogos. Os combinados são duas condições coladas e
+  // simuladas, e é onde o modelo menos se sabe explicar.
   "Cantos",
+  "Combinados",
 ];
 
 /**

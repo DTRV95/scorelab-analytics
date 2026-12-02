@@ -271,3 +271,31 @@ def test_the_board_schema_does_not_drop_the_corner_fields():
     for campo in ("total_cantos_esperados", "lambda_cantos_casa", "lambda_cantos_fora"):
         sem.pop(campo)
     assert ProbabilityBoardMatch(**sem).model_dump()["total_cantos_esperados"] is None
+
+
+def test_settling_a_corner_line_reads_the_same_lines_it_predicts():
+    """Uma linha nao pode querer dizer uma coisa prevista e outra conferida."""
+    from corners import CORNER_LINES, corner_probabilities, settle_corner_markets
+
+    previstos = set(corner_probabilities(5.4, 4.5))
+    conferidos = set(settle_corner_markets(6, 4))
+    assert previstos == conferidos
+
+    # 10 cantos: passa o 8.5 e o 9.5, nao passa o 10.5.
+    r = settle_corner_markets(6, 4)
+    assert r["Mais de 8.5 Cantos"] is True
+    assert r["Mais de 9.5 Cantos"] is True
+    assert r["Mais de 10.5 Cantos"] is False
+
+    # E o avesso de cada uma e sempre o avesso.
+    for linha in CORNER_LINES:
+        assert r[f"Mais de {linha} Cantos"] is not r[f"Menos de {linha} Cantos"]
+
+
+def test_a_line_exactly_on_the_number_cannot_happen_but_is_handled():
+    """As linhas sao .5 de propósito: nunca ha empate com a linha."""
+    from corners import settle_corner_markets
+
+    assert settle_corner_markets(5, 4)["Mais de 8.5 Cantos"] is True   # 9
+    assert settle_corner_markets(4, 4)["Mais de 8.5 Cantos"] is False  # 8
+    assert settle_corner_markets(0, 0)["Menos de 8.5 Cantos"] is True
