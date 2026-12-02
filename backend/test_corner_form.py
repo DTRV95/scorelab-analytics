@@ -303,3 +303,47 @@ def test_the_league_name_and_the_league_code_give_the_same_corners():
 
     assert pelo_nome is not None
     assert pelo_nome == pelo_codigo
+
+
+def test_the_board_never_waits_for_the_network():
+    """Sem cache, nao bloqueia: devolve nada e manda buscar por tras.
+
+    Oito CSV descarregados dentro do pedido empurraram o quadro de trinta e
+    cinco segundos para la dos cinquenta e cinco, e no Render gratuito a
+    instancia adormece — logo isso acontecia na primeira abertura, que e a
+    que alguem esta a ver. Os cantos valem 0,0015 de Brier por aposta; nao
+    valem um quadro que nao abre.
+    """
+    chamou = []
+
+    def nao_devia_ser_chamado(ficheiro, epoca):
+        chamou.append(ficheiro)
+        raise AssertionError("o quadro foi a rede")
+
+    original = corner_form._fetch_csv
+    corner_form._fetch_csv = nao_devia_ser_chamado
+    try:
+        assert corner_form.league_rows("PL", "2627", blocking=False) == []
+        assert corner_record("PL", "Arsenal FC", "Chelsea FC", epoca="2627") is None
+    finally:
+        corner_form._fetch_csv = original
+        corner_form._a_descarregar.clear()
+
+
+def test_stale_corners_are_better_than_none():
+    """Cache velha serve e manda-se buscar fresca por tras.
+
+    Uma jornada atrasada nos cantos de uma equipa muda a previsao em
+    decimas; esperar muda-a em nao aparecer.
+    """
+    ficheiro = corner_form.LEAGUE_FILES["PL"]
+    velhas = [jogo("Man City", "Arsenal", 8, 3)] * 4
+    corner_form._cache[f"{ficheiro}:2627"] = (0.0, velhas)  # de 1970
+
+    original = corner_form._fetch_csv
+    corner_form._fetch_csv = lambda f, e: velhas
+    try:
+        assert corner_form.league_rows("PL", "2627", blocking=False) == velhas
+    finally:
+        corner_form._fetch_csv = original
+        corner_form._a_descarregar.clear()
