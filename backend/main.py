@@ -104,6 +104,74 @@ def data_injury_source(request: Request, force: bool = False):
     return injury_data.account_status(force=force)
 
 
+@app.get("/data/corner-source")
+@limiter.limit("6/minute")
+def data_corner_source(request: Request):
+    """Se os cantos estão a chegar, liga a liga.
+
+    Existe por causa de uma falha que não deu erro nenhum: a tabela de
+    ficheiros estava indexada pelo código da liga e o preenchimento passava
+    o nome, logo nenhuma liga encontrava o ficheiro. O quadro saía com
+    setenta jogos e zero cantos, em silêncio, porque um .get() que falha
+    devolve None e a vida continua.
+
+    Uma fonte que falha calada volta a falhar calada. Esta página é para
+    isso se ver.
+    """
+    import corner_form
+
+    epoca = corner_form.season_code()
+    ligas = []
+    for nome, codigo in football_data.SUPPORTED_LEAGUES.items():
+        ficheiro = corner_form.LEAGUE_FILES.get(nome) or corner_form.LEAGUE_FILES.get(codigo)
+        if not ficheiro:
+            ligas.append(
+                {
+                    "liga": nome,
+                    "ficheiro": None,
+                    "estado": "sem fonte de cantos",
+                    "jogos": 0,
+                    "equipas": 0,
+                    # Vai sempre, mesmo a nulo: um campo que às vezes existe
+                    # e às vezes não rebenta quem o lê do outro lado.
+                    "base_cantos": None,
+                }
+            )
+            continue
+
+        linhas = corner_form.league_rows(nome, epoca)
+        com_cantos = sum(
+            1
+            for l in linhas
+            if corner_form._inteiro(l.get("HC")) is not None
+            and corner_form._inteiro(l.get("AC")) is not None
+        )
+        base = corner_form.league_corner_averages(nome, epoca)
+        ligas.append(
+            {
+                "liga": nome,
+                "ficheiro": ficheiro,
+                "estado": "ok" if com_cantos else "sem jogos com cantos",
+                "jogos": com_cantos,
+                "equipas": len(corner_form._team_names(linhas)),
+                "base_cantos": (
+                    round(
+                        base["league_home_corners_avg"] + base["league_away_corners_avg"], 2
+                    )
+                    if base
+                    else None
+                ),
+            }
+        )
+
+    return {
+        "epoca": epoca,
+        "fonte": corner_form.BASE_URL,
+        "ligas": ligas,
+        "com_cantos": sum(1 for l in ligas if l["estado"] == "ok"),
+    }
+
+
 @app.get("/data/sources")
 @limiter.limit("6/minute")
 def data_sources(request: Request):
