@@ -298,10 +298,14 @@ export function objections(input: DossierInput, dossier: Dossier): Objection[] {
         key: "topo",
         text: `O modelo diz ${num(
           headline.pct,
-        )}%, mas acima dos 55% tem prometido a mais do que entrega. Medido pelo nosso registo, isto vale ${num(
+        )}%, mas nesta faixa tem prometido mais do que entrega. Medido pelo nosso registo, isto vale ${num(
           medido,
         )}%.`,
-        grave: desconto >= 8,
+        // Seis, e eram oito. A curva descia onze pontos no topo e
+        // agora desce sete: a mesma fasquia deixava de disparar
+        // sempre, e o que ela mede é se o desconto chega para mudar
+        // de ideias, não quanto a curva é funda.
+        grave: desconto >= 5,
       });
     }
 

@@ -32,12 +32,12 @@ describe("a lista curta", () => {
   });
 
   it("diz a que preço a aposta fica a zero", () => {
-    // Sobre o que a previsão faz, não sobre o que ela diz: acima dos 55%
-    // promete cerca de onze pontos a mais, e esses onze pontos são a
-    // diferença entre um preço justo e uma perda.
-    expect(minimumOdd(88)).toBeCloseTo(1.3, 2); // 77% a sério
-    expect(minimumOdd(70)).toBeCloseTo(1.7, 2); // 59% a sério
-    expect(minimumOdd(50)).toBeCloseTo(2.0, 2); // abaixo de 55 não se mexe
+    // Sobre o que a previsão faz, não sobre o que ela diz: a partir
+    // dos 50% promete a mais, até sete pontos no topo, e esses pontos
+    // são a diferença entre um preço justo e uma perda.
+    expect(minimumOdd(88)).toBeCloseTo(1.24, 2); // 81% a sério
+    expect(minimumOdd(70)).toBeCloseTo(1.58, 2); // 63,6% a sério
+    expect(minimumOdd(50)).toBeCloseTo(2.0, 2); // aos 50 ainda não se mexe
   });
 
   it("arredonda o preço para cima, nunca para baixo", () => {
@@ -55,14 +55,15 @@ describe("a lista curta", () => {
   });
 
   it("não dá um salto nos 60%", () => {
-    // Sem a rampa entre 55 e 60, 59,9% e 60,1% pediriam preços a treze
-    // cêntimos de distância, e a lista ficava com um degrau sem sentido.
+    // Sem a rampa, duas probabilidades a um décimo de distância
+    // pediriam preços a treze cêntimos uma da outra, e a lista ficava
+    // com um degrau sem sentido.
     expect(minimumOdd(60.1) - minimumOdd(59.9)).toBeLessThan(0.02);
   });
 
   it("multiplica as hipóteses quando as apostas vão juntas", () => {
-    // Duas de 88% são, medidas, duas de 77% — e isso são 59,3% juntas.
-    expect(minimumOddOfSlip([88, 88])).toBeCloseTo(1.69, 2);
+    // Duas de 88% são, medidas, duas de 81% — e isso são 65,6% juntas.
+    expect(minimumOddOfSlip([88, 88])).toBeCloseTo(1.53, 2);
     expect(minimumOddOfSlip([88])).toBe(minimumOdd(88));
   });
 
@@ -86,10 +87,10 @@ describe("a lista curta", () => {
 
 describe("o preço no sítio onde se decide", () => {
   it("mede um boletim pelas probabilidades das suas pernas", () => {
-    // Duas pernas de 80% — 69% medidas — são 47,6% juntas: o boletim fica
-    // a zero a 2,11, e não a 1,45 que é o preço de cada uma delas.
-    expect(minimumOddOfSlip([80, 80])).toBeCloseTo(2.11, 2);
-    expect(minimumOddOfSlip([80])).toBeCloseTo(1.45, 2);
+    // Duas pernas de 80% — 73% medidas — são 53,3% juntas: o boletim
+    // fica a zero a 1,88, e não a 1,37 que é o preço de cada uma delas.
+    expect(minimumOddOfSlip([80, 80])).toBeCloseTo(1.88, 2);
+    expect(minimumOddOfSlip([80])).toBeCloseTo(1.37, 2);
   });
 
   it("corrige cada perna antes de as multiplicar, e não o produto", () => {

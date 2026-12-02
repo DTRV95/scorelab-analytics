@@ -114,13 +114,13 @@ describe("buildDossier", () => {
 });
 
 describe("objections", () => {
-  it("desconta o exagero medido acima dos 55%", () => {
+  it("desconta o exagero medido nas faixas altas", () => {
     const i = input();
     const contra = objections(i, buildDossier(i));
     const topo = contra.find((item) => item.key === "topo");
 
     expect(topo?.text).toContain("74,0%");
-    expect(topo?.text).toContain("63,0%");
+    expect(topo?.text).toContain("67,0%");
     expect(topo?.grave).toBe(true);
   });
 
@@ -189,12 +189,12 @@ describe("enumerate", () => {
 
 describe("o mercado como contraditório", () => {
   it("avisa quando discordamos muito do mercado", () => {
-    // Nós medimos 63%; o mercado dá 48%.
+    // Nós medimos 67%; o mercado dá 48%.
     const i = input({ market: mercado({ "1X": 2.05 }, { "1X": 48 }) });
     const contra = objections(i, buildDossier(i));
     const linha = contra.find((item) => item.key === "mercado");
 
-    expect(linha?.text).toContain("63,0%");
+    expect(linha?.text).toContain("67,0%");
     expect(linha?.text).toContain("48,0%");
     expect(linha?.text).toContain("quem costuma estar errado somos nós");
     expect(linha?.grave).toBe(true);
@@ -210,7 +210,7 @@ describe("o mercado como contraditório", () => {
   });
 
   it("cala-se quando estamos de acordo com o mercado", () => {
-    const i = input({ market: mercado({ "1X": 1.60 }, { "1X": 62 }) });
+    const i = input({ market: mercado({ "1X": 1.50 }, { "1X": 66 }) });
     const contra = objections(i, buildDossier(i));
 
     expect(contra.find((item) => item.key === "mercado")).toBeUndefined();
@@ -389,7 +389,7 @@ describe("as ausências e o mercado", () => {
     );
 
     expect(linha?.text).toContain("As casas sabem disto e dão 48,0%");
-    expect(linha?.text).toContain("nós damos 63,0% sem saber");
+    expect(linha?.text).toContain("nós damos 67,0% sem saber");
   });
 
   it("não promete o que não sabe quando não há preço", () => {

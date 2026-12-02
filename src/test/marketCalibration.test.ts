@@ -72,16 +72,17 @@ describe("adjustments", () => {
 
 describe("measuredPct com ajuste por mercado", () => {
   it("manda a medição à frente da curva", () => {
-    // A curva descontaria onze pontos a qualquer coisa acima dos 60.
-    expect(measuredPct(72)).toBe(61);
+    // A curva desconta sete pontos no topo, a partir dos 72.
+    expect(measuredPct(72)).toBe(65);
     // Com o desvio medido do 1X, desconta o que foi medido.
     expect(measuredPct(72, -10.56)).toBeCloseTo(61.44, 2);
   });
 
   it("deixa em paz o mercado que não exagera", () => {
-    // "Mais de 2.5 Golos" a 70% entregou 71,4%. Descontar onze pontos
-    // aqui é inventar um defeito e deixar passar uma aposta boa.
-    expect(measuredPct(70)).toBe(59);
+    // "Mais de 2.5 Golos" a 70% entregou 71,4%. Descontar o que a
+    // curva desconta aqui é inventar um defeito e deixar passar uma
+    // aposta boa.
+    expect(measuredPct(70)).toBeCloseTo(63.64, 2);
     expect(measuredPct(70, -0.96)).toBeCloseTo(69.04, 2);
   });
 
@@ -95,16 +96,16 @@ describe("measuredPct com ajuste por mercado", () => {
   });
 
   it("sem medição, continua a curva de sempre", () => {
-    expect(measuredPct(72, undefined)).toBe(61);
+    expect(measuredPct(72, undefined)).toBe(65);
     expect(measuredPct(50)).toBe(50);
   });
 });
 
 describe("minimumOdd com ajuste", () => {
   it("baixa a exigência onde o modelo está certo", () => {
-    // Com a curva única, 70% pediam 1,70. Medido, pedem 1,45 — e a
+    // Com a curva única, 70% pedem 1,58. Medido, pedem 1,45 — e a
     // diferença entre as duas é uma aposta feita ou perdida.
-    expect(minimumOdd(70)).toBe(1.7);
+    expect(minimumOdd(70)).toBe(1.58);
     expect(minimumOdd(70, -0.96)).toBe(1.45);
   });
 
