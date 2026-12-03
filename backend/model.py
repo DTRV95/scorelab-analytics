@@ -199,34 +199,78 @@ def get_attack_defense_strengths(data) -> Dict[str, float]:
 #
 # No 1X2, com isto, o Brier é 0,61777 contra 0,65066 de não prever nada e
 # 0,58159 do mercado. Há perícia real e continuamos atrás da casa.
-GOALS_SHRINK_BASE = 1.45
-GOALS_SHRINK_SLOPE = 0.475
+# A ÂNCORA SEGUE A LIGA, E NÃO SEGUE TODA.
+#
+# A primeira versão disto encolhia para um 2,762 fixo — a média de golos de
+# todos os campeonatos juntos. Isso ignora que eles não jogam o mesmo jogo:
+#
+#     Bundesliga   3,174 golos por jogo    Over 2.5 em 61,7%
+#     Eredivisie   3,146                               60,4%
+#     Serie A      2,739                               52,3%
+#     La Liga      2,584                               47,1%
+#     Championship 2,551                               47,8%
+#
+# São 0,62 golos entre a primeira e a última, e catorze pontos no Over 2.5.
+# Com a âncora no meio, o modelo saía 5,9 pontos abaixo na Bundesliga, contra
+# uma margem de 3,6 nesses 711 jogos. Isso passa a própria margem e é um
+# defeito a sério: quem apostasse overs na Bundesliga via 56,9% onde estavam
+# 62,9%.
+#
+# A âncora passa a ser 2,762 puxada 70% na direcção da base da própria liga.
+# Setenta e não cem porque a base da liga é ela própria estimada e no início
+# da época é quase só o prior — confiar nela por inteiro é trocar um erro
+# conhecido por ruído. Os 70% saíram da verosimilhança, e 100% fica dentro do
+# ruído deles.
+#
+# MEDIDO em 5 952 jogos fora da amostra, contra a versão fixa:
+#
+#                        Brier 1X2    O2.5      O3.5     Ambas
+#     âncora fixa         0,61800   0,24597   0,21015   0,24755
+#     âncora 70% liga     0,61811   0,24589   0,20936   0,24745
+#
+# Ganha em três dos quatro e no log-loss (1,87453 contra 1,87605), e perde um
+# fio no 1X2. HONESTAMENTE: esses ganhos estão dentro do ruído e não é por
+# eles que isto entra. Entra porque o enviesamento por liga é real, excede a
+# própria margem, e uma probabilidade enviesada está errada para decidir uma
+# aposta mesmo quando o Brier mal dá por ela.
+GOALS_ANCHOR_GLOBAL = 2.762
+GOALS_ANCHOR_LEAGUE_SHARE = 0.70
+GOALS_SHRINK_SLOPE = 0.34
 
-# A recta foi medida entre 1,6 e 4,6 golos de total esperado, que é onde estão
-# os 23 643 jogos. Fora disso ela extrapola, e extrapola muito: num jogo com
-# λ total de 0,30 — que os limites deste ficheiro permitem — pediria 1,59, que
-# é cinco vezes mais. Estes travões são o fim do que foi medido, não uma
-# afinação: dentro da faixa com jogos o factor vai de 1,38 a 0,79 e nenhum
-# deles toca nos travões.
-GOALS_SHRINK_MIN_FACTOR = 0.70
-GOALS_SHRINK_MAX_FACTOR = 1.60
+# O fim do que foi medido. Nos 24 568 jogos o alvo depois de encolhido vai de
+# 1,885 a 4,013, com 99,8% entre 2,02 e 3,77. Estes travões são a borda desses
+# dados com uma folga, não uma afinação: nenhum jogo real lhes toca.
+GOALS_TOTAL_MIN = 1.8
+GOALS_TOTAL_MAX = 4.1
 
 
-def shrink_towards_average_total(lambda_home: float, lambda_away: float) -> Tuple[float, float]:
+def shrink_towards_average_total(
+    lambda_home: float, lambda_away: float, base_liga: float | None = None
+) -> Tuple[float, float]:
     """Encolhe o total esperado para a média da liga, guardando a razão.
 
     Os dois lados são multiplicados pelo mesmo factor de propósito: é o total
     que está mal espalhado, e a razão entre as equipas é a parte que o modelo
     acerta. Encolher cada lado em separado come essa razão e piora o 1X2 —
-    está medido, ver GOALS_SHRINK_BASE.
+    está medido, ver GOALS_ANCHOR_GLOBAL.
+
+    Sem `base_liga` a âncora é a média de todos os campeonatos. Com ela, a
+    âncora anda 70% do caminho até à base daquela liga.
     """
     total = lambda_home + lambda_away
     if total <= 0:
         return lambda_home, lambda_away
 
-    alvo = GOALS_SHRINK_BASE + GOALS_SHRINK_SLOPE * total
-    factor = clamp(alvo / total, GOALS_SHRINK_MIN_FACTOR, GOALS_SHRINK_MAX_FACTOR)
-    return lambda_home * factor, lambda_away * factor
+    ancora = GOALS_ANCHOR_GLOBAL
+    if base_liga is not None and base_liga > 0:
+        ancora += GOALS_ANCHOR_LEAGUE_SHARE * (base_liga - GOALS_ANCHOR_GLOBAL)
+
+    alvo = clamp(
+        ancora + GOALS_SHRINK_SLOPE * (total - ancora),
+        GOALS_TOTAL_MIN,
+        GOALS_TOTAL_MAX,
+    )
+    return lambda_home * alvo / total, lambda_away * alvo / total
 
 
 def estimate_lambdas(data) -> Tuple[float, float]:
@@ -239,7 +283,7 @@ def estimate_lambdas(data) -> Tuple[float, float]:
 
     O encolhimento do total vem depois disso e faz outra coisa: o shrink_rate
     corrige cada taxa pela sua própria amostra, e este corrige o quanto o
-    modelo separa as equipas umas das outras. Ver GOALS_SHRINK_BASE.
+    modelo separa as equipas umas das outras. Ver GOALS_ANCHOR_GLOBAL.
     """
     strengths = get_attack_defense_strengths(data)
     context = get_league_context(data)
@@ -247,7 +291,9 @@ def estimate_lambdas(data) -> Tuple[float, float]:
     lambda_home = context.home_goals_avg * strengths["home_attack_strength"] * strengths["away_defense_weakness"]
     lambda_away = context.away_goals_avg * strengths["away_attack_strength"] * strengths["home_defense_weakness"]
 
-    lambda_home, lambda_away = shrink_towards_average_total(lambda_home, lambda_away)
+    lambda_home, lambda_away = shrink_towards_average_total(
+        lambda_home, lambda_away, context.home_goals_avg + context.away_goals_avg
+    )
 
     return clamp(lambda_home, 0.15, 3.8), clamp(lambda_away, 0.15, 3.4)
 
@@ -808,27 +854,35 @@ MARKET_CALIBRATION: Dict[str, float] = {
     "Casa": 0.1934,
     "Empate": -0.1196,
     "Fora": -0.0562,
-    # Estes três ficam como estavam, e ficam a saber-se altos.
+    # A DUPLA CORRECÇÃO, FECHADA.
     #
-    # O encolhimento do total (GOALS_SHRINK_BASE) passou a fazer parte do que
-    # eles faziam, logo deviam encurtar. Tentei calcular quanto e não dá: para
-    # isso é preciso o λ cru da produção, que só se chega lá a partir do
-    # registo do quadro, e esse registo foi produzido sob desvios que já
-    # mudaram duas vezes. Por um caminho dá λ total 3,14, por outro 3,26, e os
-    # desvios que saem de cada um diferem em mais de um ponto. Não se afina um
-    # modelo com um número que não se consegue medir duas vezes igual.
+    # Estes três estiveram a corrigir duas vezes: o encolhimento do total
+    # entrou na origem e os desvios ficaram como estavam, ajustados à saída
+    # de antes dele. Ficou escrito aqui que os golos iam ler baixo, e liam —
+    # medido na cadeia inteira, em 6 877 jogos fora da amostra:
     #
-    # Então não se mexe, e o efeito fica dito: durante algumas semanas os
-    # mercados de golos vão ler alguns pontos ABAIXO do que devem, porque a
-    # correcção é feita duas vezes. Isso faz sugerir menos golos, não faz
-    # sugerir golos piores — é o lado seguro de errar.
+    #                      dizia    aconteceu    desvio
+    #     Mais de 2.5      44,55%     53,50%      -9,0
+    #     Mais de 3.5      24,83%     30,93%      -6,1
+    #     Ambas Marcam     47,38%     54,68%      -7,3
     #
-    # Para fechar: medir estes três no registo do quadro com o encolhimento a
-    # correr, e pôr aqui a diferença que sobrar. É agora um problema pequeno,
-    # com uma medição só, em vez da bola de neve que era.
-    "Mais de 2.5 Golos": -0.1355,
-    "Mais de 3.5 Golos": -0.4268,
-    "Ambas Marcam": -0.0488,
+    # Nove pontos contra uma margem de 1,2. O que antes não se conseguia
+    # calcular — porque era preciso inferir o λ cru da produção a partir de
+    # um registo feito sob desvios que já tinham mudado — mede-se agora
+    # directamente: a cadeia toda (Poisson encolhido, curva global, desvio)
+    # contra o que aconteceu, na reconstrução.
+    #
+    # E passou a dar para fazer por causa da âncora por liga: com o declive
+    # a 0,34, um λ de entrada de 3,14 e um de 2,75 saem em 2,87 e 2,74. A
+    # diferença entre a produção e a reconstrução, que era 0,39, passou a
+    # 0,13 — e com ela o que tornava esta conta impossível.
+    #
+    # O trio do resultado não leva nada: renormalizado dá +0,83, -0,44 e
+    # -0,39 contra margens de 1,19, 1,05 e 1,12. Está dentro da margem e
+    # mexer nele seria afinar ruído.
+    "Mais de 2.5 Golos": 0.2235,
+    "Mais de 3.5 Golos": -0.1225,
+    "Ambas Marcam": 0.2435,
     # Os quatro combinados são simulados e não derivados, por isso levam
     # medição própria. Os alvos saem do mesmo sítio: o que estes mesmos
     # jogos deram em 23 643 partidas.
