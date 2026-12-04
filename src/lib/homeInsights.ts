@@ -1,4 +1,8 @@
 import { summarise } from "@/lib/betAnalytics";
+// A mesma conta de margem que os cantos usam: dois erros padrão. Uma taxa de
+// acerto não vale o mesmo medida em doze apostas e em trezentas, e a
+// aplicação já sabia disso num sítio só.
+import { marginPp } from "@/lib/cornerResults";
 import {
   buildCombinedStyle,
   legOutcome,
@@ -133,18 +137,34 @@ export function homeInsights({
       tone: record.winPct >= 50 ? "good" : "flat",
     });
 
-    // The number that turns a hit rate into a verdict. 68% looks healthy
-    // until the prices behind it wanted 72%.
+    // O número que transforma uma taxa de acerto num veredicto: 68% parece
+    // saudável até se ver que os preços por trás dele pediam 72%.
+    //
+    // Mas só quando a diferença é maior do que a própria margem.
+    //
+    // Isto dizia "Acertas mais do que as odds pedem" com 75% em 12 apostas
+    // contra os 58% que os preços pediam. Dezassete pontos parecem muito; a
+    // margem de uma taxa de 75% medida em 12 apostas é 2·√(p(1−p)/n) = 25
+    // pontos. A diferença não chega à margem, logo não há diferença — havia
+    // uma afirmação de vantagem sobre o mercado assente em doze apostas, que
+    // é precisamente a conclusão que um registo pequeno não aguenta.
+    //
+    // Quando não chega, diz-se o que se sabe: o que os preços pediam, e que
+    // ainda não há apostas que cheguem para dizer mais.
     if (record.breakEven !== null) {
       const clear = record.winPct - record.breakEven;
+      const margem = marginPp(record.won, record.settled);
+      const conclusivo = margem !== null && Math.abs(clear) > margem;
+
       found.push({
         id: "price",
-        text:
-          clear >= 0
+        text: !conclusivo
+          ? "Ainda não dá para dizer se bates os preços"
+          : clear > 0
             ? "Acertas mais do que as odds pedem"
             : "Acertas menos do que as odds pedem",
         figure: `pedem ${pct(record.breakEven)}`,
-        tone: clear >= 0 ? "good" : "bad",
+        tone: !conclusivo ? "flat" : clear > 0 ? "good" : "bad",
       });
     }
   }
