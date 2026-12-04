@@ -29,6 +29,7 @@ const match = {
   mercados: [
     { mercado: "1X", grupo: "Resultado", probabilidade_pct: 88, min_pct: 80, max_pct: 93 },
     { mercado: "Casa", grupo: "Resultado", probabilidade_pct: 71, min_pct: 62, max_pct: 79 },
+    { mercado: "Mais de 8.5 Cantos", grupo: "Cantos", probabilidade_pct: 63.4, min_pct: 55, max_pct: 70 },
   ],
 } as unknown as BoardMatch;
 
@@ -71,6 +72,10 @@ describe("the page for one game", () => {
       (await screen.findAllByText(/FC Porto/)).length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(/Casa Pia/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Probabilidades 1X2" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Motor de cantos" })).toBeInTheDocument();
+    expect(screen.getAllByText("63.4%").length).toBeGreaterThan(0);
+    expect(screen.getByText(/matriz ainda não está disponível/)).toBeInTheDocument();
     // The kick-off, written under the name.
     expect(screen.getByText(/19:00|20:00/)).toBeInTheDocument();
   });

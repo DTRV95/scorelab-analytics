@@ -9,3 +9,5 @@ recovery/
 *.local
 *.db
 scorelab-league-params.csv
+.venv-baseline/
+.env*

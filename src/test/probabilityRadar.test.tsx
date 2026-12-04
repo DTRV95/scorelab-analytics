@@ -233,6 +233,22 @@ afterEach(() => {
 });
 
 describe("ProbabilityRadar board", () => {
+  it("filtra os jogos do dia por equipa ou competição e permite limpar a pesquisa", async () => {
+    mockFetchSequence();
+    renderPage();
+    await screen.findByText("Porto vs Nacional");
+
+    const search = screen.getByRole("searchbox", { name: /Pesquisar equipas ou competições/ });
+    fireEvent.change(search, { target: { value: "premier" } });
+    expect(screen.getByText("City vs United")).toBeInTheDocument();
+    expect(screen.queryByText("Porto vs Nacional")).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "sem correspondência" } });
+    expect(screen.getByText(/Nenhum jogo corresponde à pesquisa/)).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByText("Porto vs Nacional")).toBeInTheDocument();
+  });
+
   it("groups the default day by league, ranked highest probability first within each", async () => {
     mockFetchSequence();
     renderPage();

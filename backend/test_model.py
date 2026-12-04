@@ -762,3 +762,21 @@ def test_shots_change_the_forecast_end_to_end():
 
     # A casa remata o dobro do visitante: tem de ficar mais favorita.
     assert com[0] / com[1] > sem[0] / sem[1]
+
+def test_score_matrix_is_exported_without_changing_market_forecasts():
+    import numpy as np
+    from schemas import ProbabilityResponse
+
+    data = average_match(9)
+    np.random.seed(128)
+    expected = model.forecast(data, iterations=400)
+    np.random.seed(128)
+    captured = []
+    actual = model.forecast(data, iterations=400, score_matrix_out=captured)
+    assert actual == expected
+    assert len(captured) == model.MAX_GOALS + 1
+    assert sum(map(sum, captured)) == pytest.approx(1.0)
+    assert all(value >= 0 for row in captured for value in row)
+    np.random.seed(128)
+    response = ProbabilityResponse(**probabilidades_jogo(data, iterations=400))
+    assert response.matriz_resultados == captured
