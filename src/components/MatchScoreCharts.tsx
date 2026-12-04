@@ -4,17 +4,19 @@ import { hasScoreMatrix, type BoardMatch } from "@/lib/probabilityBoardCache";
 export function MatchScoreCharts({ match, loading = false, onRetry }: { match: BoardMatch; loading?: boolean; onRetry?: () => void }) {
   const matrix = match.matriz_resultados;
   if (!hasScoreMatrix(matrix)) {
-    return <section className="sl-card p-4 sm:p-5 lg:col-span-3"><h2 className="text-base font-bold text-foreground">Distribuição de golos e resultados exatos</h2><p role="status" className="mt-2 text-sm leading-6 text-muted-foreground">{loading ? "A atualizar os dados para mostrar os gráficos..." : "Não foi possível obter os dados dos gráficos para este jogo."}</p>{!loading && onRetry && <button type="button" onClick={onRetry} className="mt-3 text-sm font-semibold text-[hsl(var(--sl-intel))]">Tentar novamente</button>}</section>;
+    return <section className="sl-card overflow-hidden lg:col-span-3"><div className="border-b border-border px-4 py-4 sm:px-5"><h2 className="text-base font-bold text-foreground">Distribuição de golos e resultados exatos</h2></div><div className="px-4 py-4 sm:px-5"><p role="status" className="text-sm leading-6 text-muted-foreground">{loading ? "A atualizar os dados para mostrar os gráficos..." : "Não foi possível obter os dados dos gráficos para este jogo."}</p>{!loading && onRetry && <button type="button" onClick={onRetry} className="mt-3 text-sm font-semibold text-[hsl(var(--sl-intel))]">Tentar novamente</button>}</div></section>;
   }
   const scores = matrix;
   const totals = Array.from({ length: 9 }, () => 0);
   scores.forEach((row, home) => row.forEach((value, away) => { totals[Math.min(home + away, 8)] += value; }));
   const maxTotal = Math.max(...totals, 0.001);
   const maxCell = Math.max(...scores.flat(), 0.001);
-  return <section className="sl-card p-4 sm:p-5 lg:col-span-3" aria-labelledby="match-scores-title">
+  return <section className="sl-card overflow-hidden lg:col-span-3" aria-labelledby="match-scores-title">
+    <div className="border-b border-border px-4 py-4 sm:px-5">
     <h2 id="match-scores-title" className="text-base font-bold text-foreground">Distribuição de golos e resultados exatos</h2>
     <p className="mt-1 text-xs leading-5 text-muted-foreground">Média das matrizes do modelo, antes dos ajustes e da calibração aplicados aos mercados.</p>
-    <div className="mt-5 grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    </div>
+    <div className="grid gap-7 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div>
         <h3 className="text-sm font-bold text-foreground">Distribuição de golos</h3>
         <p className="mt-1 text-xs text-muted-foreground">Total de golos no jogo</p>
