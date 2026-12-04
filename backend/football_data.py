@@ -885,6 +885,7 @@ def probability_board(days: int = 7, limit: int = 140) -> Dict[str, Any]:
                 "lambda_cantos_casa": result.get("lambda_cantos_casa"),
                 "lambda_cantos_fora": result.get("lambda_cantos_fora"),
                 "mercados": result["mercados"],
+                "matriz_resultados": result.get("matriz_resultados"),
             }
         )
 

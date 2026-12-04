@@ -146,6 +146,7 @@ class ProbabilityResponse(BaseModel):
     amostra_pct: float
     amostra_label: str
     mercados: List[ProbabilityMarketResult]
+    matriz_resultados: Optional[List[List[float]]] = None
     # Nulos quando o jogo vem sem historico de cantos, que e o caso honesto
     # de nao haver nada a dizer.
     total_cantos_esperados: Optional[float] = None
@@ -189,6 +190,7 @@ class ProbabilityBoardMatch(BaseModel):
     lambda_cantos_casa: Optional[float] = None
     lambda_cantos_fora: Optional[float] = None
     mercados: List[ProbabilityMarketResult]
+    matriz_resultados: Optional[List[List[float]]] = None
 
 
 class ProbabilityBoardResponse(BaseModel):

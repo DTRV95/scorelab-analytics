@@ -6,7 +6,6 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import {
   ProbabilityBreakdown,
   MARKET_LABELS,
-  sampleTone,
 } from "@/components/ProbabilityBreakdown";
 import {
   fetchPrefill,
@@ -14,6 +13,8 @@ import {
   type PrefillForm,
 } from "@/components/MatchForm";
 import { MatchDossier } from "@/components/MatchDossier";
+import { MatchScoreCharts } from "@/components/MatchScoreCharts";
+import { MatchCrests } from "@/components/TeamCrest";
 import { MatchSuggestion } from "@/components/MatchSuggestion";
 import { fetchMatchContext, type MatchContext } from "@/lib/marketPrice";
 import { fetchLeagueOdds, priceOf, type LeagueOdds } from "@/lib/oddsDay";
@@ -348,48 +349,82 @@ export default function MatchDeepDive() {
           </Link>
         </motion.div>
 
-        <motion.header variants={fadeUp} className="sl-card px-4 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="sl-meta text-[11px] uppercase tracking-[0.14em]">
-                {match.league}
-              </p>
-              <h1 className="mt-1 text-lg font-bold leading-tight text-foreground">
-                {match.home_name} vs {match.away_name}
-              </h1>
-              <p className="sl-meta mt-0.5 text-[11px]">{kickoffLabel(match.kickoff)}</p>
-            </div>
-            <span
-              className={`flex-none rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ${sampleTone(
-                match.amostra_label
-              )}`}
-              title="Quanto histórico sustenta esta previsão"
-            >
-              {match.amostra_label} · {match.amostra_pct.toFixed(0)}%
+        <motion.header variants={fadeUp} className="overflow-hidden rounded-xl bg-[#101828] px-5 py-5 text-white sm:px-6 sm:py-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-300">
+              {match.league}{match.kickoff ? ` · ${kickoffLabel(match.kickoff)}` : ""}
+            </p>
+            <span className="text-[11px] text-slate-300" title="Quanto histórico sustenta esta previsão">
+              Amostra {match.amostra_label} · {match.amostra_pct.toFixed(0)}%
             </span>
           </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {[
-              { label: match.home_name, value: match.lambda_casa },
-              { label: match.away_name, value: match.lambda_fora },
-              { label: "Total", value: match.total_golos_esperados },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-lg border border-border bg-[hsl(var(--sl-surface))] px-3 py-2"
-              >
-                <p className="sl-meta truncate text-[10px] uppercase tracking-[0.1em]">
-                  {item.label}
-                </p>
-                <p className="mt-0.5 font-mono-data text-base font-bold text-foreground">
-                  {item.value.toFixed(2)}
-                </p>
-              </div>
-            ))}
+          <div className="mt-4 flex items-center gap-3">
+            <MatchCrests homeName={match.home_name} homeCrest={match.home_crest} homeTla={match.home_tla} awayName={match.away_name} awayCrest={match.away_crest} awayTla={match.away_tla} size={28} />
+            <h1 className="min-w-0 text-xl font-bold leading-tight sm:text-2xl">
+              {match.home_name} <span className="font-normal text-slate-400">vs</span> {match.away_name}
+            </h1>
           </div>
-          <p className="sl-meta mt-2 text-[11px]">Golos esperados</p>
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">
+            <div><p className="font-mono-data text-2xl font-bold">{match.total_golos_esperados.toFixed(2)}</p><p className="mt-1 text-xs text-slate-300">Golos esperados</p></div>
+            <div><p className="font-mono-data text-2xl font-bold">{match.total_cantos_esperados != null ? match.total_cantos_esperados.toFixed(2) : "—"}</p><p className="mt-1 text-xs text-slate-300">Cantos esperados</p></div>
+            <div><p className="font-mono-data text-lg font-bold">{match.lambda_casa.toFixed(2)}</p><p className="mt-1 text-xs text-slate-300">Golos esperados · casa</p></div>
+            <div><p className="font-mono-data text-lg font-bold">{match.lambda_fora.toFixed(2)}</p><p className="mt-1 text-xs text-slate-300">Golos esperados · fora</p></div>
+          </div>
         </motion.header>
+
+        <motion.div variants={fadeUp} className="grid items-start gap-3 lg:grid-cols-3">
+          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-result-title">
+            <h2 id="match-result-title" className="text-base font-bold text-foreground">Probabilidades 1X2</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Probabilidades estimadas pelo modelo</p>
+            {(["Casa", "Empate", "Fora"] as const).every((market) => match.mercados.some((item) => item.mercado === market)) && (
+              <div className="mt-4 flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+                {(["Casa", "Empate", "Fora"] as const).map((market, index) => {
+                  const value = match.mercados.find((item) => item.mercado === market)?.probabilidade_pct ?? 0;
+                  return <div key={market} className={["bg-[hsl(var(--sl-intel))]", "bg-slate-400", "bg-slate-700"][index]} style={{ flexGrow: Math.max(0, value), flexBasis: 0 }} />;
+                })}
+              </div>
+            )}
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[["Casa", match.home_name], ["Empate", "Empate"], ["Fora", match.away_name]].map(([market, label]) => {
+                const result = match.mercados.find((item) => item.mercado === market);
+                return <div key={market} className="min-w-0">
+                  <p className="truncate text-xs text-muted-foreground" title={label}>{label}</p>
+                  <p className="mt-1 font-mono-data text-lg font-bold text-foreground">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</p>
+                </div>;
+              })}
+            </div>
+          </section>
+          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-corners-title">
+            <h2 id="match-corners-title" className="text-base font-bold text-foreground">Motor de cantos</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Probabilidades estimadas para o total de cantos</p>
+            <div className="mt-4 space-y-3">
+              {["Mais de 8.5 Cantos", "Mais de 9.5 Cantos", "Mais de 10.5 Cantos"].map((market) => {
+                const result = match.mercados.find((item) => item.mercado === market);
+                return <div key={market} className="flex items-center gap-3 text-xs">
+                  <span className="w-24 shrink-0 text-foreground">{market.replace(" Cantos", "")}</span>
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{ width: `${result ? Math.max(0, Math.min(100, result.probabilidade_pct)) : 0}%` }} /></div>
+                  <span className="w-12 text-right font-mono-data font-bold text-[hsl(var(--sl-intel))]">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</span>
+                </div>;
+              })}
+            </div>
+            {match.total_cantos_esperados == null && <p className="mt-3 text-xs text-muted-foreground">Dados de cantos indisponíveis para este jogo.</p>}
+          </section>
+          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-goals-title">
+            <h2 id="match-goals-title" className="text-base font-bold text-foreground">Golos</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Probabilidades de golos calculadas pelo modelo</p>
+            <div className="mt-4 space-y-3">
+              {["Mais de 2.5 Golos", "Menos de 2.5 Golos", "Mais de 3.5 Golos", "Menos de 3.5 Golos"].map((market) => {
+                const result = match.mercados.find((item) => item.mercado === market);
+                return <div key={market} className="flex items-center gap-3 text-xs">
+                  <span className="w-24 shrink-0 text-foreground">{market.replace(" Golos", "")}</span>
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{ width: `${result ? Math.max(0, Math.min(100, result.probabilidade_pct)) : 0}%` }} /></div>
+                  <span className="w-12 text-right font-mono-data font-bold text-[hsl(var(--sl-intel))]">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</span>
+                </div>;
+              })}
+            </div>
+          </section>
+          <MatchScoreCharts match={match} />
+        </motion.div>
 
         {/* À cabeça de tudo, logo a seguir ao nome do jogo: o resto da
             página é material para confirmar uma decisão, e alguém tem de
