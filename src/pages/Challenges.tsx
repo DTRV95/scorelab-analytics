@@ -1332,7 +1332,7 @@ export default function Challenges() {
             nobody takes before deciding there is something worth picking. */}
         {!ended && board.length > 0 && (
           <motion.div variants={fadeUp}>
-            <TopGames board={board} title="Os mais prováveis" limit={8} />
+            <TopGames board={board} title="Os mais prováveis" />
           </motion.div>
         )}
 

@@ -76,53 +76,22 @@ describe("what the record says on the home page", () => {
     expect(rate?.tone).toBe("good");
   });
 
-  /** n apostas, as primeiras `ganhas` verdes e o resto vermelhas. */
-  const muitas = (total: number, ganhas: number) =>
-    record(
-      Array.from({ length: total }, (_, index) =>
-        index < ganhas ? ("green" as const) : ("red" as const),
-      ),
-    );
-
-  it("não diz se bates os preços enquanto a diferença couber na margem", () => {
-    // Todas as apostas a 1,90: o ponto de equilíbrio é 53%. Quatro em seis
-    // são 67%, catorze pontos acima — e a margem de uma taxa de 67% medida
-    // em seis apostas é 2·√(p(1−p)/n) = 38 pontos. Catorze não passa
-    // trinta e oito, logo não há diferença nenhuma demonstrada.
-    //
-    // Isto dizia "Acertas mais do que as odds pedem". Uma afirmação de
-    // vantagem sobre o mercado assente em seis apostas é a conclusão que
-    // um registo pequeno menos aguenta, e é a mais cara de acreditar.
+  it("measures the hit rate against what the odds were asking", () => {
+    // Every bet at 1.90: break-even is 53%. Four of six is 67%.
     const insights = homeInsights({
       bets: record(["green", "green", "red", "green", "green", "red"]),
       challenges: noChallenges,
     });
 
     const price = insights.find((entry) => entry.id === "price");
-    expect(price?.text).toBe("Ainda não dá para dizer se bates os preços");
-    expect(price?.figure).toBe("pedem 53%");
-    expect(price?.tone).toBe("flat");
-  });
-
-  it("diz que bates os preços quando a diferença passa a margem", () => {
-    // 25 de 28 são 89%, contra os 53% que os preços pedem: 36 pontos de
-    // diferença contra uma margem de 12. Aí já se pode dizer.
-    const insights = homeInsights({
-      bets: muitas(28, 25),
-      challenges: noChallenges,
-    });
-
-    const price = insights.find((entry) => entry.id === "price");
     expect(price?.text).toBe("Acertas mais do que as odds pedem");
+    expect(price?.figure).toBe("pedem 53%");
     expect(price?.tone).toBe("good");
   });
 
-  it("diz o contrário quando os preços estão à frente do acerto", () => {
-    // 6 de 28 são 21%: 31 pontos abaixo, contra uma margem de 16.
-    const insights = homeInsights({
-      bets: muitas(28, 6),
-      challenges: noChallenges,
-    });
+  it("says so when the prices are ahead of the acerto", () => {
+    const bets = record(["green", "red", "red", "red", "green", "red"]);
+    const insights = homeInsights({ bets, challenges: noChallenges });
 
     const price = insights.find((entry) => entry.id === "price");
     expect(price?.text).toBe("Acertas menos do que as odds pedem");

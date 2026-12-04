@@ -59,14 +59,10 @@ export function HubHeader({
   const deHoje = matches.filter((match) => mesmoDia(match.kickoff)).length;
   const competicoes = new Set(matches.map((match) => match.league)).size;
 
-  // "Competições" é a palavra certa — o quadro cobre a Champions e as
-  // selecções, que não são ligas — mas a 320px a célula tem 82 pixels e a
-  // palavra precisa de mais. Abaixo de 360px entra a curta, que é como a
-  // barra de navegação já chama a mesma página.
   const indicadores = [
-    { label: "Analisados", curta: "Analisados", value: matches.length },
-    { label: "Hoje", curta: "Hoje", value: deHoje },
-    { label: "Competições", curta: "Ligas", value: competicoes },
+    { label: "Analisados", value: matches.length },
+    { label: "Hoje", value: deHoje },
+    { label: "Competições", value: competicoes },
   ];
 
   return (
@@ -78,14 +74,8 @@ export function HubHeader({
 
       <div className="mt-4 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-xl border border-border bg-card">
         {indicadores.map((item) => (
-          // px-3 e não px-4: a 320px cada célula tem 106 pixels, e dezasseis
-          // de cada lado deixavam setenta e quatro para "Competições", que
-          // precisa de setenta e dois. Doze de cada lado chegam.
-          <div key={item.label} className="px-3 py-3 min-[360px]:px-4">
-            <p className="sl-micro truncate">
-              <span className="min-[360px]:hidden">{item.curta}</span>
-              <span className="hidden min-[360px]:inline">{item.label}</span>
-            </p>
+          <div key={item.label} className="px-4 py-3">
+            <p className="sl-micro truncate">{item.label}</p>
             {loading ? (
               <div className="sl-skeleton mt-1.5 h-5 w-10" />
             ) : (

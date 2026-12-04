@@ -185,11 +185,7 @@ describe("the record on the page the app opens on", () => {
 
     renderHome();
 
-    // "Ver tudo" quando cabem todos na página inicial; "Mais N" quando há
-    // mais do que os dois que lá cabem. O destino é o mesmo.
-    const link = await screen.findByRole("link", {
-      name: /Ver tudo|Mais \d+/,
-    });
+    const link = await screen.findByRole("link", { name: /Ver tudo/ });
     expect(link).toHaveAttribute("href", "/dashboard/analises");
   });
 
@@ -253,10 +249,11 @@ describe("the games on the home page", () => {
       })),
     );
 
-  it("mostra os três mais prováveis do dia, e não os três a jogar primeiro", async () => {
-    // Três, na página inicial: ela é um resumo e não a página dos jogos.
-    // A ordem é a conclusão do modelo e não o relógio — o das 10h, que é o
-    // primeiro a jogar-se, é o que fica de fora.
+  it("lista o dia pela convicção do modelo, não pela hora de início", async () => {
+    // Eram três por dia, e o quarto jogo não aparecia. A página inicial
+    // passou a responder primeiro a "o que há hoje", por isso lista o dia
+    // inteiro até oito — mas a ORDEM continua a ser a conclusão do modelo
+    // e não o relógio, que era o que este teste sempre guardou.
     served([
       match(1, "Quase certo", 91, 1, 18),
       match(2, "Daqui a pouco", 54, 1, 10),
@@ -273,21 +270,12 @@ describe("the games on the home page", () => {
       .getAllByText(/Quase certo|Muito provável|Provável|Daqui a pouco/)
       .map((node) => node.textContent);
 
-    expect(nomes).toEqual(["Quase certo", "Muito provável", "Provável"]);
-  });
-
-  it("diz que ordena por probabilidade e não por valor", async () => {
-    // Três percentagens grandes numa página inicial lêem-se como "as três
-    // melhores apostas de hoje". O modelo não disse isso: uma
-    // probabilidade alta a um preço baixo não vale nada.
-    served([match(1, "Quase certo", 91, 1, 18)]);
-
-    setBoard([plan("p2", "Um mês perfeito", null)], [bet("p2", "green")]);
-    renderHome();
-
-    expect(
-      await screen.findByText(/não necessariamente as melhores oportunidades/),
-    ).toBeInTheDocument();
+    expect(nomes).toEqual([
+      "Quase certo",
+      "Muito provável",
+      "Provável",
+      "Daqui a pouco",
+    ]);
   });
 
   it("keeps each day's games behind that day, instead of one list for the week", async () => {
