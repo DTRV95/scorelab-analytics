@@ -2,72 +2,70 @@ import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 /**
- * Launching the app lands on Início, wherever the shortcut points.
+ * Abrir o ScoreLab abre no Início, venha o endereço de onde vier.
  *
- * An icon on a phone's home screen remembers the address it was created at.
- * A shortcut added while looking at a challenge opens on that challenge for
- * the rest of its life, and the manifest's start_url only governs shortcuts
- * made after it existed — so saying "it opens at /" fixed nothing for the
- * icon already on the screen.
+ * Um separador restaurado volta à página onde foi deixado. Um ícone no ecrã
+ * de um telemóvel lembra-se do endereço em que foi criado — um atalho feito
+ * a olhar para os Desafios abre nos Desafios para o resto da vida, e o
+ * `start_url` do manifesto só manda nos atalhos criados depois de ele
+ * existir. Em nenhum destes casos o endereço é uma escolha feita hoje.
  *
- * Installed, the app launch is not a link being followed: nothing outside
- * opens in it (a link tapped elsewhere goes to the browser), so the address
- * it starts at is either where the icon was made or where the app was left.
- * Neither is a destination anybody chose today, and Início is.
+ * Isto corria só com a aplicação instalada. O argumento para não correr num
+ * browser era que sequestrar o endereço parte os links que a aplicação
+ * produz — e fui ver: ela não produz nenhum. Não há partilha, não há copiar
+ * ligação, os convites chegam pela base de dados e não por URL. O único
+ * endereço que a aplicação gera é o do `redirectTo` da recuperação de
+ * palavra-passe, e esse está preservado aqui em baixo.
  *
- * In an ordinary browser tab this does nothing at all. There the address is
- * a choice — a challenge somebody was sent, a page somebody bookmarked on
- * purpose — and hijacking it would break every link the app can produce.
+ * O que fica de fora:
+ *
+ *   as páginas de autenticação   entrar e criar conta são onde quem não tem
+ *                                sessão tem de poder ficar
+ *   os endereços com testemunho  um `#access_token` é um link a ser
+ *                                completado, não uma visita a começar
+ *
+ * E uma vez por arranque. Navegar dentro da aplicação a seguir não é da
+ * conta deste componente.
  */
 
-/** Once per launch: navigating inside the app afterwards is nobody's business. */
+/** Uma vez por arranque: o que se navega depois não se toca. */
 const LAUNCHED = "scorelab_launch_handled";
 
-/** Addresses that are the whole point of the visit, even on a launch. */
-const KEEP = ["/reset-password", "/forgot-password"];
-
-function isInstalled(): boolean {
-  try {
-    if (window.matchMedia?.("(display-mode: standalone)").matches) return true;
-    // Safari on iOS, which predates the standard and never adopted it.
-    return (
-      (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-      true
-    );
-  } catch {
-    return false;
-  }
-}
+/** Endereços que são o próprio motivo da visita. */
+const KEEP = [
+  "/reset-password",
+  "/forgot-password",
+  "/login",
+  "/signup",
+];
 
 export function OpenOnHome({ home = "/dashboard" }: { home?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  // The decision belongs to the first render of a launch, not to every
-  // change of address afterwards.
+  // A decisão é do primeiro desenho de um arranque, não de cada mudança de
+  // endereço a seguir.
   const decided = useRef(false);
 
   useEffect(() => {
     if (decided.current) return;
     decided.current = true;
 
-    if (!isInstalled()) return;
-
     try {
-      // Backgrounding and returning is not a launch: the page is still the
-      // one that was left, and sending it home would throw away whatever was
-      // on screen. Only a cold start has an empty session store.
+      // Ir para segundo plano e voltar não é um arranque: a página continua
+      // a ser a que foi deixada, e mandá-la para o Início deitava fora o que
+      // lá estava. Só um arranque a frio tem o armazenamento de sessão
+      // vazio.
       if (sessionStorage.getItem(LAUNCHED)) return;
       sessionStorage.setItem(LAUNCHED, "1");
     } catch {
-      // Private browsing, or storage turned off. Without a way to tell one
-      // launch from the next, leave the address alone.
+      // Navegação privada, ou armazenamento desligado. Sem maneira de
+      // distinguir um arranque do seguinte, deixa-se o endereço em paz.
       return;
     }
 
     const { pathname, hash } = location;
     if (pathname === home || pathname === "/") return;
     if (KEEP.some((kept) => pathname.startsWith(kept))) return;
-    // An address carrying a token is a link being completed, not a launch.
     if (hash.includes("access_token") || hash.includes("type=recovery")) return;
 
     navigate(home, { replace: true });

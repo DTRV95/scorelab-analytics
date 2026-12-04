@@ -27,6 +27,7 @@ function renderAt(path: string) {
         <Route path="/desafios" element={<p>A lista</p>} />
         <Route path="/desafios/:id" element={<p>Um desafio</p>} />
         <Route path="/reset-password" element={<p>Nova palavra-passe</p>} />
+        <Route path="/login" element={<p>Entrar</p>} />
         <Route path="/" element={<p>Apresentação</p>} />
       </Routes>
     </MemoryRouter>,
@@ -39,10 +40,10 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("launching the app from the icon on the home screen", () => {
-  it("lands on Início, whatever address the icon was made at", () => {
-    // The icon remembers where it was created. One made while looking at a
-    // challenge opened on that challenge for the rest of its life.
+describe("abrir o ScoreLab", () => {
+  it("abre no Início, venha o endereço de onde vier", () => {
+    // O ícone lembra-se de onde foi criado. Um feito a olhar para um desafio
+    // abria nesse desafio para o resto da vida.
     installed(true);
 
     renderAt("/desafios/abc");
@@ -50,22 +51,38 @@ describe("launching the app from the icon on the home screen", () => {
     expect(screen.getByText("Início")).toBeInTheDocument();
   });
 
-  it("leaves a browser tab exactly where it was pointed", () => {
-    // In a tab the address is a choice — a challenge somebody was sent, a
-    // page somebody bookmarked. Hijacking it breaks every link the app makes.
+  it("abre no Início num separador do browser, e não onde o separador ficou", () => {
+    // Isto corria só com a aplicação instalada. O argumento era que
+    // sequestrar o endereço num browser parte os links que a aplicação
+    // produz — e ela não produz nenhum: não há partilha, não há copiar
+    // ligação, os convites chegam pela base de dados. O único endereço que
+    // ela gera é o da recuperação de palavra-passe, e esse está preservado.
+    //
+    // O que acontecia sem isto: o browser restaura a última página onde se
+    // esteve, e abrir o ScoreLab dava nos Desafios todas as vezes.
     installed(false);
 
     renderAt("/desafios/abc");
 
-    expect(screen.getByText("Um desafio")).toBeInTheDocument();
+    expect(screen.getByText("Início")).toBeInTheDocument();
   });
 
-  it("does not interrupt a link that is being completed", () => {
+  it("não interrompe um link que está a ser completado", () => {
     installed(true);
 
     renderAt("/reset-password");
 
     expect(screen.getByText("Nova palavra-passe")).toBeInTheDocument();
+  });
+
+  it("deixa quem não tem sessão ficar onde entra a sessão", () => {
+    // Mandar o /login para o Início era um salto para nada: o
+    // ProtectedRoute devolvia-o ao /login a seguir.
+    installed(false);
+
+    renderAt("/login");
+
+    expect(screen.getByText("Entrar")).toBeInTheDocument();
   });
 
   it("only decides once per launch, so moving around afterwards sticks", () => {
