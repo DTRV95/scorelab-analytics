@@ -74,6 +74,10 @@ describe("the page for one game", () => {
     expect(screen.getAllByText(/Casa Pia/).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Probabilidades 1X2" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Motor de cantos" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Todos os mercados" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "O que sabemos deste jogo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Valor por mercado" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /A forma por trás/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("63.4%").length).toBeGreaterThan(0);
     expect(screen.getByText(/matriz ainda não está disponível/)).toBeInTheDocument();
     // The kick-off, written under the name.
