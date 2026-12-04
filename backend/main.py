@@ -606,6 +606,30 @@ def data_model_accuracy(request: Request, league: str, season: Optional[int] = N
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@app.get("/data/accuracy-summary")
+@limiter.limit("20/minute")
+def data_accuracy_summary(request: Request, compute: bool = False):
+    """No que e que o modelo acerta, com as competicoes somadas.
+
+    Por grupo de mercado — Resultado, Golos, Ambas Marcam, Cantos,
+    Combinados — o que o modelo disse contra o que aconteceu, com a margem ao
+    lado. A margem e o que separa "o modelo falha aqui" de "ainda nao ha
+    jogos que cheguem para o saber": uma epoca de uma liga sao cento e tal
+    jogos, e com esses a margem come qualquer desvio.
+
+    Le o que ja esta calculado e diz quais as competicoes que faltam. Com
+    `compute=true` calcula as que faltam, que e uma simulacao por jogo de cada
+    epoca — serve para o trabalho nocturno aquecer isto, nao para um ecra.
+    """
+    if not football_data.is_configured():
+        raise HTTPException(status_code=503, detail="Fonte de dados não configurada.")
+
+    try:
+        return football_data.accuracy_summary(cached_only=not compute)
+    except football_data.ProviderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.get("/data/results")
 @limiter.limit("20/minute")
 def data_results(request: Request, league: str, fixture_ids: str):
