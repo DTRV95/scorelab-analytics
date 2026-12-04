@@ -196,7 +196,7 @@ export default function MatchDeepDive() {
 
   return (
     <AppLayout>
-      <motion.div initial="hidden" animate="visible" variants={stagger} className="space-y-3">
+      <motion.div initial="hidden" animate="visible" variants={stagger} className="flex flex-col gap-3">
         <motion.div variants={fadeUp}>
           <Link
             to="/probability"
@@ -207,7 +207,7 @@ export default function MatchDeepDive() {
           </Link>
         </motion.div>
 
-        <motion.header variants={fadeUp} className="overflow-hidden rounded-xl bg-[#101828] px-5 py-5 text-white sm:px-6 sm:py-6">
+        <motion.header variants={fadeUp} className="sl-board overflow-hidden px-5 py-5 sm:px-6 sm:py-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-300">
               {match.league}{match.kickoff ? ` · ${kickoffLabel(match.kickoff)}` : ""}
@@ -231,11 +231,14 @@ export default function MatchDeepDive() {
         </motion.header>
 
         <motion.div variants={fadeUp} className="grid items-start gap-3 lg:grid-cols-3">
-          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-result-title">
-            <h2 id="match-result-title" className="text-base font-bold text-foreground">Probabilidades 1X2</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Probabilidades estimadas pelo modelo</p>
+          <section className="sl-card overflow-hidden" aria-labelledby="match-result-title">
+            <div className="border-b border-border px-4 py-4 sm:px-5">
+              <h2 id="match-result-title" className="text-base font-bold text-foreground">Probabilidades 1X2</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Probabilidades estimadas pelo modelo</p>
+            </div>
+            <div className="px-4 py-4 sm:px-5">
             {(["Casa", "Empate", "Fora"] as const).every((market) => match.mercados.some((item) => item.mercado === market)) && (
-              <div className="mt-4 flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+              <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
                 {(["Casa", "Empate", "Fora"] as const).map((market, index) => {
                   const value = match.mercados.find((item) => item.mercado === market)?.probabilidade_pct ?? 0;
                   return <div key={market} className={["bg-[hsl(var(--sl-intel))]", "bg-slate-400", "bg-slate-700"][index]} style={{ flexGrow: Math.max(0, value), flexBasis: 0 }} />;
@@ -251,22 +254,29 @@ export default function MatchDeepDive() {
                 </div>;
               })}
             </div>
-          </section>
-          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-corners-title">
-            <h2 id="match-corners-title" className="text-base font-bold text-foreground">Motor de cantos</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Probabilidades estimadas para o total de cantos</p>
-            <div className="mt-4 space-y-3">
-              {CORNER_MARKETS.map((market) => {
-                const result = match.mercados.find((item) => item.mercado === market);
-                return <MarketBar key={market} label={market.replace(" Cantos", "")} market={result} />;
-              })}
             </div>
-            {match.total_cantos_esperados == null && <p className="mt-3 text-xs text-muted-foreground">Dados de cantos indisponíveis para este jogo.</p>}
           </section>
-          <section className="sl-card p-4 sm:p-5" aria-labelledby="match-goals-title">
-            <h2 id="match-goals-title" className="text-base font-bold text-foreground">Golos</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Probabilidades de golos calculadas pelo modelo</p>
-            <div className="mt-4 space-y-3">
+          <section className="sl-card overflow-hidden" aria-labelledby="match-corners-title">
+            <div className="border-b border-border px-4 py-4 sm:px-5">
+              <h2 id="match-corners-title" className="text-base font-bold text-foreground">Motor de cantos</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Probabilidades estimadas para o total de cantos</p>
+            </div>
+            <div className="px-4 py-4 sm:px-5">
+              <div className="flex flex-col gap-3">
+                {CORNER_MARKETS.map((market) => {
+                  const result = match.mercados.find((item) => item.mercado === market);
+                  return <MarketBar key={market} label={market.replace(" Cantos", "")} market={result} />;
+                })}
+              </div>
+              {match.total_cantos_esperados == null && <p className="mt-3 text-xs text-muted-foreground">Dados de cantos indisponíveis para este jogo.</p>}
+            </div>
+          </section>
+          <section className="sl-card overflow-hidden" aria-labelledby="match-goals-title">
+            <div className="border-b border-border px-4 py-4 sm:px-5">
+              <h2 id="match-goals-title" className="text-base font-bold text-foreground">Golos</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">Probabilidades de golos calculadas pelo modelo</p>
+            </div>
+            <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
               {GOAL_MARKETS.map((market) => {
                 const result = match.mercados.find((item) => item.mercado === market);
                 return <MarketBar key={market} label={market.replace(" Golos", "")} market={result} />;
@@ -274,10 +284,11 @@ export default function MatchDeepDive() {
             </div>
           </section>
           <section className="sl-card overflow-hidden lg:col-span-3">
-            <div className="border-b border-border px-4 py-3.5">
-              <h2 className="text-sm font-bold text-foreground">Todos os mercados</h2>
+            <div className="border-b border-border px-4 py-4 sm:px-5">
+              <h2 className="text-base font-bold text-foreground">Todos os mercados</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">As restantes probabilidades, agrupadas por mercado</p>
             </div>
-            <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
+            <div className="grid gap-6 px-4 py-4 sm:px-5 lg:grid-cols-2">
               {marketGroups.length ? marketGroups.map((group) => (
                 <div key={group.name} className="min-w-0">
                   <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group.name}</h3>
