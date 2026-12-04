@@ -1,22 +1,6 @@
 import { useState } from "react";
 
 /**
- * Os emblemas que já se sabe que não vêm.
- *
- * O browser guarda em cache o que descarrega, mas não guarda o que falhou:
- * um 404 é pedido outra vez em cada linha que o use e em cada vez que a
- * lista se volta a desenhar. Um quadro tem cento e tal jogos, e uma
- * competição cuja fonte não publica emblemas dá duzentos pedidos falhados
- * por visita.
- *
- * Isto é por URL e não por componente, que é o que o useState fazia: a
- * mesma equipa aparece em várias linhas, e o que uma aprendeu serve às
- * outras. Vive enquanto a página estiver aberta, o que chega — numa visita
- * seguinte o que falhou pode já não falhar.
- */
-const partidos = new Set<string>();
-
-/**
  * O emblema de uma equipa, e o que se desenha quando ele não existe.
  *
  * Os emblemas vêm no mesmo payload de onde vem o nome da equipa — o backend
@@ -60,13 +44,10 @@ export function TeamCrest({
   crest?: string | null;
   /** A sigla de três letras da fonte, quando a traz. */
   tla?: string | null;
-  /** Entre 22 e 28. O mesmo tamanho em toda a aplicação. */
   size?: number;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(() =>
-    crest ? partidos.has(crest) : false,
-  );
+  const [failed, setFailed] = useState(false);
 
   const box = { width: size, height: size } as const;
 
@@ -92,10 +73,7 @@ export function TeamCrest({
       width={size}
       height={size}
       style={box}
-      onError={() => {
-        partidos.add(crest);
-        setFailed(true);
-      }}
+      onError={() => setFailed(true)}
       className={`sl-crest flex-none ${className}`}
     />
   );
@@ -114,7 +92,7 @@ export function MatchCrests({
   awayName,
   awayCrest,
   awayTla,
-  size = 24,
+  size = 20,
 }: {
   homeName: string;
   homeCrest?: string | null;

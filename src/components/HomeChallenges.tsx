@@ -1,5 +1,14 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Plus } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  Clock,
+  Flag,
+  Plus,
+  Target,
+  Trophy,
+  Zap,
+} from "lucide-react";
 import type { HomeBoard, HomeChallenge } from "@/lib/homeBoard";
 
 const eur = new Intl.NumberFormat("pt-PT", {
@@ -8,143 +17,167 @@ const eur = new Intl.NumberFormat("pt-PT", {
   maximumFractionDigits: 2,
 });
 
-/**
- * O desafio actual, na página inicial.
- *
- * Era a lista toda: um cartão por desafio, cada um com um quadrado colorido
- * e um ícone diferente conforme o estado — relógio, raio, troféu, bandeira —
- * mais um par de rótulos em maiúsculas a dividi-los em "Agora" e "Os
- * outros". Numa página inicial que tem de caber num telemóvel, isso é meia
- * dúzia de centímetros a dizer o que a página dos desafios já diz inteira.
- *
- * Fica um: o que tem alguma coisa a pedir. Nome, nível, barra de progresso,
- * o que falta fazer, e a porta para o resto. Os outros estão a um toque.
- *
- * A barra é uma barra. Sem animação de entrada, sem brilho, sem celebração:
- * um desafio de banca com efeitos de jogo é precisamente o que esta
- * aplicação não quer ser.
- */
-function Linha({ entry }: { entry: HomeChallenge }) {
+function Row({ entry, news = 0 }: { entry: HomeChallenge; news?: number }) {
   const { plan, standing, move } = entry;
   const ended = Boolean(plan.ended_at);
   const waiting = !ended && standing.openBets > 0;
-  const total = plan.days ?? 0;
-  const progresso =
-    total > 0 ? Math.min(100, Math.max(0, (standing.day / total) * 100)) : 0;
-
-  const estado = ended
-    ? "Terminado"
-    : waiting
-      ? `Fecha o nível ${standing.day} — ${
-          standing.openBets === 1 ? "1 aposta" : `${standing.openBets} apostas`
-        } por decidir`
-      : move.action;
+  const playable = !ended && move.state === "play" && !waiting;
 
   return (
     <Link
       to={`/desafios/${plan.id}`}
-      className="sl-tap block px-4 py-3.5 transition-colors hover:bg-[hsl(var(--card-hover))]"
+      className="sl-card sl-card-interactive sl-tap block overflow-hidden"
     >
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold leading-tight text-foreground">
-            {plan.name}
-          </p>
-          <p className="sl-micro mt-0.5">
-            Nível {standing.day} de {total} ·{" "}
-            <span className="font-mono-data">
-              {eur.format(standing.bankroll)}
-            </span>
-          </p>
-        </div>
-        <ChevronRight
-          className="h-4 w-4 flex-none text-muted-foreground/60"
-          strokeWidth={1.9}
-        />
-      </div>
-
-      {total > 0 && (
-        <div
-          className="mt-3 h-1 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-valuenow={standing.day}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-label={`Nível ${standing.day} de ${total}`}
+      <div className="flex items-start gap-3 px-4 py-3.5">
+        <span
+          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${
+            waiting
+              ? "bg-amber-500/12 text-amber-700"
+              : playable
+                ? "bg-primary/12 text-primary"
+                : "bg-muted text-muted-foreground"
+          }`}
         >
-          <div
-            className="h-full rounded-full bg-[hsl(var(--primary))]"
-            style={{ width: `${progresso}%` }}
-          />
-        </div>
-      )}
+          {ended ? (
+            <Flag className="h-4 w-4" />
+          ) : waiting ? (
+            <Clock className="h-4 w-4" />
+          ) : playable ? (
+            <Zap className="h-4 w-4" />
+          ) : (
+            <Trophy className="h-4 w-4" />
+          )}
+        </span>
 
-      {/* O estado é uma instrução, não um rótulo: o que fazer a seguir. O
-          âmbar é para o que está à espera de alguém; o resto lê-se em texto
-          normal, porque nem tudo precisa de cor. */}
-      <p
-        className={`mt-2 text-[13px] font-medium leading-5 ${
-          waiting
-            ? "text-[hsl(32_90%_36%)] dark:text-[hsl(var(--warning))]"
-            : ended
-              ? "text-muted-foreground"
-              : "text-foreground"
-        }`}
-      >
-        {estado}
-      </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <p className="min-w-0 truncate text-[13px] font-semibold text-foreground">
+              {plan.name}
+            </p>
+            {/* What happened here while this person was away. The number is
+                beside the dot because a dot alone says "something", and the
+                thing worth knowing is whether it is one day or four. */}
+            {news > 0 && (
+              <span
+                className="flex-none rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-bold text-primary"
+                aria-label={`${news} ${news === 1 ? "novidade" : "novidades"}`}
+              >
+                {news}
+              </span>
+            )}
+          </div>
+          <p className="sl-meta text-[11px]">
+            Nível {standing.day} de {plan.days} · {eur.format(standing.bankroll)}
+          </p>
+          {/* The instruction, not a status: what to do, and how much. */}
+          <p
+            className={`mt-1 text-[12px] font-semibold leading-5 ${
+              waiting
+                ? "text-amber-700"
+                : playable
+                  ? "text-primary"
+                  : "text-muted-foreground"
+            }`}
+          >
+            {ended
+              ? "Terminado"
+              : waiting
+                ? `Fecha o nível ${standing.day} — ${standing.openBets === 1 ? "1 aposta" : `${standing.openBets} apostas`} por decidir`
+                : move.action}
+          </p>
+        </div>
+
+        <ArrowRight className="mt-0.5 h-4 w-4 flex-none text-muted-foreground" />
+      </div>
     </Link>
   );
 }
 
-export function HomeChallenges({ board }: { board: HomeBoard }) {
+/**
+ * The challenges, at the top of the home page.
+ *
+ * The page opened on saved analyses and charts built from a store nobody in
+ * this app has ever written to, while the thing it is used for every single
+ * day — the day's bet — was two taps away and unmentioned. What somebody needs
+ * on arriving is small: how much money there is, what is waiting to be closed,
+ * and what to bet next.
+ */
+export function HomeChallenges({
+  board,
+  news = {},
+}: {
+  board: HomeBoard;
+  /** How much each challenge has that this person has not seen. */
+  news?: Record<string, number>;
+}) {
   if (board.challenges.length === 0) {
     return (
-      <section className="sl-card flex items-center gap-3 px-4 py-4">
-        <span className="sl-mark h-9 w-9 flex-none" data-tone="primary">
-          <Plus className="h-4 w-4" strokeWidth={2} />
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="sl-card flex items-center gap-3 px-4 py-4"
+      >
+        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-primary/12">
+          <Plus className="h-4 w-4 text-primary" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold text-foreground">
+          <span className="block text-[13px] font-semibold text-foreground">
             Ainda não tens nenhum desafio
           </span>
-          <span className="sl-micro block">
+          <span className="sl-meta block text-[11px]">
             Há onze para escolher, do mais calmo ao mais absurdo.
           </span>
         </span>
         <Link
           to="/desafios"
-          className="sl-btn-primary sl-tap h-10 flex-none px-4 text-[14px]"
+          className="sl-btn-primary sl-tap flex h-10 flex-none items-center rounded-xl px-4 text-xs font-semibold"
         >
           Ver
         </Link>
-      </section>
+      </motion.section>
     );
   }
 
-  // O que está à espera de ser fechado bloqueia a escada; depois dele, o que
-  // está à espera de ser jogado. Se nenhum pedir nada, o primeiro serve.
-  const atual =
-    board.toClose[0] ?? board.toPlay[0] ?? board.challenges[0];
-  const outros = board.challenges.length - 1;
+  const urgent = [...board.toClose, ...board.toPlay];
+  const rest = board.challenges.filter((entry) => !urgent.includes(entry));
 
   return (
-    <section className="sl-sec">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="sl-sec-title">Desafio atual</h2>
-        {outros > 0 && (
-          <Link
-            to="/desafios"
-            className="sl-tap flex-none text-[13px] font-medium text-[hsl(var(--sl-intel))]"
-          >
-            Mais {outros}
-          </Link>
-        )}
-      </div>
+    <motion.section
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-3"
+    >
+      {/* The money is the card above this one, where it is the headline and
+          not a line of small print with two labels in it. */}
+      {/* Os rótulos "Agora" e "Os outros" só aparecem quando há mesmo dois
+          grupos. Com um desafio só, eram um cabeçalho para uma linha — e
+          cada linha já diz, em palavras, o que há a fazer nela. */}
+      {urgent.length > 0 && (
+        <div className="space-y-2">
+          {rest.length > 0 && (
+            <p className="sl-meta flex items-center gap-1.5 text-[10px] uppercase tracking-[0.13em]">
+              <Target className="h-3 w-3" />
+              Agora
+            </p>
+          )}
+          {urgent.map((entry) => (
+            <Row key={entry.plan.id} entry={entry} news={news[entry.plan.id]} />
+          ))}
+        </div>
+      )}
 
-      <div className="sl-card overflow-hidden">
-        <Linha entry={atual} />
-      </div>
-    </section>
+      {rest.length > 0 && (
+        <div className="space-y-2">
+          {urgent.length > 0 && (
+            <p className="sl-meta text-[10px] uppercase tracking-[0.13em]">
+              Os outros
+            </p>
+          )}
+          {rest.map((entry) => (
+            <Row key={entry.plan.id} entry={entry} news={news[entry.plan.id]} />
+          ))}
+        </div>
+      )}
+    </motion.section>
   );
 }
