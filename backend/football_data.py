@@ -13,6 +13,7 @@ analyses are run against it.
 
 import concurrent.futures
 import threading
+import math
 import json
 import os
 import time
@@ -1382,6 +1383,8 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
     confident and wrong far more than being unsure and wrong.
     """
     from model import pick_headline_market, probabilidades_jogo, settle_markets
+    from corners import settle_corner_markets
+    from fd_form import match_corners
     from schemas import ProbabilityRequest
 
     cache_key = f"accuracy:{league_key}:{season or 'current'}"
@@ -1452,6 +1455,31 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
             continue
 
         outcomes = settle_markets(home_goals, away_goals)
+
+        # Os cantos, na mesma janela e com a mesma conta.
+        #
+        # Ficavam de fora: o settle_markets decide-se pelo marcador, e um
+        # marcador nao diz quantos cantos houve. O acerto dos cantos vivia
+        # noutro sitio, medido nos ultimos N dias do quadro em vez da epoca
+        # inteira — o que dava tres numeros que nao se podiam comparar entre
+        # si, porque nao eram da mesma amostra nem do mesmo periodo.
+        #
+        # Os cantos reais vem do mesmo CSV que ja alimenta a previsao, e o
+        # board_results ja fazia exactamente isto. Quando a jornada ainda nao
+        # foi publicada, match_corners devolve nada e os mercados de cantos
+        # ficam por decidir neste jogo — que e o caso honesto de ainda nao se
+        # saber, e nao de ter falhado.
+        nome_casa = (match.get("homeTeam") or {}).get("shortName") or (
+            match.get("homeTeam") or {}
+        ).get("name")
+        nome_fora = (match.get("awayTeam") or {}).get("shortName") or (
+            match.get("awayTeam") or {}
+        ).get("name")
+        if nome_casa and nome_fora:
+            cantos_reais = match_corners(league_key, nome_casa, nome_fora)
+            if cantos_reais:
+                outcomes.update(settle_corner_markets(*cantos_reais))
+
         scored += 1
 
         for entry in forecast["mercados"]:
@@ -1582,6 +1610,150 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
 
     _cache_put(cache_key, payload)
     return payload
+
+
+# Abaixo disto, uma margem e mais larga do que qualquer desvio que interesse
+# encontrar, e um veredicto nessas condicoes e uma opiniao com ar de medicao.
+ACCURACY_MIN_SAMPLES = 200
+
+
+def _margin_pp(hits: float, samples: float) -> float:
+    """Quanto e que uma taxa medida em `samples` jogos pode estar ao lado.
+
+    Dois erros padrao, que e a conta usada no resto da aplicacao. E a unica
+    coisa que separa "o modelo falha neste mercado" de "ainda nao ha jogos que
+    cheguem para o saber": com 110 jogos, uma taxa perto dos 50% tem 9,5
+    pontos de margem, e quase nada passa isso.
+    """
+    if samples <= 0:
+        return 0.0
+    p = hits / samples
+    return round(2 * math.sqrt(p * (1 - p) / samples) * 100, 1)
+
+
+def accuracy_summary(
+    leagues: Optional[List[str]] = None, cached_only: bool = True
+) -> Dict[str, Any]:
+    """O acerto do modelo por GRUPO de mercado, com as competicoes somadas.
+
+    A pergunta a que isto responde e "no que e que o modelo acerta?", e a
+    resposta so significa alguma coisa somada: uma epoca de uma liga sao cento
+    e tal jogos, e com cento e tal jogos a margem come qualquer desvio. Oito
+    ligas juntas sao perto de mil previsoes por mercado, e ai a margem cai
+    para um terco.
+
+    Nao confundir com "que mercado entra mais vezes". O mercado que mais entra
+    e so o mais comum — "Mais de 1.5 Golos" entra em tres de cada quatro
+    jogos e isso nao diz nada sobre o modelo. O que esta aqui e outra coisa: a
+    distancia entre o que o modelo disse e o que aconteceu.
+
+    `cached_only` por omissao, e isto e importante: cada liga e uma simulacao
+    por jogo da epoca, segundos de trabalho. Um pedido do utilizador le o que
+    ja esta calculado e diz quais faltam; e o trabalho nocturno que aquece a
+    cache, uma liga de cada vez.
+    """
+    alvo = leagues or sorted(SUPPORTED_LEAGUES.keys())
+
+    # grupo -> acumulado. Os espelhos (1X, Menos de 2.5, BTTS No) ficam de
+    # fora da soma: contar um mercado e o seu oposto e contar o mesmo jogo
+    # duas vezes, uma de cada lado.
+    grupos: Dict[str, Dict[str, Any]] = {}
+    contadas: List[str] = []
+    faltam: List[str] = []
+    jogos = 0
+
+    for league_key in alvo:
+        cache_key = f"accuracy:{league_key}:current"
+        relatorio = _cache_get(cache_key, ACCURACY_TTL)
+
+        if relatorio is None:
+            if cached_only:
+                faltam.append(league_key)
+                continue
+            try:
+                relatorio = model_accuracy(league_key)
+            except Exception:
+                faltam.append(league_key)
+                continue
+
+        contadas.append(league_key)
+        jogos += int(relatorio.get("fixtures_scored") or 0)
+
+        for linha in relatorio.get("markets") or []:
+            if not linha.get("counted"):
+                continue
+            n = int(linha.get("samples") or 0)
+            if n <= 0:
+                continue
+
+            grupo = grupos.setdefault(
+                linha.get("grupo") or "Outros",
+                {"grupo": linha.get("grupo") or "Outros", "samples": 0,
+                 "hits": 0.0, "prob_sum": 0.0, "markets": {}},
+            )
+            # As taxas vem em percentagem; aqui voltam a ser contagens, para
+            # ligas de tamanhos diferentes pesarem pelo que trazem.
+            acertos = float(linha.get("actual_pct") or 0) / 100 * n
+            prometido = float(linha.get("predicted_pct") or 0) / 100 * n
+
+            grupo["samples"] += n
+            grupo["hits"] += acertos
+            grupo["prob_sum"] += prometido
+
+            mercado = grupo["markets"].setdefault(
+                linha["market"],
+                {"market": linha["market"], "samples": 0, "hits": 0.0, "prob_sum": 0.0},
+            )
+            mercado["samples"] += n
+            mercado["hits"] += acertos
+            mercado["prob_sum"] += prometido
+
+    def linha_de(bruto: Dict[str, Any], nome_campo: str) -> Dict[str, Any]:
+        n = bruto["samples"]
+        diz = round(bruto["prob_sum"] / n * 100, 1) if n else 0.0
+        aconteceu = round(bruto["hits"] / n * 100, 1) if n else 0.0
+        desvio = round(aconteceu - diz, 1)
+        margem = _margin_pp(bruto["hits"], n)
+
+        if n < ACCURACY_MIN_SAMPLES:
+            veredicto = "cedo"
+        elif abs(desvio) <= margem:
+            veredicto = "calibrado"
+        elif desvio > 0:
+            veredicto = "acima"
+        else:
+            veredicto = "abaixo"
+
+        return {
+            nome_campo: bruto[nome_campo],
+            "samples": int(n),
+            "predicted_pct": diz,
+            "actual_pct": aconteceu,
+            "gap_pp": desvio,
+            # O que separa um desvio de uma descoberta.
+            "margin_pp": margem,
+            "verdict": veredicto,
+        }
+
+    linhas = []
+    for bruto in grupos.values():
+        linha = linha_de(bruto, "grupo")
+        linha["markets"] = sorted(
+            (linha_de(m, "market") for m in bruto["markets"].values()),
+            key=lambda row: abs(row["gap_pp"]),
+        )
+        linhas.append(linha)
+
+    # Pelo que esta mais perto da verdade primeiro. "O que mais acerta" e
+    # isto, e nao o que entra mais vezes.
+    linhas.sort(key=lambda row: (row["verdict"] == "cedo", abs(row["gap_pp"])))
+
+    return {
+        "groups": linhas,
+        "leagues_counted": contadas,
+        "leagues_missing": faltam,
+        "fixtures_scored": jogos,
+    }
 
 
 REPORT_TTL = 6 * 60 * 60
