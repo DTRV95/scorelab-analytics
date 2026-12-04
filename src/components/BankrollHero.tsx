@@ -8,7 +8,27 @@ import type { PlanBet } from "@/lib/planStore";
 const eur = new Intl.NumberFormat("pt-PT", {
   style: "currency",
   currency: "EUR",
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+});
+
+/**
+ * Uma percentagem em português de Portugal.
+ *
+ * `toFixed(1)` dá "+17.8%" com um ponto, que é a notação inglesa, ao lado de
+ * um saldo escrito "1 177,55 €" com vírgula. Dois sistemas de números no
+ * mesmo cartão.
+ */
+const percentagem = new Intl.NumberFormat("pt-PT", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+const inteiro = new Intl.NumberFormat("pt-PT", {
+  style: "percent",
+  maximumFractionDigits: 0,
 });
 
 /** Degraus de corpo para o saldo, conforme o que lá cabe. */
@@ -38,8 +58,6 @@ export function BankrollHero({
   profit,
   startingBankroll,
   bets,
-  challenges,
-  finished = 0,
   openBets,
 }: {
   bankroll: number;
@@ -49,10 +67,6 @@ export function BankrollHero({
   startingBankroll: number;
   /** As apostas dela, para a linha. */
   bets: PlanBet[];
-  /** Desafios ainda a jogar. */
-  challenges: number;
-  /** Desafios já dados por terminados, cujo dinheiro continua a ser dinheiro. */
-  finished?: number;
   /** Apostas feitas e por decidir, que este número ainda não pode incluir. */
   openBets: number;
 }) {
@@ -73,14 +87,17 @@ export function BankrollHero({
     decididas.length > 0 ? (ganhas / decididas.length) * 100 : null;
 
   const indicadores: { label: string; value: string }[] = [
-    { label: "ROI", value: roi === null ? "—" : `${up ? "+" : ""}${roi.toFixed(1)}%` },
+    { label: "ROI", value: roi === null ? "—" : percentagem.format(roi / 100) },
     { label: "Registos", value: String(decididas.length) },
-    { label: "Acerto", value: acerto === null ? "—" : `${acerto.toFixed(0)}%` },
+    {
+      label: "Acerto",
+      value: acerto === null ? "—" : inteiro.format(acerto / 100),
+    },
   ];
 
   return (
     <section className="sl-board overflow-hidden">
-      <Link to="/bankroll" className="sl-tap block px-4 pt-4">
+      <Link to="/bankroll" className="sl-tap block px-4 pb-1 pt-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-medium text-white/60">
@@ -98,7 +115,7 @@ export function BankrollHero({
             </p>
             {/* Sobre o azul-noite, o verde e o vermelho de papel não se lêem:
                 aqui são os tons claros das mesmas cores. */}
-            <p className="mt-1.5 text-[13px] leading-5 text-white/55">
+            <p className="mt-1 text-[13px] leading-5 text-white/55">
               <span
                 className={
                   up
@@ -130,7 +147,7 @@ export function BankrollHero({
       <TrendChart
         startingBankroll={startingBankroll}
         bets={bets}
-        height={88}
+        height={72}
         onDark
       />
 
@@ -138,27 +155,15 @@ export function BankrollHero({
         {indicadores.map((item, index) => (
           <div
             key={item.label}
-            className={`px-4 py-3 ${index > 0 ? "border-l border-white/10" : ""}`}
+            className={`px-4 py-2.5 ${index > 0 ? "border-l border-white/10" : ""}`}
           >
-            <p className="text-[12px] text-white/50">{item.label}</p>
-            <p className="font-mono-data mt-0.5 text-[15px] font-semibold text-white">
+            <p className="text-[12px] leading-4 text-white/50">{item.label}</p>
+            <p className="font-mono-data mt-0.5 text-[15px] font-semibold leading-5 text-white">
               {item.value}
             </p>
           </div>
         ))}
       </div>
-
-      {(challenges > 0 || finished > 0) && (
-        <p className="border-t border-white/10 px-4 py-2.5 text-[12px] text-white/50">
-          {challenges > 0
-            ? `${challenges === 1 ? "1 desafio a decorrer" : `${challenges} desafios a decorrer`}`
-            : ""}
-          {challenges > 0 && finished > 0 ? " · " : ""}
-          {finished > 0
-            ? `${finished === 1 ? "1 terminado" : `${finished} terminados`}`
-            : ""}
-        </p>
-      )}
     </section>
   );
 }
