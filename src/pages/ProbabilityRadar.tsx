@@ -271,16 +271,13 @@ function BoardMatchRow({
           rarely the same line. The full set is one tap away, and so is how
           much history backs it: the sample badge used to sit here too, a
           second verdict on a line that only has room for one. */}
-      {/* Duas coisas a fazer nesta linha, e por isso dois controlos: o
-          corpo abre os mercados, a estrela guarda o jogo. A estrela é uma
-          coluna à parte, com um fio a separá-la, porque um botão dentro de
-          outro botão não existe — e porque assim lê-se como o que é. */}
+      {/* O corpo abre o jogo; os controlos ao lado mantêm os mercados e favoritos acessíveis. */}
       <div className="flex items-stretch">
       <button
         type="button"
         className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3 pr-1 text-left transition-colors hover:bg-muted/50 sm:px-4"
-        onClick={onToggle}
-        aria-expanded={isExpanded}
+        onClick={onContinue}
+        aria-label={`Abrir análise de ${match.home_name} vs ${match.away_name}`}
       >
         {/* A mesma linha que está no Início: jogo e mercado à esquerda, a
             probabilidade sozinha à direita, e a seta no fim, onde uma seta
@@ -371,13 +368,17 @@ function BoardMatchRow({
           </p>
         </div>
 
-        <ChevronDown
-          className={`h-4 w-4 flex-none text-muted-foreground transition-transform duration-200 ${
-            isExpanded ? "rotate-180" : ""
-          }`}
-        />
       </button>
 
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`Ver mercados de ${match.home_name} vs ${match.away_name}`}
+        className="sl-tap flex w-11 flex-none items-center justify-center text-muted-foreground hover:bg-muted/60"
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+      </button>
       <button
         type="button"
         aria-pressed={favourite}
