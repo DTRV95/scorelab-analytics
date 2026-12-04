@@ -341,8 +341,16 @@ describe("the games on the home page", () => {
     setBoard([plan("p2", "Um mês perfeito", null)], [bet("p2", "green")]);
     renderHome();
 
-    await waitFor(() => expect(asked).toHaveBeenCalled());
-    expect(String(asked.mock.calls[0][0])).toContain("/data/probability-board");
+    // Entre as chamadas, e nao a primeira: a pagina inicial passou a pedir
+    // tambem o acerto do modelo, e qual das duas sai primeiro nao e uma
+    // decisao que valha a pena guardar num teste.
+    await waitFor(() =>
+      expect(
+        asked.mock.calls.some((call) =>
+          String(call[0]).includes("/data/probability-board"),
+        ),
+      ).toBe(true),
+    );
   });
 
   it("leaves the provider alone when the board is already stored", async () => {
@@ -357,13 +365,30 @@ describe("the games on the home page", () => {
       }),
     );
 
-    const asked = vi.fn();
+    const asked = vi.fn(async (input: RequestInfo | URL) => {
+      void input;
+      return {
+        ok: true,
+        json: async () => ({
+          groups: [],
+          leagues_counted: [],
+          leagues_missing: [],
+          fixtures_scored: 0,
+        }),
+      };
+    });
     vi.stubGlobal("fetch", asked);
 
     setBoard([plan("p2", "Um mês perfeito", null)], [bet("p2", "green")]);
     renderHome();
 
     expect(await screen.findByText(/Já guardado/)).toBeInTheDocument();
-    expect(asked).not.toHaveBeenCalled();
+    // A fonte dos JOGOS fica em paz. O acerto do modelo e outro pedido, a
+    // outro sitio, e esse sai sempre: e o assunto da pagina.
+    expect(
+      asked.mock.calls.filter((call) =>
+        String(call[0]).includes("/data/probability-board"),
+      ),
+    ).toHaveLength(0);
   });
 });

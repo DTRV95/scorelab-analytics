@@ -1661,6 +1661,16 @@ def accuracy_summary(
     contadas: List[str] = []
     faltam: List[str] = []
     jogos = 0
+    # A curva de calibracao, somada: por faixa de probabilidade, o que o
+    # modelo disse contra o que aconteceu. E o grafico que diz se um 70% e
+    # mesmo um 70% — e o unico que mostra ONDE o modelo se engana, em vez de
+    # dizer so quanto.
+    faixas: Dict[str, Dict[str, float]] = {}
+    # Brier e a taxa base, para a soma ter uma medida de qualidade propria e
+    # nao so desvios. Pesados pelo numero de previsoes de cada liga.
+    brier_sum = 0.0
+    baseline_sum = 0.0
+    previsoes = 0
 
     for league_key in alvo:
         cache_key = f"accuracy:{league_key}:current"
@@ -1678,6 +1688,27 @@ def accuracy_summary(
 
         contadas.append(league_key)
         jogos += int(relatorio.get("fixtures_scored") or 0)
+
+        # O Brier de cada liga pesa pelas previsoes que traz. Uma media simples
+        # de oito ligas daria a uma liga de meia epoca o mesmo peso de uma
+        # epoca inteira.
+        n_liga = int(relatorio.get("predictions") or 0)
+        if n_liga > 0:
+            previsoes += n_liga
+            brier_sum += float(relatorio.get("brier") or 0) * n_liga
+            baseline_sum += float(relatorio.get("baseline_brier") or 0) * n_liga
+
+        for banda in relatorio.get("calibration") or []:
+            n_banda = int(banda.get("samples") or 0)
+            if n_banda <= 0:
+                continue
+            faixa = faixas.setdefault(
+                str(banda.get("bucket")),
+                {"samples": 0.0, "prob_sum": 0.0, "hits": 0.0},
+            )
+            faixa["samples"] += n_banda
+            faixa["prob_sum"] += float(banda.get("predicted_pct") or 0) / 100 * n_banda
+            faixa["hits"] += float(banda.get("actual_pct") or 0) / 100 * n_banda
 
         for linha in relatorio.get("markets") or []:
             if not linha.get("counted"):
@@ -1748,11 +1779,42 @@ def accuracy_summary(
     # isto, e nao o que entra mais vezes.
     linhas.sort(key=lambda row: (row["verdict"] == "cedo", abs(row["gap_pp"])))
 
+    # A curva, por ordem de probabilidade. Cada ponto leva a sua margem: um
+    # desvio na faixa dos 90% medido em quarenta previsoes nao e um desvio.
+    curva = []
+    for nome, faixa in faixas.items():
+        n = faixa["samples"]
+        diz = round(faixa["prob_sum"] / n * 100, 1) if n else 0.0
+        aconteceu = round(faixa["hits"] / n * 100, 1) if n else 0.0
+        curva.append(
+            {
+                "bucket": nome,
+                "samples": int(n),
+                "predicted_pct": diz,
+                "actual_pct": aconteceu,
+                "gap_pp": round(aconteceu - diz, 1),
+                "margin_pp": _margin_pp(faixa["hits"], int(n)),
+            }
+        )
+    curva.sort(key=lambda row: int(row["bucket"].split("-")[0]))
+
+    brier = round(brier_sum / previsoes, 4) if previsoes else 0.0
+    baseline = round(baseline_sum / previsoes, 4) if previsoes else 0.0
+
     return {
         "groups": linhas,
         "leagues_counted": contadas,
         "leagues_missing": faltam,
         "fixtures_scored": jogos,
+        # O numero de previsoes conferidas, nao de jogos: cada jogo rende uma
+        # previsao por mercado.
+        "predictions": previsoes,
+        "brier": brier,
+        "baseline_brier": baseline,
+        # Acima de zero, o modelo bateu quem se limitasse a dizer sempre a
+        # frequencia historica de cada mercado. Em zero, nao acrescentou nada.
+        "skill_pct": round((1 - brier / baseline) * 100, 1) if baseline else 0.0,
+        "calibration": curva,
     }
 
 

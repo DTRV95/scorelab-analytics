@@ -87,6 +87,10 @@
     /* Amber #D97706 */
     --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
+    /* O âmbar como PALAVRA: um desvio numa tabela, um aviso numa linha. O de
+       cima dá 3,12:1 sobre o canvas, que passa para um bloco e falha para
+       texto; este dá 4,62:1. Mesmo papel que o --primary-ink. */
+    --warning-ink: 32 90% 36%;
 
     /* Soft Border #E2E8F0 */
     --border: 214 32% 91%;
@@ -200,6 +204,8 @@
     /* Warning #FBBF24 */
     --warning: 45 93% 56%;
     --warning-foreground: 220 43% 7%;
+    /* No escuro o âmbar já é claro: a tinta e o bloco são o mesmo. */
+    --warning-ink: 45 93% 56%;
 
     /* Border #263244 */
     --border: 216 28% 21%;
@@ -370,7 +376,12 @@
     background: hsl(var(--card-hover));
   }
 
-  /* O bloco Midnight: o desempenho pessoal, e mais nada.
+  /* O bloco Midnight: a faixa de indicadores de um painel.
+
+     Era só para o desempenho pessoal; passou a ser onde vão os números de
+     cabeça de qualquer painel — o erro do modelo na página inicial, o
+     cabeçalho de um jogo. O escuro faz o trabalho que uma moldura fazia:
+     separa a leitura de relance do detalhe que vem abaixo.
 
      Sólido. Tinha dois degradês radiais — um laranja no canto de cima, um
      azul no de baixo — e uma camada de ruído por cima para o azul não

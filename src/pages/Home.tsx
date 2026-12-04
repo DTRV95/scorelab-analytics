@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { BankrollHero } from "@/components/BankrollHero";
+import { ModelAccuracyCard } from "@/components/ModelAccuracyCard";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
 import { HubHeader } from "@/components/HubHeader";
@@ -16,6 +16,10 @@ import { canonicalMarket } from "@/lib/marketNames";
 import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
+import {
+  fetchAccuracySummary,
+  type AccuracySummary,
+} from "@/lib/accuracySummary";
 import { type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fadeUp, stagger } from "@/lib/motion";
 
@@ -97,6 +101,35 @@ export default function Home() {
     loading: boolean;
     failed: boolean;
   }>({ unavailable: [], computedAt: 0, loading: true, failed: false });
+
+  /**
+   * O acerto do modelo, somado em todas as competições.
+   *
+   * É a resposta à pergunta que esta página passou a fazer. Vem de uma só
+   * chamada porque o trabalho nocturno é que faz as contas caras: uma época
+   * de uma liga é uma simulação por jogo, e onze ligas num pedido de
+   * utilizador é uma página que não abre.
+   */
+  const [acerto, setAcerto] = useState<{
+    summary: AccuracySummary | null;
+    loading: boolean;
+    failed: boolean;
+  }>({ summary: null, loading: true, failed: false });
+
+  useEffect(() => {
+    const controlo = new AbortController();
+
+    fetchAccuracySummary(controlo.signal)
+      .then((summary) => setAcerto({ summary, loading: false, failed: false }))
+      .catch((erro) => {
+        if (controlo.signal.aborted) return;
+        // Sem números não se inventam zeros: diz-se que não deu.
+        void erro;
+        setAcerto({ summary: null, loading: false, failed: true });
+      });
+
+    return () => controlo.abort();
+  }, []);
 
   /**
    * Only what is still being played.
@@ -282,7 +315,16 @@ export default function Home() {
             ferramenta de análise, e o que ela tem para dizer hoje são os
             jogos. O desempenho pessoal continua acima da dobra num
             telemóvel, logo a seguir. */}
-        <motion.div variants={fadeUp} className="min-w-0">
+        <div className="min-w-0 space-y-6">
+        <motion.div variants={fadeUp}>
+          <ModelAccuracyCard
+            summary={acerto.summary}
+            loading={acerto.loading}
+            failed={acerto.failed}
+          />
+        </motion.div>
+
+        <motion.div variants={fadeUp}>
           <TopGames
             board={games}
             loading={boardState.loading}
@@ -290,27 +332,16 @@ export default function Home() {
             stale={stale}
           />
         </motion.div>
+        </div>
 
         <div className="min-w-0 space-y-6">
-        {board && (
-          <motion.div variants={fadeUp}>
-            <BankrollHero
-              // O mesmo saldo que está na barra: tudo o que esta conta tem,
-              // desafios terminados e apostas fora deles incluídos. Dois
-              // números diferentes para a mesma pergunta, no mesmo ecrã, é o
-              // que faz ninguém acreditar em nenhum dos dois.
-              bankroll={balance.total}
-              profit={balance.profit}
-              // O dinheiro posto, com os depósitos dobrados no princípio da
-              // linha: assim ela acaba onde o número acima diz, em vez de um
-              // salto que ninguém ganhou a meio.
-              startingBankroll={started + balance.added}
-              bets={[...bets, ...looseBets]}
-              openBets={openBets}
-            />
-          </motion.div>
-        )}
-
+        {/* A banca saiu daqui.
+            Esta página passou a responder a "no que é que o modelo acerta", e
+            o dinheiro desta pessoa é outra pergunta — continua no topo de
+            todas as páginas e tem a sua própria, a Banca. Misturar as duas
+            era o que fazia isto parecer uma aplicação de apostas em vez de
+            uma de análise: uma boa calibração não é lucro, e lucro não valida
+            um modelo. */}
         <motion.div variants={fadeUp}>
           <HomeInsights insights={insights} settled={settled} />
         </motion.div>

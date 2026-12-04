@@ -267,6 +267,58 @@ const servidor = createServer(async (req, res) => {
     });
   }
 
+  // O acerto do modelo, somado. Numeros REAIS: vieram do motor em producao,
+  // Premier League, 110 jogos reprevistos e conferidos contra o resultado.
+  // So a Premier esta aqui, por isso as amostras sao as de uma liga — e e
+  // por isso que quase tudo diz "cedo": com cento e dez jogos a margem come
+  // qualquer desvio, que e exactamente o que este ecra tem de mostrar.
+  if (caminho.startsWith("/data/accuracy-summary")) {
+    const linha = (samples, diz, aconteceu) => {
+      const p = aconteceu / 100;
+      const margem = Math.round(2 * Math.sqrt((p * (1 - p)) / samples) * 1000) / 10;
+      const desvio = Math.round((aconteceu - diz) * 10) / 10;
+      const veredicto =
+        samples < 200 ? "cedo"
+        : Math.abs(desvio) <= margem ? "calibrado"
+        : desvio > 0 ? "acima" : "abaixo";
+      return { samples, predicted_pct: diz, actual_pct: aconteceu,
+               gap_pp: desvio, margin_pp: margem, verdict: veredicto };
+    };
+    return json(res, {
+      groups: [
+        { grupo: "Resultado", ...linha(330, 33.3, 33.3), markets: [] },
+        { grupo: "Cantos", ...linha(95, 67.6, 70.5), markets: [] },
+        { grupo: "Combinados", ...linha(440, 47.2, 47.5), markets: [] },
+        { grupo: "Golos", ...linha(220, 44.3, 39.1), markets: [] },
+        { grupo: "Ambas Marcam", ...linha(110, 58.4, 50.9), markets: [] },
+      ].sort((a, b) =>
+        (a.verdict === "cedo") - (b.verdict === "cedo") ||
+        Math.abs(a.gap_pp) - Math.abs(b.gap_pp)),
+      leagues_counted: ["Premier League"],
+      leagues_missing: ["Bundesliga", "La Liga", "Liga Portugal"],
+      fixtures_scored: 110,
+      predictions: 1870,
+      brier: 0.1842,
+      baseline_brier: 0.1996,
+      skill_pct: 7.7,
+      // As faixas da curva. Com uma só liga, as pontas são finas de propósito
+      // — é o que acontece a sério, e é o que o corte das trinta previsões
+      // tem de apanhar.
+      calibration: [
+        { bucket: "0-10", samples: 18, predicted_pct: 6.1, actual_pct: 11.1, gap_pp: 5.0, margin_pp: 14.8 },
+        { bucket: "10-20", samples: 96, predicted_pct: 15.4, actual_pct: 13.5, gap_pp: -1.9, margin_pp: 7.0 },
+        { bucket: "20-30", samples: 188, predicted_pct: 25.1, actual_pct: 27.1, gap_pp: 2.0, margin_pp: 6.5 },
+        { bucket: "30-40", samples: 240, predicted_pct: 35.0, actual_pct: 32.9, gap_pp: -2.1, margin_pp: 6.1 },
+        { bucket: "40-50", samples: 276, predicted_pct: 45.2, actual_pct: 44.2, gap_pp: -1.0, margin_pp: 6.0 },
+        { bucket: "50-60", samples: 302, predicted_pct: 54.6, actual_pct: 51.0, gap_pp: -3.6, margin_pp: 5.8 },
+        { bucket: "60-70", samples: 264, predicted_pct: 64.8, actual_pct: 67.4, gap_pp: 2.6, margin_pp: 5.8 },
+        { bucket: "70-80", samples: 214, predicted_pct: 74.6, actual_pct: 72.9, gap_pp: -1.7, margin_pp: 6.1 },
+        { bucket: "80-90", samples: 182, predicted_pct: 84.3, actual_pct: 86.3, gap_pp: 2.0, margin_pp: 5.1 },
+        { bucket: "90-100", samples: 90, predicted_pct: 93.1, actual_pct: 94.4, gap_pp: 1.3, margin_pp: 4.8 },
+      ],
+    });
+  }
+
   if (caminho.startsWith("/data/")) return json(res, {});
 
   if (caminho.startsWith("/auth/v1/")) {

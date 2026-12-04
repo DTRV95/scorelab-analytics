@@ -201,3 +201,81 @@ def test_a_margem_aperta_com_a_amostra():
     assert cento > 9.0
     assert mil < 3.5
     assert fd._margin_pp(0, 0) == 0.0
+
+
+def test_o_brier_pesa_pelas_previsoes_de_cada_liga(monkeypatch):
+    # Uma liga de meia epoca nao vale o mesmo que uma epoca inteira. A media
+    # simples dos dois Briers daria 0,20; a conta certa, pesada pelas
+    # previsoes, da 0,175.
+    meia = _relatorio(
+        "Premier League", 50, [_mercado("Casa", "Resultado", 50, 50.0, 50.0)]
+    )
+    meia.update({"predictions": 500, "brier": 0.25, "baseline_brier": 0.25})
+
+    inteira = _relatorio(
+        "La Liga", 150, [_mercado("Casa", "Resultado", 150, 50.0, 50.0)]
+    )
+    inteira.update({"predictions": 1500, "brier": 0.15, "baseline_brier": 0.20})
+
+    _semear(monkeypatch, {"Premier League": meia, "La Liga": inteira})
+
+    resumo = fd.accuracy_summary()
+
+    assert resumo["predictions"] == 2000
+    assert resumo["brier"] == 0.175
+    assert resumo["baseline_brier"] == 0.2125
+    # E a vantagem sai da soma, nao da media das vantagens de cada liga.
+    assert resumo["skill_pct"] == 17.6
+
+
+def test_sem_vantagem_sobre_a_base_nao_inventa_uma(monkeypatch):
+    # Um modelo que iguala a frequencia historica nao acrescentou nada, e a
+    # faixa tem de dizer zero em vez de um numero pequeno e positivo.
+    relatorio = _relatorio(
+        "Premier League", 100, [_mercado("Casa", "Resultado", 100, 50.0, 50.0)]
+    )
+    relatorio.update(
+        {"predictions": 1000, "brier": 0.21, "baseline_brier": 0.21}
+    )
+
+    _semear(monkeypatch, {"Premier League": relatorio})
+
+    assert fd.accuracy_summary()["skill_pct"] == 0.0
+
+
+def test_a_curva_soma_as_faixas_e_leva_margem(monkeypatch):
+    # A mesma faixa em duas ligas e uma faixa, nao duas. E a faixa fina leva
+    # a margem larga que a desqualifica — e quem desenha o grafico que decide
+    # o que fazer com ela, mas a margem tem de ir no numero.
+    uma = _relatorio(
+        "Premier League", 100, [_mercado("Casa", "Resultado", 100, 50.0, 50.0)]
+    )
+    uma["calibration"] = [
+        {"bucket": "60-70", "samples": 100, "predicted_pct": 65.0, "actual_pct": 70.0},
+        {"bucket": "90-100", "samples": 10, "predicted_pct": 95.0, "actual_pct": 90.0},
+    ]
+
+    outra = _relatorio(
+        "La Liga", 100, [_mercado("Casa", "Resultado", 100, 50.0, 50.0)]
+    )
+    outra["calibration"] = [
+        {"bucket": "60-70", "samples": 300, "predicted_pct": 65.0, "actual_pct": 60.0},
+    ]
+
+    _semear(monkeypatch, {"Premier League": uma, "La Liga": outra})
+
+    curva = fd.accuracy_summary()["calibration"]
+
+    # Por ordem de probabilidade, e nao por tamanho da amostra.
+    assert [faixa["bucket"] for faixa in curva] == ["60-70", "90-100"]
+
+    sessenta = curva[0]
+    assert sessenta["samples"] == 400
+    # 70% de 100 mais 60% de 300 em 400 previsoes: 62,5%.
+    assert sessenta["actual_pct"] == 62.5
+    assert sessenta["predicted_pct"] == 65.0
+    assert sessenta["gap_pp"] == -2.5
+
+    # A faixa de dez previsoes tem margem para engolir qualquer coisa.
+    assert curva[1]["samples"] == 10
+    assert curva[1]["margin_pp"] > 18.0
