@@ -1,15 +1,12 @@
-import type { BoardMatch } from "@/lib/probabilityBoardCache";
+import { hasScoreMatrix, type BoardMatch } from "@/lib/probabilityBoardCache";
 
 /** Values are the model's mean Dixon–Coles score matrix, before market adjustments. */
-export function MatchScoreCharts({ match }: { match: BoardMatch }) {
+export function MatchScoreCharts({ match, loading = false, onRetry }: { match: BoardMatch; loading?: boolean; onRetry?: () => void }) {
   const matrix = match.matriz_resultados;
-  const available = Array.isArray(matrix) && matrix.length > 0 && matrix.every(
-    (row) => Array.isArray(row) && row.length === matrix.length && row.every((value) => Number.isFinite(value) && value >= 0),
-  );
-  if (!available) {
-    return <section className="sl-card p-4 sm:p-5 lg:col-span-3"><h2 className="text-base font-bold text-foreground">Distribuição de golos e resultados exatos</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">A matriz ainda não está disponível para este jogo. Um quadro calculado antes desta atualização não inclui estes dados.</p></section>;
+  if (!hasScoreMatrix(matrix)) {
+    return <section className="sl-card p-4 sm:p-5 lg:col-span-3"><h2 className="text-base font-bold text-foreground">Distribuição de golos e resultados exatos</h2><p role="status" className="mt-2 text-sm leading-6 text-muted-foreground">{loading ? "A atualizar os dados para mostrar os gráficos..." : "Não foi possível obter os dados dos gráficos para este jogo."}</p>{!loading && onRetry && <button type="button" onClick={onRetry} className="mt-3 text-sm font-semibold text-[hsl(var(--sl-intel))]">Tentar novamente</button>}</section>;
   }
-  const scores = matrix as number[][];
+  const scores = matrix;
   const totals = Array.from({ length: 9 }, () => 0);
   scores.forEach((row, home) => row.forEach((value, away) => { totals[Math.min(home + away, 8)] += value; }));
   const maxTotal = Math.max(...totals, 0.001);

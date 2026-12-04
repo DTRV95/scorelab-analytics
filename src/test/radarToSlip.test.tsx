@@ -103,8 +103,8 @@ function comDesafios(...plans: PlanRecord[]) {
 
 /** Abre a linha do jogo e carrega no mercado. */
 async function escolherOMercado() {
-  const linha = await screen.findByText("Porto vs Nacional");
-  fireEvent.click(linha.closest("button")!);
+  await screen.findByText("Porto vs Nacional");
+  fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
   fireEvent.click(
     await screen.findByRole("button", { name: "Juntar Vitória Casa ao boletim" }),
   );

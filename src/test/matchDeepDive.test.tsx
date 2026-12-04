@@ -79,9 +79,24 @@ describe("the page for one game", () => {
     expect(screen.queryByRole("heading", { name: "Valor por mercado" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /A forma por trás/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("63.4%").length).toBeGreaterThan(0);
-    expect(screen.getByText(/matriz ainda não está disponível/)).toBeInTheDocument();
+    expect(await screen.findByText(/Não foi possível obter os dados dos gráficos/)).toBeInTheDocument();
     // The kick-off, written under the name.
     expect(screen.getByText(/19:00|20:00/)).toBeInTheDocument();
+  });
+
+  it("atualiza uma previsão antiga sem misturar mercados e matriz de cálculos diferentes", async () => {
+    writeCachedBoard({ days: 7, matches: [match], unavailable: [], skipped: 0 });
+    const updated = { ...match, headline_pct: 91, matriz_resultados: [[0.1, 0.2], [0.3, 0.4]] };
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ matches: [updated], unavailable: [], skipped: 0 }),
+    })));
+
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Mapa de resultados exatos" })).toBeInTheDocument();
+    expect(screen.getAllByText("10.0%").length).toBeGreaterThan(0);
+    expect(JSON.parse(localStorage.getItem("scorelab_probability_board_cache")!).matches[0].headline_pct).toBe(91);
   });
 
   it("says so when the game is no longer on the board", async () => {
