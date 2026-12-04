@@ -6,6 +6,7 @@ import {
   Tooltip,
   YAxis,
 } from "recharts";
+import { gridProps } from "@/lib/chartTheme";
 import { bankrollTrend, trendRange, type TrendPoint } from "@/lib/bankrollTrend";
 import type { PlanBet } from "@/lib/planStore";
 
@@ -40,7 +41,7 @@ function Detail({
       <p className="sl-figure text-[13px] text-foreground">
         {eur.format(point.bankroll)}
       </p>
-      <p className="sl-meta text-[11px]">
+      <p className="sl-meta text-[12px]">
         {point.step === 0 ? "No início" : `Nível ${point.step}`} ·{" "}
         {when(point.at)} ·{" "}
         <span
@@ -98,8 +99,12 @@ export function TrendChart({
 
   // A linha e a grelha mudam com o chão: a grelha cinzenta clara do papel,
   // posta sobre azul-noite, era mais clara do que o próprio azul.
-  const linha = onDark ? "hsl(22 100% 58%)" : "hsl(var(--primary))";
-  const grelha = onDark ? "hsla(0, 0%, 100%, 0.09)" : "hsl(var(--border))";
+  //
+  // O laranja claro era um hsl() escrito à mão e é exactamente o que o token
+  // --primary-glow já guarda — que é também o laranja que a marca usa quando
+  // precisa de se levantar de um fundo escuro.
+  const linha = onDark ? "hsl(var(--primary-glow))" : "hsl(var(--primary))";
+  const grelha = onDark ? "hsla(0, 0%, 100%, 0.09)" : gridProps.stroke;
 
   return (
     <div className="w-full px-1 pb-2" style={{ height }}>
@@ -175,7 +180,7 @@ export function BankrollTrend({
           <h2 className="text-[13px] font-semibold text-foreground">
             A banca, nível a nível
           </h2>
-          <p className="sl-meta text-[11px]">
+          <p className="sl-meta text-[12px]">
             {points.length} níveis fechados, desde{" "}
             {eur.format(startingBankroll)}
           </p>

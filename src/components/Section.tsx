@@ -13,30 +13,25 @@ import type { ReactNode } from "react";
  * A cor é fraca e está por baixo de tudo: o que se destaca continuam a ser
  * os cartões brancos lá dentro, não o fundo.
  */
-export type SectionTone = "cool" | "primary" | "amber" | "green" | "plain";
+/**
+ * O tom chama-se pelo que diz, não pela temperatura da cor: `intel` é a cor
+ * do que o modelo diz — probabilidade, previsão, análise — e chamava-se
+ * `cool`, que descrevia o azul e não o significado.
+ */
+export type SectionTone = "intel" | "primary" | "amber" | "green" | "plain";
 
 /**
- * A marca de cor da secção.
+ * A marca de cor da secção é a classe `.sl-mark` com `data-tone`.
  *
- * Era um quadrado chapado com o ícone lá dentro. Passa a ter a mesma luz
- * que o painel à volta dele — claro em cima, a cor em baixo, um aro da
- * própria cor — para a marca pertencer à superfície em vez de estar
- * colada a ela.
+ * Estava aqui, em cinco cadeias de valores arbitrários do Tailwind, cada uma
+ * com a sua sombra branca a 70% — e uma delas com um `hsla()` cru e um
+ * `text-amber-700` que não é token nenhum. Mudou-se para CSS porque é lá que
+ * o modo escuro trata das superfícies todas no mesmo sítio, e porque um
+ * componente deve dizer o que a secção **é**, não como se pinta.
  */
-const MARK: Record<SectionTone, string> = {
-  cool: "bg-gradient-to-b from-[hsl(var(--sl-cool))]/24 to-[hsl(var(--sl-cool))]/10 text-[hsl(var(--sl-cool))] shadow-[inset_0_1px_0_hsla(0,0%,100%,0.7),inset_0_0_0_1px_hsl(var(--sl-cool)/0.22)]",
-  primary:
-    "bg-gradient-to-b from-primary/26 to-primary/10 text-primary shadow-[inset_0_1px_0_hsla(0,0%,100%,0.7),inset_0_0_0_1px_hsl(var(--primary)/0.24)]",
-  amber:
-    "bg-gradient-to-b from-[hsl(var(--warning))]/32 to-[hsl(var(--warning))]/12 text-amber-700 shadow-[inset_0_1px_0_hsla(0,0%,100%,0.75),inset_0_0_0_1px_hsl(var(--warning)/0.3)]",
-  green:
-    "bg-gradient-to-b from-[hsl(var(--sl-green))]/24 to-[hsl(var(--sl-green))]/10 text-[hsl(var(--sl-green))] shadow-[inset_0_1px_0_hsla(0,0%,100%,0.7),inset_0_0_0_1px_hsl(var(--sl-green)/0.22)]",
-  plain:
-    "bg-gradient-to-b from-muted to-muted/60 text-muted-foreground shadow-[inset_0_1px_0_hsla(0,0%,100%,0.8),inset_0_0_0_1px_hsla(222,47%,11%,0.06)]",
-};
 
 const COUNT: Record<SectionTone, string> = {
-  cool: "sl-pill-muted",
+  intel: "sl-pill-muted",
   primary: "sl-pill-muted",
   amber: "sl-pill-open",
   green: "sl-pill-win",
@@ -72,9 +67,7 @@ export function SectionHeader({
   return (
     <div className={`flex items-start gap-2.5 ${className}`}>
       {Icon && (
-        <span
-          className={`flex h-8 w-8 flex-none items-center justify-center rounded-[11px] ${MARK[tone]}`}
-        >
+        <span data-tone={tone} className="sl-mark h-8 w-8 flex-none">
           <Icon className="h-4 w-4" strokeWidth={2.25} />
         </span>
       )}
@@ -84,10 +77,13 @@ export function SectionHeader({
         <h2 className="sl-sec-title">
           {title}
           {count !== undefined && (
-            <span className={`sl-pill ${COUNT[tone]} text-[11px]`}>{count}</span>
+            <span className={`sl-pill ${COUNT[tone]}`}>{count}</span>
           )}
         </h2>
-        {note && <p className="sl-meta mt-0.5 text-[11px] leading-5">{note}</p>}
+        {/* Era 11px. Uma linha debaixo de um título lê-se aos 13 do sl-meta
+            sem roubar nada ao título, e 11px numa nota é o caso em que o
+            texto pequeno custa mais: é a frase que explica a secção. */}
+        {note && <p className="sl-meta mt-0.5 leading-5">{note}</p>}
       </div>
 
       {action && <div className="flex-none pt-0.5">{action}</div>}

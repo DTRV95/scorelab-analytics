@@ -48,7 +48,7 @@ export function TopBar() {
     >
       <div
         className={cn(
-          "flex items-center justify-between gap-2 transition-[height] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:gap-4",
+          "flex items-center justify-between gap-2 transition-[height] duration-300 ease-snap sm:gap-4",
           scrolled ? "h-12 sm:h-14" : "h-14 sm:h-16",
         )}
       >

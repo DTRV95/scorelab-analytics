@@ -160,6 +160,14 @@ class ProbabilityBoardMatch(BaseModel):
     league: str
     home_name: str
     away_name: str
+    # Os emblemas, pela mesma razão que league_pct e os cantos abaixo: um
+    # campo que o esquema não conhece sai do motor e não chega à página, sem
+    # nada dito. Nulos quando a fonte não traz emblema para aquela equipa, e
+    # aí é a sigla que se desenha.
+    home_crest: Optional[str] = None
+    home_tla: Optional[str] = None
+    away_crest: Optional[str] = None
+    away_tla: Optional[str] = None
     kickoff: Optional[str] = None
     headline_market: str
     headline_pct: float

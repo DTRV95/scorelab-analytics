@@ -277,6 +277,7 @@ def available_competitions() -> Dict[str, Any]:
                 "code": code,
                 "name": competition.get("name"),
                 "area": (competition.get("area") or {}).get("name"),
+                "emblem": competition.get("emblem"),
                 "type": competition.get("type"),
                 "season_end": season.get("endDate"),
                 "wired": code in set(SUPPORTED_LEAGUES.values()),
@@ -382,8 +383,12 @@ def upcoming_fixtures(
                 "matchday": match.get("matchday"),
                 "home_id": home.get("id"),
                 "home_name": home.get("shortName") or home.get("name"),
+                "home_crest": home.get("crest"),
+                "home_tla": home.get("tla"),
                 "away_id": away.get("id"),
                 "away_name": away.get("shortName") or away.get("name"),
+                "away_crest": away.get("crest"),
+                "away_tla": away.get("tla"),
             }
         )
 
@@ -606,7 +611,11 @@ def results_for_fixtures(
                 "away_goals": away_goals if finished else None,
                 "kickoff": match.get("utcDate"),
                 "home_name": home_team.get("shortName") or home_team.get("name"),
+                "home_crest": home_team.get("crest"),
+                "home_tla": home_team.get("tla"),
                 "away_name": away_team.get("shortName") or away_team.get("name"),
+                "away_crest": away_team.get("crest"),
+                "away_tla": away_team.get("tla"),
             }
         )
 
@@ -844,6 +853,15 @@ def probability_board(days: int = 7, limit: int = 140) -> Dict[str, Any]:
                 "league": fixture["league"],
                 "home_name": fixture["home_name"],
                 "away_name": fixture["away_name"],
+                # O emblema vem no mesmo payload de onde vem o nome, e a
+                # fonte serve-o de um CDN sem chave: custa zero pedidos e
+                # zero chaves. Estava a ser lido e deitado fora — a aplicação
+                # pedia os dados que tinham os emblemas e ficava sem eles.
+                # As três letras ficam para quando a imagem falta ou falha.
+                "home_crest": fixture.get("home_crest"),
+                "home_tla": fixture.get("home_tla"),
+                "away_crest": fixture.get("away_crest"),
+                "away_tla": fixture.get("away_tla"),
                 "kickoff": fixture.get("kickoff"),
                 "headline_market": headline["mercado"],
                 "headline_pct": headline["probabilidade_pct"],
@@ -1135,8 +1153,12 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
                 "league": league_key,
                 "home_name": (played.get("homeTeam") or {}).get("shortName")
                 or (played.get("homeTeam") or {}).get("name"),
+                "home_crest": (played.get("homeTeam") or {}).get("crest"),
+                "home_tla": (played.get("homeTeam") or {}).get("tla"),
                 "away_name": (played.get("awayTeam") or {}).get("shortName")
                 or (played.get("awayTeam") or {}).get("name"),
+                "away_crest": (played.get("awayTeam") or {}).get("crest"),
+                "away_tla": (played.get("awayTeam") or {}).get("tla"),
                 "kickoff": kickoff,
                 "home_goals": home_goals,
                 "away_goals": away_goals,

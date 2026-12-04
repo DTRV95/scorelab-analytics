@@ -77,7 +77,7 @@ const GROUP_ORDER = [
  */
 function barTone(pct: number) {
   if (pct >= 60) return "bg-[hsl(var(--sl-green))]";
-  if (pct >= 40) return "bg-[hsl(var(--sl-cool))]";
+  if (pct >= 40) return "bg-[hsl(var(--sl-intel))]";
   return "bg-muted-foreground/30";
 }
 
@@ -281,7 +281,7 @@ export function ProbabilityBreakdown({
                       entrou === undefined
                         ? barTone(market.probabilidade_pct)
                         : entrou
-                          ? "bg-[hsl(var(--sl-cool))]"
+                          ? "bg-[hsl(var(--sl-intel))]"
                           : "bg-muted-foreground/30"
                     }`}
                   />

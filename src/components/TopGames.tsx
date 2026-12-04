@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Section } from "@/components/Section";
 import { MARKET_LABELS } from "@/components/ProbabilityBreakdown";
+import { MatchCrests } from "@/components/TeamCrest";
 import { timeLabel } from "@/components/TodayMatches";
 import type { BoardMatch } from "@/lib/probabilityBoardCache";
 import { topByDay } from "@/lib/topGames";
@@ -33,7 +34,7 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
 
   return (
     <Section
-      tone="cool"
+      tone="intel"
       icon={Sparkles}
       title="Os mais prováveis"
       action={
@@ -82,9 +83,19 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
           >
             {/* Um número, não uma medalha: a bolinha comia vinte pixels
                 de largura e os nomes das equipas passaram a ser cortados. */}
-            <span className="sl-figure w-2.5 flex-none text-[11px] text-muted-foreground">
+            <span className="sl-figure w-2.5 flex-none text-[12px] text-muted-foreground">
               {index + 1}
             </span>
+            <MatchCrests
+              homeName={match.home_name}
+              homeCrest={match.home_crest}
+              homeTla={match.home_tla}
+              awayName={match.away_name}
+              awayCrest={match.away_crest}
+              awayTla={match.away_tla}
+              size={18}
+            />
+
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13.5px] font-bold tracking-[-0.015em] text-foreground">
                 {match.home_name} vs {match.away_name}
@@ -92,7 +103,7 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
               {/* O mercado passou da coluna da direita para aqui: é o nome
                   da coisa, não um número, e à direita estava a roubar
                   largura ao que lá devia estar sozinho. */}
-              <p className="truncate text-[11.5px] font-semibold text-foreground/80">
+              <p className="truncate text-[12.5px] font-semibold text-foreground/80">
                 {MARKET_LABELS[match.headline_market] ?? match.headline_market}
               </p>
               {/* A distância para a taxa da liga esteve aqui e saiu: nos
@@ -104,7 +115,7 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
                   das vezes e os outros 53%: é a coisa mais útil desta linha
                   e estava escrita a miudinho. A marca passou a andar na
                   mesma linha da liga em vez de abrir uma só para ela. */}
-              <p className="sl-meta flex items-center gap-1.5 text-[11px]">
+              <p className="sl-meta flex items-center gap-1.5 text-[12px]">
                 {/* A hora, e mais nada. A liga andava aqui e era ela que o
                     corte comia — "Bunde…", "Cham…" — para dizer uma coisa
                     que o nome das equipas já diz a quem segue futebol. */}
@@ -112,7 +123,7 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
                   {match.kickoff ? timeLabel(new Date(match.kickoff)) : ""}
                 </span>
                 {onShortlist(match) && (
-                  <span className="sl-pill sl-pill-win flex-none px-1.5 py-0 text-[9.5px]">
+                  <span className="sl-pill sl-pill-win flex-none px-1.5 py-0">
                     lista curta
                   </span>
                 )}
@@ -123,11 +134,14 @@ export function TopGames({ board }: { board: BoardMatch[] }) {
                 preço — e por isso o número lia-se a 13px, que para o
                 assunto da linha é pequeno. */}
             <div className="flex-none text-right">
-              <p className="sl-figure sl-hero-figure sl-hero-figure-green text-[25px] leading-none text-[hsl(var(--sl-green))]">
+              {/* Azul, e não verde. Isto é um jogo que ainda não começou: o
+                  número é a probabilidade que o modelo lhe dá, não um
+                  resultado. Em verde dizia ao olho que já tinha ganhado. */}
+              <p className="sl-figure sl-hero-figure sl-hero-figure-intel text-[25px] leading-none text-[hsl(var(--sl-intel))]">
                 {match.headline_pct.toFixed(0)}
                 <span className="text-[13px]">%</span>
               </p>
-              <p className="sl-meta mt-1 whitespace-nowrap text-[10px]">
+              <p className="sl-meta mt-1 whitespace-nowrap text-[12px]">
                 odd mín.{" "}
                 <span className="font-mono-data font-bold text-foreground">
                   {minimumOdd(match.headline_pct).toFixed(2)}

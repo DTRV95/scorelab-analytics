@@ -3,10 +3,31 @@
 @tailwind utilities;
 
 @layer base {
+  /* -------------------------------------------------------------------------
+     Football Intelligence Design System — a camada semântica.
+
+     Uma cor por significado, e o significado escolhe a cor. Era isto que
+     faltava: o verde servia ao mesmo tempo para "isto é provável" e para
+     "isto aconteceu e correu bem", que são coisas diferentes. Tratá-las como
+     iguais é precisamente o que faz uma plataforma de análise ler-se como uma
+     casa de apostas — 85% de 1X pintado de verde diz ao olho que já ganhou.
+
+         laranja    a marca, e a acção que o utilizador toma
+         azul       probabilidade, previsão, o que o modelo diz
+         verde      resultado já acontecido e positivo
+         vermelho   perda, falha, erro
+         âmbar      aviso, incerteza, à espera de alguém
+         cinzento   neutro, indisponível, sem amostra
+
+     Os valores são os da paleta pedida, excepto onde a paleta não passa o
+     contraste de texto — e aí ganha o contraste, com a conta escrita ao lado,
+     porque uma cor bonita que não se lê não é uma decisão de design.
+     ------------------------------------------------------------------------- */
   :root {
-    /* Sportsbook light theme: near-white canvas, white cards, orange chrome,
-       green for anything a bettor reads as a number to act on. */
-    --background: 30 30% 97%;
+    /* Canvas #F5F6F8. Era papel quente (30 30% 97%), e o fundo é o que decide
+       se o ecrã se lê como bancada ou como instrumento. Frio, mas não morto:
+       16% de saturação ainda é azul, 0% seria cinzento de impressora. */
+    --background: 220 16% 97%;
     --foreground: 216 44% 11%;
 
     --card: 0 0% 100%;
@@ -16,27 +37,40 @@
     --popover: 0 0% 100%;
     --popover-foreground: 216 44% 11%;
 
+    /* #FF5722 é a marca, e é o que --primary-glow já era. O 50% fica para os
+       enchimentos: branco sobre #FF4500 dá 3,43:1, que passa para texto
+       grande e para elementos de interface, e é o laranja que a aplicação
+       tem há tanto tempo que mudá-lo seria mudar a marca. */
     --primary: 14 100% 50%;
     --primary-foreground: 0 0% 100%;
     --primary-glow: 22 100% 54%;
+    /* Laranja a servir de TEXTO sobre superfície clara: 5,76:1, passa AA.
+       Nenhum dos dois acima passa, e a barra de topo já tinha este valor
+       escrito à mão (text-[hsl(14_92%_42%)]) justamente por isso. */
+    --primary-ink: 14 92% 38%;
 
     --secondary: 220 30% 96%;
     --secondary-foreground: 216 44% 11%;
 
     --muted: 220 30% 96%;
+    /* Slate do brief é #64748B (4,6:1). Este é mais escuro e dá 6,3:1, e
+       informação secundária que não se lê não é secundária, é decoração. */
     --muted-foreground: 219 24% 38%;
 
     --accent: 220 30% 96%;
     --accent-foreground: 216 44% 11%;
 
+    /* Crimson #E11D48 do brief, ao valor exacto. */
     --destructive: 347 77% 50%;
     --destructive-foreground: 0 0% 100%;
 
+    /* Amber #D97706 do brief, ao valor exacto. */
     --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 219 30% 91%;
-    --input: 219 30% 91%;
+    /* Soft Border #E2E8F0 do brief. */
+    --border: 214 28% 91%;
+    --input: 214 28% 91%;
     --ring: 14 100% 50%;
 
     --radius: 0.75rem;
@@ -47,29 +81,37 @@
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 30% 96%;
     --sidebar-accent-foreground: 216 44% 11%;
-    --sidebar-border: 219 30% 91%;
+    --sidebar-border: 214 28% 91%;
     --sidebar-ring: 14 100% 50%;
 
-    /* Two greens on purpose: the readable one for figures sitting on white,
-       the saturated one for a filled confirm button. */
+    /* Verde: SÓ resultado já acontecido e positivo. Dois tons, o legível para
+       figuras sobre branco e o saturado para um botão de confirmar.
+
+       Emerald #059669 do brief dá 3,77:1 contra branco e não passa AA para
+       texto; este dá 4,84:1. Como o verde desta aplicação é sobretudo um
+       número escrito (lucro, acerto), ganha o que se lê. */
     --sl-green: 152 72% 30%;
     --sl-green-cta: 152 64% 38%;
-    --sl-nav: 222 40% 9%;
-    /* A tinted white rather than a grey: the inner fills used to read as
-       switched-off panels against the cards. */
-    --sl-surface: 28 40% 97.5%;
+    /* Midnight Navy #101828 do brief, ao valor exacto. A navegação, o bloco
+       escuro de topo e a pílula do polegar partilham-no. */
+    --sl-nav: 220 43% 11%;
+    /* Um branco pintado em vez de um cinzento: os enchimentos interiores
+       liam-se como painéis desligados ao lado dos cartões. Frio, como o
+       canvas, senão o papel quente volta por esta porta. */
+    --sl-surface: 220 20% 97.5%;
     --sl-ink: 222 47% 11%;
-    /* Chart status colours, chosen by running the palette validator rather
-       than by eye. Green against red never clears the colour-blindness
-       threshold (7.3 of 8 at best), so the bars that use them also carry a
-       texture and a printed number — the separation cannot rest on hue. */
+    /* Cores de estado dos gráficos, escolhidas a correr o validador da paleta
+       e não a olho. Verde contra vermelho nunca passa o limiar de daltonismo
+       (7,3 de 8, no melhor caso), por isso as barras que as usam levam também
+       textura e o número escrito — a separação não pode assentar no tom. */
     --sl-chart-good: #047857;
     --sl-chart-bad: #e11d48;
     --sl-chart-none: #7c8698;
-    /* O azul da casa: a cor de "isto é material para escolher", que tinha
-       de ser fria para não se confundir com o âmbar de "isto está à tua
-       espera" nem com o laranja da marca. */
-    --sl-cool: 214 88% 46%;
+    /* Intelligence Blue #2563EB. A cor da probabilidade, da previsão, de tudo
+       o que é o modelo a falar. Fria por obrigação: tinha de se distinguir do
+       âmbar de "isto está à tua espera" e do laranja da marca. Dá 5,11:1
+       contra branco nos dois sentidos, logo serve de texto e de enchimento. */
+    --sl-intel: 221 83% 53%;
 
     /* The one gradient in the app, on the one button that commits money. */
     --sl-gradient: linear-gradient(135deg, hsl(18 100% 54%), hsl(8 92% 48%));
@@ -94,6 +136,112 @@
     --shadow-glow-primary: 0 6px 18px -6px hsla(14, 100%, 50%, 0.42);
     --shadow-soft-panel: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 6px rgba(16, 24, 40, 0.06);
 
+  }
+
+  /* -------------------------------------------------------------------------
+     ScoreLab Midnight.
+
+     Não é a inversão do claro, e a diferença está em três coisas. A primeira:
+     no escuro a profundidade não vem da sombra — uma sombra preta sobre fundo
+     preto não existe — vem do degrau de luminosidade entre superfícies, por
+     isso há quatro (fundo 8%, cartão 11%, levantado 17%, contorno 21%) e a
+     sombra encolhe para quase nada. A segunda: as cores de marca sobem de
+     luminosidade, senão desaparecem contra o fundo, e o laranja a 57% já é
+     claro demais para levar texto branco por cima — leva tinta escura, que dá
+     6:1 em vez de 3:1. A terceira: o encolher é ao contrário. No claro um
+     enchimento interior é mais escuro que o cartão; no escuro é mais escuro
+     também, porque um poço é sempre um poço — o que inverte é o realce, que
+     passa de branco a 95% para branco a 4%.
+     ------------------------------------------------------------------------- */
+  .dark {
+    /* Background #0B1120 */
+    --background: 223 49% 8%;
+    /* Primary Text #F8FAFC */
+    --foreground: 210 40% 98%;
+
+    /* Surface #111827 */
+    --card: 221 39% 11%;
+    --card-foreground: 210 40% 98%;
+    /* Elevated Surface #1E293B */
+    --card-hover: 217 33% 17%;
+
+    --popover: 221 39% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Brand Orange #FF5722 — o valor do brief, que no claro é o glow e aqui
+       é a marca. Com tinta escura por cima: 6,05:1, contra 3,1:1 do branco. */
+    --primary: 14 100% 57%;
+    --primary-foreground: 220 43% 7%;
+    --primary-glow: 22 100% 64%;
+    /* Laranja como texto sobre cartão escuro: 7,1:1. */
+    --primary-ink: 14 100% 68%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 17%;
+    /* Secondary Text #94A3B8 — 6,8:1 sobre o cartão. */
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    /* Negative #FB7185, também com tinta escura por cima. */
+    --destructive: 351 95% 71%;
+    --destructive-foreground: 220 43% 7%;
+
+    /* O brief não dá âmbar escuro; este é o par natural dos outros três. */
+    --warning: 45 93% 56%;
+    --warning-foreground: 220 43% 7%;
+
+    /* Border #263244 */
+    --border: 216 28% 21%;
+    --input: 216 28% 21%;
+    --ring: 14 100% 57%;
+
+    --sidebar-background: 221 39% 11%;
+    --sidebar-foreground: 215 20% 65%;
+    --sidebar-primary: 14 100% 57%;
+    --sidebar-primary-foreground: 220 43% 7%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 216 28% 21%;
+    --sidebar-ring: 14 100% 57%;
+
+    /* Positive #34D399 */
+    --sl-green: 160 64% 52%;
+    --sl-green-cta: 160 64% 40%;
+    /* No claro o bloco escuro é mais escuro que a página. Aqui tem de ser
+       mais claro, senão não há bloco nenhum: é a superfície levantada. */
+    --sl-nav: 217 33% 17%;
+    /* Mais escuro que o cartão, como no claro: um poço continua a ser um
+       poço, o que muda é de onde vem a luz. */
+    --sl-surface: 223 44% 9%;
+    --sl-ink: 210 40% 98%;
+    --sl-chart-good: #34d399;
+    --sl-chart-bad: #fb7185;
+    --sl-chart-none: #94a3b8;
+    /* Intelligence Blue #60A5FA */
+    --sl-intel: 213 94% 68%;
+
+    --sl-gradient: linear-gradient(135deg, hsl(18 100% 60%), hsl(8 92% 52%));
+
+    /* A sombra quase desaparece e o contorno toma-lhe o lugar. Três sombras
+       pretas sobre um fundo a 8% de luminosidade davam exactamente nada
+       visível e custavam a pintar. */
+    --shadow-card:
+      0 1px 2px hsla(223, 60%, 2%, 0.5),
+      0 8px 20px -10px hsla(223, 60%, 2%, 0.6);
+    --shadow-card-hover:
+      0 1px 2px hsla(223, 60%, 2%, 0.55),
+      0 14px 30px -12px hsla(223, 60%, 2%, 0.7);
+    --shadow-raised:
+      0 1px 2px hsla(223, 60%, 2%, 0.6),
+      0 18px 40px -16px hsla(223, 60%, 2%, 0.75);
+    --shadow-glow-primary: 0 6px 18px -6px hsla(14, 100%, 57%, 0.35);
+    --shadow-soft-panel:
+      0 1px 2px hsla(223, 60%, 2%, 0.45),
+      0 2px 6px hsla(223, 60%, 2%, 0.4);
   }
 
 }
@@ -121,12 +269,12 @@
     background-image:
       radial-gradient(
         1100px 420px at 50% -220px,
-        hsla(18, 100%, 54%, 0.07),
+        hsl(var(--primary) / 0.07),
         transparent 70%
       ),
       radial-gradient(
         900px 500px at 100% 100%,
-        hsla(222, 47%, 30%, 0.035),
+        hsl(var(--sl-intel) / 0.04),
         transparent 72%
       );
     background-attachment: fixed;
@@ -135,11 +283,16 @@
   /* ---------------------------------------------------------------------
      A luz e o grão do papel.
 
-     O fundo era plano: duas manchas paradas debaixo de tudo. Numa bancada a
-     luz não está parada — move-se devagar, muito devagar, de um lado para o
-     outro, e o papel tem textura. São duas camadas fixas por trás de toda a
-     aplicação, ambas intocáveis pelo rato, ambas a 4% ou menos: nada por
-     cima delas muda de cor, só deixa de assentar em vazio.
+     O fundo era plano: duas manchas paradas debaixo de tudo. O papel tem
+     textura, e sem ela o branco dos cartões assenta em vazio. São duas
+     camadas fixas por trás de toda a aplicação, ambas intocáveis pelo rato,
+     ambas a 10% ou menos: nada por cima delas muda de cor.
+
+     A luz andava — 34 segundos, infinita, alternada. Era uma camada composta
+     a transformar-se para sempre, em todas as páginas, por uma deriva de 6%
+     que ninguém repara que existe; num telemóvel é bateria a pagar por nada.
+     A textura fica, o movimento sai. É a única animação permanente que esta
+     aplicação tinha e já não tem.
      --------------------------------------------------------------------- */
   body::before {
     content: "";
@@ -150,15 +303,14 @@
     background:
       radial-gradient(
         46% 38% at 22% 14%,
-        hsla(18, 100%, 54%, 0.1),
+        hsl(var(--primary) / 0.1),
         transparent 70%
       ),
       radial-gradient(
         40% 34% at 82% 76%,
-        hsla(214, 88%, 46%, 0.07),
+        hsl(var(--sl-intel) / 0.07),
         transparent 72%
       );
-    animation: sl-luz 34s ease-in-out infinite alternate;
   }
 
   body::after {
@@ -175,15 +327,6 @@
   #root {
     position: relative;
     z-index: 1;
-  }
-
-  @keyframes sl-luz {
-    from {
-      transform: translate3d(-3%, -2%, 0) scale(1);
-    }
-    to {
-      transform: translate3d(3%, 2%, 0) scale(1.08);
-    }
   }
 
   ::selection {
@@ -217,12 +360,6 @@
 
     ::-webkit-scrollbar-thumb:hover {
       background-color: hsl(var(--muted-foreground) / 0.5);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    body::before {
-      animation: none;
     }
   }
 
@@ -297,7 +434,7 @@
       ),
       radial-gradient(
         86% 110% at -6% 112%,
-        hsl(var(--sl-cool) / 0.26),
+        hsl(var(--sl-intel) / 0.26),
         transparent 58%
       ),
       hsl(var(--sl-nav));
@@ -343,9 +480,13 @@
      diz de que tipo de coisa se trata antes de se ler uma palavra.
 
          primary  o que há para escolher
+         intel    o que o modelo diz: probabilidade, previsão, análise
          amber    o que está à espera de ti
          green    o que correu bem, o que está fechado
          slate    o que é só para consultar
+
+     O tom chamava-se "cool", que descrevia a temperatura da cor e não o que
+     ela quer dizer. Numa camada semântica o nome é o significado.
      ----------------------------------------------------------------- */
   .sl-sec {
     border-radius: 22px;
@@ -372,17 +513,17 @@
       0 10px 26px -20px hsl(var(--primary) / 0.7);
   }
 
-  .sl-sec[data-tone="cool"] {
+  .sl-sec[data-tone="intel"] {
     background:
       linear-gradient(
         180deg,
-        hsl(var(--sl-cool) / 0.15),
-        hsl(var(--sl-cool) / 0.035)
+        hsl(var(--sl-intel) / 0.15),
+        hsl(var(--sl-intel) / 0.035)
       );
     box-shadow:
       inset 0 1px 0 hsla(0, 0%, 100%, 0.55),
-      inset 0 0 0 1px hsl(var(--sl-cool) / 0.24),
-      0 10px 26px -20px hsl(var(--sl-cool) / 0.7);
+      inset 0 0 0 1px hsl(var(--sl-intel) / 0.24),
+      0 10px 26px -20px hsl(var(--sl-intel) / 0.7);
   }
 
   .sl-sec[data-tone="amber"] {
@@ -411,6 +552,82 @@
       0 10px 26px -20px hsl(var(--sl-green) / 0.7);
   }
 
+  /* -----------------------------------------------------------------
+     A marca de cor de uma secção: o quadrado com o ícone, antes do nome.
+
+     Estava escrita em cinco cadeias de valores arbitrários do Tailwind
+     dentro do componente, cada uma com a sua própria sombra branca a 70% e
+     uma delas com um hsla() cru e um text-amber-700 que não é token
+     nenhum. Em CSS é uma regra por tom, o modo escuro trata-se no mesmo
+     sítio que as outras superfícies, e o componente passa a dizer só o que
+     a secção é — data-tone — em vez de como se pinta.
+     ----------------------------------------------------------------- */
+  .sl-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: linear-gradient(
+      180deg,
+      hsl(var(--muted)),
+      hsl(var(--muted) / 0.6)
+    );
+    color: hsl(var(--muted-foreground));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.8),
+      inset 0 0 0 1px hsl(var(--foreground) / 0.06);
+  }
+
+  .sl-mark[data-tone="primary"] {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--primary) / 0.26),
+      hsl(var(--primary) / 0.1)
+    );
+    color: hsl(var(--primary-ink));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.7),
+      inset 0 0 0 1px hsl(var(--primary) / 0.24);
+  }
+
+  .sl-mark[data-tone="intel"] {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--sl-intel) / 0.24),
+      hsl(var(--sl-intel) / 0.1)
+    );
+    color: hsl(var(--sl-intel));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.7),
+      inset 0 0 0 1px hsl(var(--sl-intel) / 0.22);
+  }
+
+  .sl-mark[data-tone="amber"] {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--warning) / 0.32),
+      hsl(var(--warning) / 0.12)
+    );
+    /* O âmbar do token dá 3,3:1 como texto; dois degraus mais escuro dá
+       4,9:1, e um ícone que não se vê não é um ícone. */
+    color: hsl(32 90% 32%);
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.75),
+      inset 0 0 0 1px hsl(var(--warning) / 0.3);
+  }
+
+  .sl-mark[data-tone="green"] {
+    background: linear-gradient(
+      180deg,
+      hsl(var(--sl-green) / 0.24),
+      hsl(var(--sl-green) / 0.1)
+    );
+    color: hsl(var(--sl-green));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.7),
+      inset 0 0 0 1px hsl(var(--sl-green) / 0.22);
+  }
+
   /* O título de uma secção: a marca de cor, o nome, e o que houver a
      contar. Era um <h2> escrito à mão de cada vez, cada um com o seu
      tamanho. */
@@ -427,11 +644,31 @@
     color: hsl(var(--foreground));
   }
 
+  /* 12px é o piso desta aplicação, e isto era 10.
+
+     Havia 417 textos abaixo de 12px no código — 275 a 11, 133 a 10, 9 a 9 — e
+     a maioridade deles são etiquetas em maiúsculas com espaçamento largo, que
+     é o pior caso: maiúsculas pequenas não têm ascendentes nem descendentes
+     para o olho se agarrar. Subir dois pixels e apertar um pouco o
+     espaçamento dá uma etiqueta que se lê sem a mesma mancha.
+
+     Quem precisar de uma etiqueta usa isto ou a .sl-micro, em vez de inventar
+     um text-[10px] novo. */
   .sl-sec-eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.13em;
+    letter-spacing: 0.1em;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* O degrau mais pequeno que existe: uma etiqueta, uma unidade, um rodapé de
+     cartão. Não há nada abaixo disto. */
+  .sl-micro {
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     color: hsl(var(--muted-foreground));
   }
 
@@ -462,13 +699,6 @@
     color: hsl(var(--muted-foreground));
     font-size: 13px;
     line-height: 1.35;
-  }
-
-  /* The 1 / X / 2 row. Label left, figure right, green so the number is
-     what the eye lands on. */
-  button.sl-outcome:hover {
-    background: hsl(var(--muted));
-    border-color: hsl(var(--muted-foreground) / 0.35);
   }
 
   .sl-section-title {
@@ -512,9 +742,21 @@
      e por isso a lista inteira lê-se de uma vez, como um gráfico de
      barras que por acaso também tem palavras.
 
-     A cor é a mesma dos números — o verde da casa — e muito fraca: é um
-     fundo, não um aviso. A percentagem continua escrita por extenso, que
-     é o que a torna legível para quem não distingue a cor.
+     A cor é a mesma dos números e muito fraca: é um fundo, não um aviso. A
+     percentagem continua escrita por extenso, que é o que a torna legível
+     para quem não distingue a cor.
+
+     O enchimento era verde, proporcional à percentagem. Dizia ao olho que
+     85% de 1X já tinha ganhado — e a seguir um jogo que se perdeu ficava
+     igualmente verde até alguém o marcar como falhado. Três estados, uma
+     cor. Agora são três cores e cada uma diz uma coisa só:
+
+         azul      antes do apito: é uma probabilidade, não um resultado
+         verde     já jogado, e acertou
+         vermelho  já jogado, e falhou
+
+     E assim a lista ganha informação que antes não tinha: a cor passa a
+     distinguir o que o modelo prevê do que o modelo acertou.
      --------------------------------------------------------------- */
   .sl-meter {
     position: relative;
@@ -529,15 +771,21 @@
     border-radius: inherit;
     background: linear-gradient(
       90deg,
-      hsl(var(--sl-green) / 0.1) 0%,
-      hsl(var(--sl-green) / 0.055) calc(var(--sl-meter) - 22%),
+      hsl(var(--sl-intel) / 0.1) 0%,
+      hsl(var(--sl-intel) / 0.055) calc(var(--sl-meter) - 22%),
       transparent var(--sl-meter)
     );
   }
 
-  /* Já jogado e falhado: o enchimento deixa de ser verde. Uma lista de
-     ontem toda verde diria que correu tudo bem, e a cor é o que se lê
-     antes das palavras. */
+  .sl-meter[data-verdict="hit"]::before {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--sl-green) / 0.12) 0%,
+      hsl(var(--sl-green) / 0.065) calc(var(--sl-meter) - 22%),
+      transparent var(--sl-meter)
+    );
+  }
+
   .sl-meter[data-verdict="miss"]::before {
     background: linear-gradient(
       90deg,
@@ -545,6 +793,66 @@
       hsl(var(--destructive) / 0.055) calc(var(--sl-meter) - 22%),
       transparent var(--sl-meter)
     );
+  }
+
+  /* -----------------------------------------------------------------
+     Emblemas.
+
+     Os dois de um jogo sobrepõem-se um pouco, para o par ocupar a largura
+     de um e meio em vez de dois — numa linha de telemóvel com o nome das
+     equipas, o mercado, a hora, o preço e a probabilidade, trinta pixels
+     são muitos. Sobrepor só funciona se cada um tiver um disco por trás:
+     sem ele, os contornos de dois escudos transparentes misturam-se e
+     lê-se uma mancha.
+
+     O recuo — quando a fonte não tem emblema, ou a imagem falha — é o
+     mesmo disco com a sigla da equipa. Neutro de propósito: um emblema é a
+     cor do clube, e inventar-lhe uma seria dizer uma coisa que não
+     sabemos.
+     ----------------------------------------------------------------- */
+  .sl-crest,
+  .sl-crest-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: hsl(var(--card));
+    /* O aro de fora é da cor da superfície, não uma cor: contra o cartão não
+       se vê, e entre os dois discos sobrepostos é a única coisa que diz onde
+       um acaba e o outro começa. Com só o aro de dentro, "BAY" e "PAD"
+       sobrepostos liam-se "BA|PAD" — uma mancha com letras. */
+    box-shadow:
+      0 0 0 1.5px hsl(var(--card)),
+      inset 0 0 0 1px hsl(var(--foreground) / 0.08);
+  }
+
+  .sl-crest {
+    padding: 2px;
+    object-fit: contain;
+  }
+
+  .sl-crest-fallback {
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    font-variation-settings: 'wdth' 100;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  /* O par: casa à esquerda, fora à direita, encostados mas sem se tocar.
+
+     Sobrepunham-se, que é o que fica bem com escudos a sério e poupa seis
+     pixels numa linha de telemóvel. Com o recuo por sigla não fica: três
+     letras num disco de vinte pixels ocupam-no quase todo, e o que a
+     sobreposição tapava era a última letra da equipa da casa — "BAY" lia-se
+     "BA". Seis pixels não valem uma letra. */
+  .sl-crest-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
   }
 
   .sl-chip {
@@ -596,6 +904,8 @@
     color: hsl(var(--destructive));
   }
 
+  /* O âmbar do token dá 3,3:1 como texto sobre papel claro; este dá 5,2:1.
+     Escrito à mão porque não há um --warning-ink, e há uma pílula só. */
   .sl-pill-open {
     background: hsl(var(--warning) / 0.15);
     color: hsl(32 90% 36%);
@@ -660,18 +970,6 @@
 
   .sl-btn-primary:active {
     transform: scale(0.985);
-  }
-
-  .sl-btn-cta {
-    background: hsl(var(--sl-green-cta));
-    color: #fff;
-    font-weight: 700;
-    border-radius: 10px;
-    transition: filter 140ms ease;
-  }
-
-  .sl-btn-cta:hover {
-    filter: brightness(1.08);
   }
 
   .sl-topbar {
@@ -761,14 +1059,12 @@
     @apply ring-primary/50;
   }
 
-  .card-interactive {
-    @apply rounded-2xl bg-card ring-surface card-shadow transition-all duration-300;
-  }
-
-  .card-interactive:hover {
-    @apply card-shadow-hover;
-    transform: translateY(-2px);
-  }
+  /* Aqui esteve uma `.card-interactive` com `@apply card-shadow-hover` — uma
+     classe que não existe em sítio nenhum. Só não rebentava o build porque a
+     regra nunca era usada e o Tailwind purgava-a antes de a resolver: não
+     aparecia no CSS compilado. Era uma armadilha à espera do primeiro que a
+     escrevesse numa página. O equivalente vivo chama-se `sl-card-interactive`
+     e está acima. */
 
   .sl-chart-tooltip {
     background: hsl(var(--card));
@@ -801,6 +1097,139 @@
     box-shadow: 0 0 0 3px hsl(var(--primary) / 0.14);
   }
 
+  /* -----------------------------------------------------------------
+     As superfícies, no escuro.
+
+     As cores vêm todas de tokens e trocam-se sozinhas. O que não se troca
+     sozinho é a LUZ: cada superfície desta aplicação tem um fio branco a
+     95% no topo e um degradê de branco a 75% na primeira metade, que é o
+     que faz um rectângulo parecer pousado em vez de pintado. Branco a 95%
+     sobre um cartão a 11% de luminosidade não é um realce, é um risco.
+
+     Então o realce desce para 4% a 6% e a sombra, que no escuro não se vê,
+     dá o lugar ao contorno. É o mesmo desenho com a luz noutra escala — e
+     é por isto que um modo escuro não é uma inversão.
+     ----------------------------------------------------------------- */
+  .dark .sl-card {
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.045), hsla(0, 0%, 100%, 0) 42%),
+      hsl(var(--card));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.06),
+      0 0 0 1px hsl(var(--border)),
+      var(--shadow-card);
+  }
+
+  .dark .sl-raised {
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.06), hsla(0, 0%, 100%, 0) 55%),
+      hsl(var(--card-hover));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.08),
+      0 0 0 1px hsl(var(--border)),
+      var(--shadow-raised);
+  }
+
+  .dark .sl-sec {
+    background:
+      linear-gradient(180deg, hsla(0, 0%, 100%, 0.03), hsla(0, 0%, 100%, 0)),
+      hsl(var(--sl-surface));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+  }
+
+  /* Os painéis com tom próprio precisam de mais cor no escuro, não de menos:
+     15% de uma cor sobre papel branco lê-se, sobre um fundo a 8% desaparece. */
+  .dark .sl-sec[data-tone="primary"] {
+    background:
+      linear-gradient(180deg, hsl(var(--primary) / 0.2), hsl(var(--primary) / 0.05));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.06),
+      inset 0 0 0 1px hsl(var(--primary) / 0.3);
+  }
+
+  .dark .sl-sec[data-tone="intel"] {
+    background:
+      linear-gradient(180deg, hsl(var(--sl-intel) / 0.2), hsl(var(--sl-intel) / 0.05));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.06),
+      inset 0 0 0 1px hsl(var(--sl-intel) / 0.3);
+  }
+
+  .dark .sl-sec[data-tone="amber"] {
+    background:
+      linear-gradient(180deg, hsl(var(--warning) / 0.2), hsl(var(--warning) / 0.05));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.06),
+      inset 0 0 0 1px hsl(var(--warning) / 0.3);
+  }
+
+  .dark .sl-sec[data-tone="green"] {
+    background:
+      linear-gradient(180deg, hsl(var(--sl-green) / 0.2), hsl(var(--sl-green) / 0.05));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.06),
+      inset 0 0 0 1px hsl(var(--sl-green) / 0.3);
+  }
+
+  /* O brilho que atravessa um esqueleto é branco a 75%: no escuro passa a
+     ser um relâmpago. */
+  .dark .sl-skeleton::after {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsla(0, 0%, 100%, 0.07),
+      transparent
+    );
+  }
+
+  /* O grão do papel é claro. Sobre papel claro não se nota que clareia;
+     sobre fundo escuro, nota-se. */
+  .dark body::after {
+    opacity: 0.22;
+  }
+
+  /* As marcas de secção: o fio branco no topo desce de 70-80% para 7%, e o
+     âmbar deixa de precisar de ser escurecido porque agora está sobre
+     escuro — passa a precisar do contrário. */
+  .dark .sl-mark {
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.07),
+      inset 0 0 0 1px hsl(var(--foreground) / 0.08);
+  }
+
+  .dark .sl-mark[data-tone="primary"] {
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.07),
+      inset 0 0 0 1px hsl(var(--primary) / 0.3);
+  }
+
+  .dark .sl-mark[data-tone="intel"] {
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.07),
+      inset 0 0 0 1px hsl(var(--sl-intel) / 0.3);
+  }
+
+  .dark .sl-mark[data-tone="amber"] {
+    color: hsl(var(--warning));
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.07),
+      inset 0 0 0 1px hsl(var(--warning) / 0.34);
+  }
+
+  .dark .sl-mark[data-tone="green"] {
+    box-shadow:
+      inset 0 1px 0 hsla(0, 0%, 100%, 0.07),
+      inset 0 0 0 1px hsl(var(--sl-green) / 0.3);
+  }
+
+  /* A única pílula com a cor escrita à mão, e por isso a única que não se
+     trocava sozinha: um âmbar escurecido para se ler sobre papel branco
+     ficava castanho-escuro sobre fundo escuro. As outras três saem de
+     tokens e já estavam certas. */
+  .dark .sl-pill-open {
+    color: hsl(var(--warning));
+  }
+
   @media (max-width: 767px) {
     /* Not `html`, and this is load-bearing. A dialog's scroll lock is a rule
        on `body`, and the viewport only takes its overflow from `body` while
@@ -829,75 +1258,17 @@
   100% { transform: translateX(240%); opacity: 0; }
 }
 
-@keyframes stadium-light-left {
-  0% { transform: rotate(12deg) translate3d(-8%, 0, 0); opacity: 0.16; }
-  42% { opacity: 0.28; }
-  100% { transform: rotate(24deg) translate3d(10%, 0, 0); opacity: 0.22; }
-}
+/* Oito conjuntos de keyframes saíram daqui: stadium-light-left e -right,
+   aurora-drift, holo-sheen, data-particle-float, page-rise,
+   scorelab-atmosphere-breathe, gradient-shift, float e count-up. Nenhum era
+   usado por ficheiro nenhum — eram o que restava do tema escuro com estética
+   de arena, e ficavam a pesar no CSS que o telemóvel descarrega.
 
-@keyframes stadium-light-right {
-  0% { transform: rotate(-16deg) translate3d(8%, 0, 0); opacity: 0.14; }
-  46% { opacity: 0.24; }
-  100% { transform: rotate(-28deg) translate3d(-10%, 0, 0); opacity: 0.20; }
-}
-
-@keyframes aurora-drift {
-  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); opacity: 0.68; }
-  100% { transform: translate3d(4%, 3%, 0) rotate(18deg) scale(1.08); opacity: 0.95; }
-}
-
-@keyframes holo-sheen {
-  0% { background-position: 0% 50%, center, center; transform: translate3d(0, 0, 0); }
-  100% { background-position: 100% 50%, center, center; transform: translate3d(0, -1.5%, 0); }
-}
-
-@keyframes data-particle-float {
-  0% { transform: translate3d(0, 18px, 0) scale(0.72); opacity: 0; }
-  18% { opacity: 0.26; }
-  48% { opacity: 0.58; }
-  100% { transform: translate3d(18px, -42px, 0) scale(1.08); opacity: 0; }
-}
-
-@keyframes page-rise {
-  0% { opacity: 0; transform: translateY(10px) scale(0.996); filter: blur(6px); }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-}
-
-@keyframes scorelab-atmosphere-breathe {
-  0% { opacity: 0.42; transform: translate3d(-1.5%, -0.5%, 0) scale(1); }
-  100% { opacity: 0.82; transform: translate3d(1.5%, 0.8%, 0) scale(1.035); }
-}
-
-@keyframes gradient-shift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes count-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(222 20% 20%);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(222 20% 30%);
-}
+   Aqui estava também uma segunda definição da barra de deslocamento, a 6px e
+   com o cinzento desse tema (hsl(222 20% 20%)), fora de qualquer @layer. Fora
+   de camada ganha sempre à que está em @layer base, por isso a barra
+   desenhada com o token nunca aparecia: a aplicação mostrava a barra do tema
+   que já não existe. A boa está em cima e agora é a única. */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -978,17 +1349,26 @@
     inset: -0.45em -0.9em -0.55em -0.9em;
     background: radial-gradient(
       closest-side,
-      hsla(18, 100%, 54%, 0.16),
+      hsl(var(--primary-glow) / 0.16),
       transparent 100%
     );
     pointer-events: none;
   }
 
-  /* O mesmo, em verde, para uma percentagem que é a razão de a linha existir. */
+  /* Em azul, para uma probabilidade — que é a razão de a linha existir. */
+  .sl-hero-figure-intel::before {
+    background: radial-gradient(
+      closest-side,
+      hsl(var(--sl-intel) / 0.18),
+      transparent 100%
+    );
+  }
+
+  /* Em verde, para um resultado que já aconteceu e correu bem. */
   .sl-hero-figure-green::before {
     background: radial-gradient(
       closest-side,
-      hsla(152, 72%, 36%, 0.18),
+      hsl(var(--sl-green) / 0.2),
       transparent 100%
     );
   }

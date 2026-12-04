@@ -22,7 +22,7 @@ const DialogOverlay = React.forwardRef<
       // Tinta a 80% tapava a aplicação por completo e cada abertura era um
       // corte a negro. A 55%, com um desfoque leve, a página continua lá
       // atrás — o que se abriu está por cima dela, não no lugar dela.
-      "fixed inset-0 z-50 bg-[hsl(222_47%_11%/0.55)] backdrop-blur-[3px] duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-[hsl(var(--sl-ink)/0.55)] backdrop-blur-[3px] duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className
     )}
     {...props}

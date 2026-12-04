@@ -76,7 +76,7 @@ function WhereTheMoneyIs({ rows }: { rows: HomeChallenge[] }) {
                     decidir, e duas barras na mesma página — esta e a do
                     lucro, em verde — não podem ter cada uma a sua regra. */}
                 <div
-                  className="h-full rounded-full bg-[hsl(var(--sl-cool))]"
+                  className="h-full rounded-full bg-[hsl(var(--sl-intel))]"
                   style={{ width: `${Math.max(width, 2)}%` }}
                 />
                 <div

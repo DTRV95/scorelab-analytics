@@ -336,7 +336,7 @@ export default function Leagues() {
                                   ? "bg-[hsl(var(--sl-green))]"
                                   : flag === "baixo"
                                     ? "bg-muted-foreground/40"
-                                    : "bg-[hsl(var(--sl-cool))]"
+                                    : "bg-[hsl(var(--sl-intel))]"
                               }`}
                               style={{ width: `${Math.max(pct, 1.5)}%` }}
                             />
