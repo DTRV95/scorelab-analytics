@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { MotionConfig } from "framer-motion";
+import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -58,6 +59,24 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* O modo escuro.
+
+          `enableSystem` fica em falso de propósito. O escuro é novo, e ligar
+          o sistema operativo significava que metade das pessoas abria a
+          aplicação amanhã num tema que nunca pediu e que ainda não passou
+          por todas as páginas. Quem o quer liga-o no Perfil, a escolha
+          fica guardada, e o dia em que o escuro estiver afinado em toda a
+          aplicação é o dia de passar isto a `true`.
+
+          Há um `useTheme` no sonner desde sempre, sem provider nenhum por
+          cima: as notificações pediam o tema a ninguém e recebiam
+          "system". Agora recebem o tema. */}
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="light"
+        enableSystem={false}
+        disableTransitionOnChange
+      >
       {/* Quem pediu menos movimento ao sistema operativo recebe menos
           movimento aqui: o framer-motion desliga as transformações e as
           molas e deixa só a opacidade, sem cada componente ter de se
@@ -107,6 +126,7 @@ const App = () => {
           </BrowserRouter>
       </TooltipProvider>
       </MotionConfig>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 };

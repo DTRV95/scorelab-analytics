@@ -2,100 +2,242 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    /* Sportsbook light theme: near-white canvas, white cards, orange chrome,
-       green for anything a bettor reads as a number to act on. */
-    --background: 30 30% 97%;
-    --foreground: 216 44% 11%;
+/* ===========================================================================
+   ScoreLab — Football Intelligence Platform
 
+   Esta folha foi despida. O que aqui estava antes tinha três sombras por
+   cartão, um degradê branco por cima de cada superfície, dois halos radiais e
+   uma camada de ruído por trás de toda a aplicação, uma luz a derivar durante
+   34 segundos em ciclo, painéis de secção pintados de laranja, azul, verde e
+   âmbar, um botão com um reflexo a passar por dentro, e uma barra de topo que
+   era um degradê laranja em todas as páginas.
+
+   Tudo isso dizia a mesma coisa ao mesmo tempo, e nada do que dizia era
+   informação. O que ficou:
+
+       superfície sólida, um fio de contorno, raio de 12px, sem sombra
+       a cor só quando significa alguma coisa
+       o espaço e a divisória a fazer o trabalho que a sombra fazia
+
+   Noventa por cento do ecrã é neutro. Os outros dez são a probabilidade (azul),
+   a marca (laranja) e o que já aconteceu (verde e vermelho).
+   =========================================================================== */
+
+@layer base {
+  /* -------------------------------------------------------------------------
+     A camada semântica.
+
+     Uma cor por significado, e o significado escolhe a cor:
+
+         laranja    a marca, e a acção que o utilizador toma
+         azul       probabilidade, previsão, o que o modelo diz
+         verde      resultado já acontecido e positivo
+         vermelho   perda, falha, erro
+         âmbar      aviso, incerteza, à espera de alguém
+         cinzento   neutro, indisponível, sem amostra
+
+     Nunca verde porque uma probabilidade é alta. Nunca vermelho porque é
+     baixa. E nunca uma cor semântica no fundo de uma secção inteira.
+     ------------------------------------------------------------------------- */
+  :root {
+    /* Canvas #F5F6F8 */
+    --background: 220 16% 97%;
+    /* Primary Text #101828 */
+    --foreground: 220 43% 11%;
+
+    /* Pure White #FFFFFF */
     --card: 0 0% 100%;
-    --card-foreground: 216 44% 11%;
-    --card-hover: 220 30% 97%;
+    --card-foreground: 220 43% 11%;
+    --card-hover: 220 20% 98%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 216 44% 11%;
+    --popover-foreground: 220 43% 11%;
 
-    --primary: 14 100% 50%;
+    /* ScoreLab Orange #FF5722, ao valor exacto do guia.
+
+       Branco sobre este laranja dá 3,07:1, e AA para texto pede 4,5. Nenhum
+       laranja consegue lá chegar com branco por cima — #D97706, o âmbar do
+       próprio guia, dá 3,4 — por isso a escolha é entre um laranja que já
+       não é este ou uma tinta escura em cima dele (#101828 dá 5,48:1). Fica
+       o branco, porque é o que o mockup mostra e a imagem é a referência
+       obrigatória; está assinalado para decisão. Botões com rótulo a 15px e
+       peso 600, que é onde o 3:1 passa para elementos de interface. */
+    --primary: 14 100% 60%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 22 100% 54%;
+    --primary-glow: 14 100% 60%;
+    /* Quando o laranja é PALAVRA e não bloco — um rótulo, um link, a marca
+       de uma secção — tem de ser outro: este dá 5,76:1 sobre branco. */
+    --primary-ink: 14 92% 38%;
 
-    --secondary: 220 30% 96%;
-    --secondary-foreground: 216 44% 11%;
+    --secondary: 220 20% 96%;
+    --secondary-foreground: 220 43% 11%;
 
-    --muted: 220 30% 96%;
+    --muted: 220 20% 96%;
+    /* Slate do guia é #64748B, 4,6:1. Este é mais escuro, 6,3:1, e informação
+       secundária que não se lê não é secundária, é decoração. */
     --muted-foreground: 219 24% 38%;
 
-    --accent: 220 30% 96%;
-    --accent-foreground: 216 44% 11%;
+    --accent: 220 20% 96%;
+    --accent-foreground: 220 43% 11%;
 
+    /* Crimson #E11D48 */
     --destructive: 347 77% 50%;
     --destructive-foreground: 0 0% 100%;
 
+    /* Amber #D97706 */
     --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 219 30% 91%;
-    --input: 219 30% 91%;
-    --ring: 14 100% 50%;
+    /* Soft Border #E2E8F0 */
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
 
+    /* 12px nos cartões, 10px nos botões. */
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 219 24% 38%;
-    --sidebar-primary: 14 100% 50%;
+    --sidebar-primary: 14 100% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 30% 96%;
-    --sidebar-accent-foreground: 216 44% 11%;
-    --sidebar-border: 219 30% 91%;
-    --sidebar-ring: 14 100% 50%;
+    --sidebar-accent: 220 20% 96%;
+    --sidebar-accent-foreground: 220 43% 11%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 221 83% 53%;
 
-    /* Two greens on purpose: the readable one for figures sitting on white,
-       the saturated one for a filled confirm button. */
+    /* Emerald. O #059669 do guia dá 3,77:1 contra branco e não passa AA para
+       texto; este dá 4,84:1, e o verde desta aplicação é quase sempre um
+       número escrito. */
     --sl-green: 152 72% 30%;
-    --sl-green-cta: 152 64% 38%;
-    --sl-nav: 222 40% 9%;
-    /* A tinted white rather than a grey: the inner fills used to read as
-       switched-off panels against the cards. */
-    --sl-surface: 28 40% 97.5%;
-    --sl-ink: 222 47% 11%;
-    /* Chart status colours, chosen by running the palette validator rather
-       than by eye. Green against red never clears the colour-blindness
-       threshold (7.3 of 8 at best), so the bars that use them also carry a
-       texture and a printed number — the separation cannot rest on hue. */
+    --sl-green-cta: 152 64% 34%;
+    /* Midnight Navy #101828 */
+    --sl-nav: 220 43% 11%;
+    /* A superfície de dentro: um campo, um enchimento, um esqueleto. */
+    --sl-surface: 220 20% 97%;
+    --sl-ink: 220 43% 11%;
+    /* Intelligence Blue #2563EB. Probabilidade, previsão, o modelo a falar.
+       5,11:1 contra branco, logo serve de texto e de enchimento. */
+    --sl-intel: 221 83% 53%;
+
+    /* Verde e vermelho PARA CIMA DO BLOCO MIDNIGHT.
+
+       O bloco do desempenho pessoal é escuro nos dois modos, logo o que
+       está escrito nele não pode seguir o tema: o verde de papel (30% de
+       luminosidade) sobre azul-noite não se lê. Estes dois não mudam com o
+       modo, pela mesma razão por que o bloco não muda. */
+    --sl-green-on-nav: 160 64% 56%;
+    --sl-red-on-nav: 351 95% 74%;
+
+    /* Cores de série dos gráficos. Verde contra vermelho nunca passa o limiar
+       de daltonismo, por isso quem as usa escreve também o número. */
     --sl-chart-good: #047857;
     --sl-chart-bad: #e11d48;
-    --sl-chart-none: #7c8698;
-    /* O azul da casa: a cor de "isto é material para escolher", que tinha
-       de ser fria para não se confundir com o âmbar de "isto está à tua
-       espera" nem com o laranja da marca. */
-    --sl-cool: 214 88% 46%;
+    --sl-chart-none: #64748b;
 
-    /* The one gradient in the app, on the one button that commits money. */
-    --sl-gradient: linear-gradient(135deg, hsl(18 100% 54%), hsl(8 92% 48%));
+    /* Era um degradê, e está em treze sítios do código. Agora é a cor sólida
+       da marca: os treze sítios continuam a funcionar e nenhum deles tem um
+       degradê. */
+    --sl-gradient: hsl(var(--primary));
 
-    /* Três sombras por cartão, não uma: a linha de contacto, a sombra
-       directa e a ambiente. É isso que dá a um rectângulo branco a
-       sensação de estar pousado em vez de pintado. */
-    --shadow-card:
-      0 1px 2px hsla(222, 47%, 11%, 0.05),
-      0 6px 14px -6px hsla(222, 47%, 11%, 0.10),
-      0 18px 40px -16px hsla(222, 40%, 14%, 0.12);
-    --shadow-card-hover:
-      0 1px 2px hsla(222, 47%, 11%, 0.06),
-      0 10px 22px -8px hsla(222, 47%, 11%, 0.14),
-      0 28px 56px -22px hsla(222, 40%, 14%, 0.18);
-    /* Um degrau acima: o que manda no ecrã (a banca, o nível, o boletim a
-       fechar) levanta-se do resto em vez de ser mais um cartão. */
-    --shadow-raised:
-      0 1px 2px hsla(222, 47%, 11%, 0.06),
-      0 12px 24px -10px hsla(222, 47%, 11%, 0.16),
-      0 36px 64px -28px hsla(222, 40%, 14%, 0.22);
-    --shadow-glow-primary: 0 6px 18px -6px hsla(14, 100%, 50%, 0.42);
-    --shadow-soft-panel: 0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 6px rgba(16, 24, 40, 0.06);
-
+    /* Três sombras por cartão era o que fazia um rectângulo branco parecer
+       pousado em papel. A identidade nova não quer nada pousado: quer uma
+       superfície e um fio. O que sobra é o mínimo para separar uma coisa que
+       FLUTUA — um menu, um diálogo — da página por baixo dela. */
+    --shadow-card: none;
+    --shadow-card-hover: 0 1px 2px hsl(220 43% 11% / 0.06);
+    --shadow-raised: 0 1px 2px hsl(220 43% 11% / 0.05);
+    --shadow-overlay:
+      0 4px 6px -2px hsl(220 43% 11% / 0.05),
+      0 12px 28px -8px hsl(220 43% 11% / 0.12);
+    --shadow-soft-panel: none;
   }
 
+  /* -------------------------------------------------------------------------
+     ScoreLab Midnight.
+
+     Não é a inversão do claro. No escuro a profundidade não vem da sombra —
+     uma sombra preta sobre fundo preto não existe — vem do degrau entre
+     superfícies: fundo 8%, cartão 11%, levantado 17%, contorno 21%. E o
+     laranja a 60% de luminosidade já é claro demais para levar texto branco
+     por cima: leva tinta escura, 6:1 em vez de 3:1.
+     ------------------------------------------------------------------------- */
+  .dark {
+    /* Background #0B1120 */
+    --background: 223 49% 8%;
+    /* Primary Text #F8FAFC */
+    --foreground: 210 40% 98%;
+
+    /* Surface #111827 */
+    --card: 221 39% 11%;
+    --card-foreground: 210 40% 98%;
+    /* Elevated Surface #1E293B */
+    --card-hover: 217 33% 17%;
+
+    --popover: 221 39% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Brand Orange #FF5722: o mesmo laranja nos dois modos, logo a mesma
+       tinta por cima dele. Ver a nota em :root sobre o contraste. */
+    --primary: 14 100% 60%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 14 100% 60%;
+    --primary-ink: 14 100% 70%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 17%;
+    /* Secondary Text #94A3B8 */
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    /* Negative #FB7185 */
+    --destructive: 351 95% 71%;
+    --destructive-foreground: 220 43% 7%;
+
+    /* Warning #FBBF24 */
+    --warning: 45 93% 56%;
+    --warning-foreground: 220 43% 7%;
+
+    /* Border #263244 */
+    --border: 216 28% 21%;
+    --input: 216 28% 21%;
+    --ring: 213 94% 68%;
+
+    --sidebar-background: 221 39% 11%;
+    --sidebar-foreground: 215 20% 65%;
+    --sidebar-primary: 14 100% 60%;
+    --sidebar-primary-foreground: 220 43% 7%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 216 28% 21%;
+    --sidebar-ring: 213 94% 68%;
+
+    /* Positive #34D399 */
+    --sl-green: 160 64% 52%;
+    --sl-green-cta: 160 64% 40%;
+    /* No claro o bloco da banca é mais escuro que a página. Aqui tem de ser
+       mais claro, senão não há bloco: é a superfície levantada. */
+    --sl-nav: 217 33% 17%;
+    --sl-surface: 223 44% 10%;
+    --sl-ink: 210 40% 98%;
+    /* Intelligence Blue #60A5FA */
+    --sl-intel: 213 94% 68%;
+
+    --sl-chart-good: #34d399;
+    --sl-chart-bad: #fb7185;
+    --sl-chart-none: #94a3b8;
+
+    --sl-gradient: hsl(var(--primary));
+
+    --shadow-card: none;
+    --shadow-card-hover: none;
+    --shadow-raised: none;
+    --shadow-overlay: 0 12px 28px -8px hsl(223 60% 2% / 0.7);
+    --shadow-soft-panel: none;
+  }
 }
 
 @layer base {
@@ -107,83 +249,36 @@
     /* Stop mobile browsers from inflating text sizes on their own. */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
     letter-spacing: -0.005em;
-    /* A breath of the brand's own orange at the top of the canvas, under the
-       bar, and a cool one at the bottom. Flat paper under floating white
-       cards is what made the app read as a form rather than a screen; this
-       is faint enough (3% and 2.5%) that nothing on top of it shifts. */
-    background-image:
-      radial-gradient(
-        1100px 420px at 50% -220px,
-        hsla(18, 100%, 54%, 0.07),
-        transparent 70%
-      ),
-      radial-gradient(
-        900px 500px at 100% 100%,
-        hsla(222, 47%, 30%, 0.035),
-        transparent 72%
-      );
-    background-attachment: fixed;
   }
 
-  /* ---------------------------------------------------------------------
-     A luz e o grão do papel.
+  /* -------------------------------------------------------------------------
+     Os títulos.
 
-     O fundo era plano: duas manchas paradas debaixo de tudo. Numa bancada a
-     luz não está parada — move-se devagar, muito devagar, de um lado para o
-     outro, e o papel tem textura. São duas camadas fixas por trás de toda a
-     aplicação, ambas intocáveis pelo rato, ambas a 4% ou menos: nada por
-     cima delas muda de cor, só deixa de assentar em vazio.
-     --------------------------------------------------------------------- */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: -20%;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        46% 38% at 22% 14%,
-        hsla(18, 100%, 54%, 0.1),
-        transparent 70%
-      ),
-      radial-gradient(
-        40% 34% at 82% 76%,
-        hsla(214, 88%, 46%, 0.07),
-        transparent 72%
-      );
-    animation: sl-luz 34s ease-in-out infinite alternate;
-  }
+     Eram peso 800 e 900, com a largura do Archivo aberta a 106 e metade deles
+     em maiúsculas. Isso é uma voz a gritar em cima de números que já são o
+     assunto. A escala é agora:
 
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.4;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.09'/%3E%3C/svg%3E");
-  }
+         página      24–28px, peso 700
+         secção      18–20px, peso 600
+         componente  14–16px, peso 600
+         corpo       14–16px, peso 400–500
+         secundário  12–14px
+         indicador   28–36px, peso 600–700
 
-  /* O conteúdo vive por cima das duas. */
-  #root {
-    position: relative;
-    z-index: 1;
-  }
-
-  @keyframes sl-luz {
-    from {
-      transform: translate3d(-3%, -2%, 0) scale(1);
-    }
-    to {
-      transform: translate3d(3%, 2%, 0) scale(1.08);
-    }
+     Nada em maiúsculas por defeito, e nada abaixo de 12px.
+     ------------------------------------------------------------------------- */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    font-variation-settings: 'wdth' 100;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    text-wrap: balance;
   }
 
   ::selection {
@@ -192,12 +287,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid hsl(var(--primary) / 0.7);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
-  /* A barra de deslocamento também é da casa. É o sítio onde se vê, sem
-     pensar nisso, que uma página foi desenhada e não montada. */
+  /* Uma barra de deslocamento só, e com os tokens. Havia duas: a desenhada
+     aqui e uma cópia fora de qualquer @layer com o cinzento de um tema que já
+     não existe — e fora de camada ganha sempre, por isso era a errada que se
+     via. */
   @supports selector(::-webkit-scrollbar) {
     ::-webkit-scrollbar {
       width: 10px;
@@ -219,282 +316,176 @@
       background-color: hsl(var(--muted-foreground) / 0.5);
     }
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    body::before {
-      animation: none;
-    }
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
-    font-variation-settings: 'wdth' 106;
-    letter-spacing: -0.018em;
-    text-wrap: balance;
-  }
 }
 
 @layer utilities {
-  /* Money and odds. Tabular figures keep a column of euros aligned, which is
-     the only thing the old monospace was really doing — while its typewriter
-     shapes were what made every number on the page look like a printout. */
+  /* ---------------------------------------------------------------
+     Números.
+
+     Tabular numerals em tudo o que é dinheiro, odd ou percentagem: é o que
+     mantém uma coluna alinhada e o que impede um número de saltar de
+     largura quando muda.
+     --------------------------------------------------------------- */
   .font-mono-data {
     font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
     font-variation-settings: 'wdth' 100;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
-  /* A figure meant to be read across the room: the bankroll, the odd on the
-     slip, the day. */
+  /* O indicador: 28–36px. Era peso 700 com a largura aberta a 112, que a esse
+     corpo é um cartaz. */
   .sl-figure {
     font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
-    font-variation-settings: 'wdth' 112;
+    font-variation-settings: 'wdth' 100;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.025em;
   }
 
   /* ---------------------------------------------------------------
-     Sportsbook layout primitives. Everything a bettor scans lives in
-     one of these: a white card, a three-way outcome row, a chip, or a
-     status pill. Pages compose them instead of hand-rolling gradients.
-     --------------------------------------------------------------- */
+     A superfície.
 
+     Uma cor sólida, um fio de contorno, doze pixels de raio, sem sombra.
+     É isto, e é tudo — o que estava aqui tinha um degradê branco na
+     primeira metade, um fio branco a 95% no topo, um aro a 5,5% e três
+     sombras empilhadas por baixo.
+     --------------------------------------------------------------- */
   .sl-card {
-    background:
-      linear-gradient(180deg, hsla(0, 0%, 100%, 0.75), hsla(0, 0%, 100%, 0) 42%),
-      hsl(var(--card));
-    border-radius: 20px;
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.95),
-      0 0 0 1px hsla(222, 47%, 11%, 0.055),
-      var(--shadow-card);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+  }
+
+  /* O mesmo cartão, um degrau acima. No claro distingue-se por um fio de
+     sombra; no escuro, por ser mais claro que os outros. */
+  .sl-raised {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+    box-shadow: var(--shadow-raised);
+  }
+
+  .dark .sl-raised {
+    background: hsl(var(--card-hover));
+  }
+
+  /* O bloco Midnight: o desempenho pessoal, e mais nada.
+
+     Sólido. Tinha dois degradês radiais — um laranja no canto de cima, um
+     azul no de baixo — e uma camada de ruído por cima para o azul não
+     parecer plástico. Nenhum deles dizia nada. */
+  .sl-board {
+    background: hsl(var(--sl-nav));
+    border: 1px solid hsl(var(--sl-nav));
+    border-radius: 12px;
+    color: #fff;
+  }
+
+  .dark .sl-board {
+    border-color: hsl(var(--border));
   }
 
   /* ---------------------------------------------------------------
-     O marcador.
+     Uma secção.
 
-     Nove rectângulos brancos iguais em cima de papel não são uma página:
-     são uma lista de caixas, e o olho não sabe por onde começar. Isto é o
-     bloco escuro que uma bancada tem no topo — o dinheiro em branco sobre
-     azul-noite, com a luz quente da casa a entrar pelo canto de cima.
-     Partilha a cor com a pílula da navegação, que é a outra superfície
-     escura, por isso o ecrã fica com um princípio e um fim.
+     Era um painel com fundo da sua própria cor — laranja, azul, verde ou
+     âmbar, a 15% — por baixo de tudo o que lá estava dentro. Quatro
+     manchas de cor numa página é uma página aos quadrados, e cor de fundo
+     não é significado: é decoração com um argumento.
 
-     Há um por aplicação. Dois marcadores é não ter nenhum.
+     Uma secção passa a ser o que sempre foi na tipografia: um título, um
+     espaço, e o conteúdo. Sem caixa.
      --------------------------------------------------------------- */
-  .sl-board {
-    position: relative;
-    isolation: isolate;
-    border-radius: 24px;
-    color: #fff;
-    background:
-      radial-gradient(
-        100% 130% at 88% -24%,
-        hsl(var(--primary-glow) / 0.3),
-        transparent 52%
-      ),
-      radial-gradient(
-        86% 110% at -6% 112%,
-        hsl(var(--sl-cool) / 0.26),
-        transparent 58%
-      ),
-      hsl(var(--sl-nav));
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.14),
-      inset 0 0 0 1px hsla(0, 0%, 100%, 0.06),
-      0 2px 6px hsl(var(--sl-nav) / 0.2),
-      0 22px 44px -18px hsl(var(--sl-nav) / 0.62);
-  }
-
-  /* O mesmo grão do papel, por cima do escuro: sem ele o azul fica a
-     parecer plástico ao lado de um fundo que tem textura. */
-  .sl-board::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: inherit;
-    opacity: 0.5;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='0.14'/%3E%3C/svg%3E");
-  }
-
-  /* O degrau de cima. Mesmo cartão, mais levantado e com a luz a vir de
-     cima — para o bloco que manda em cada página, não para todos. */
-  .sl-raised {
-    background:
-      linear-gradient(180deg, hsla(0, 0%, 100%, 0.9), hsla(0, 0%, 100%, 0) 55%),
-      hsl(var(--card));
-    border-radius: 22px;
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 1),
-      0 0 0 1px hsla(222, 47%, 11%, 0.06),
-      var(--shadow-raised);
-  }
-
-  /* -----------------------------------------------------------------
-     Secções com cor própria.
-
-     A página era uma pilha de rectângulos brancos iguais: os jogos para
-     escolher, a aposta à espera, o que já foi fechado. Cada secção passa a
-     ter um painel com a sua cor — fraca, por baixo de tudo — e é a cor que
-     diz de que tipo de coisa se trata antes de se ler uma palavra.
-
-         primary  o que há para escolher
-         amber    o que está à espera de ti
-         green    o que correu bem, o que está fechado
-         slate    o que é só para consultar
-     ----------------------------------------------------------------- */
   .sl-sec {
-    border-radius: 22px;
-    padding: 0.625rem;
-    background:
-      linear-gradient(180deg, hsla(0, 0%, 100%, 0.5), hsla(0, 0%, 100%, 0)),
-      hsl(var(--sl-surface));
-    box-shadow: inset 0 0 0 1px hsla(222, 47%, 11%, 0.05);
+    display: block;
   }
 
-  /* Os tons subiram de 10% para 15% e ganharam um fio branco no topo e uma
-     sombra da sua própria cor por baixo: o painel deixa de ser uma mancha
-     pintada e passa a ser uma superfície com luz em cima e peso em baixo. */
-  .sl-sec[data-tone="primary"] {
-    background:
-      linear-gradient(
-        180deg,
-        hsl(var(--primary) / 0.15),
-        hsl(var(--primary) / 0.035)
-      );
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.55),
-      inset 0 0 0 1px hsl(var(--primary) / 0.22),
-      0 10px 26px -20px hsl(var(--primary) / 0.7);
-  }
-
-  .sl-sec[data-tone="cool"] {
-    background:
-      linear-gradient(
-        180deg,
-        hsl(var(--sl-cool) / 0.15),
-        hsl(var(--sl-cool) / 0.035)
-      );
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.55),
-      inset 0 0 0 1px hsl(var(--sl-cool) / 0.24),
-      0 10px 26px -20px hsl(var(--sl-cool) / 0.7);
-  }
-
-  .sl-sec[data-tone="amber"] {
-    background:
-      linear-gradient(
-        180deg,
-        hsl(var(--warning) / 0.22),
-        hsl(var(--warning) / 0.06)
-      );
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.6),
-      inset 0 0 0 1px hsl(var(--warning) / 0.34),
-      0 10px 26px -20px hsl(var(--warning) / 0.75);
-  }
-
-  .sl-sec[data-tone="green"] {
-    background:
-      linear-gradient(
-        180deg,
-        hsl(var(--sl-green) / 0.15),
-        hsl(var(--sl-green) / 0.035)
-      );
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.55),
-      inset 0 0 0 1px hsl(var(--sl-green) / 0.24),
-      0 10px 26px -20px hsl(var(--sl-green) / 0.7);
-  }
-
-  /* O título de uma secção: a marca de cor, o nome, e o que houver a
-     contar. Era um <h2> escrito à mão de cada vez, cada um com o seu
-     tamanho. */
-  /* 13,5px era um título a pedir licença. Numa bancada o nome da secção
-     lê-se antes do conteúdo, não depois. */
+  /* 18–20px, peso 600. Era 15px a peso 800. */
   .sl-sec-title {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: -0.022em;
-    line-height: 1.15;
+    gap: 8px;
+    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
     color: hsl(var(--foreground));
   }
 
-  .sl-sec-eyebrow {
-    font-size: 10px;
+  /* O título de uma página: 24–28px. */
+  .sl-section-title {
+    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    font-size: 24px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.13em;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: hsl(var(--foreground));
+  }
+
+  /* A linha por cima de um título. Era maiúsculas a 700 com 0,13em de
+     espaçamento — um letreiro. É texto secundário. */
+  .sl-sec-eyebrow {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
     color: hsl(var(--muted-foreground));
   }
 
-  .sl-card-interactive {
-    transition:
-      box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .sl-card-interactive:hover {
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-2px);
-  }
-
-  /* Anything a thumb lands on says so by giving way under it. */
-  .sl-tap {
-    transition:
-      transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      background-color 140ms ease,
-      border-color 140ms ease;
-  }
-
-  .sl-tap:active {
-    transform: scale(0.976);
+  .sl-micro {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
   }
 
   .sl-meta {
     color: hsl(var(--muted-foreground));
     font-size: 13px;
-    line-height: 1.35;
+    line-height: 1.4;
   }
 
-  /* The 1 / X / 2 row. Label left, figure right, green so the number is
-     what the eye lands on. */
-  button.sl-outcome:hover {
-    background: hsl(var(--muted));
-    border-color: hsl(var(--muted-foreground) / 0.35);
+  /* ---------------------------------------------------------------
+     Movimento.
+
+     Discreto, rápido e funcional. O que saiu: o cartão que subia dois
+     pixels ao passar o rato com uma sombra maior por baixo, o reflexo que
+     atravessava o botão principal em 720ms, e a luz de fundo que derivava
+     34 segundos em ciclo infinito por trás de toda a aplicação.
+     --------------------------------------------------------------- */
+  .sl-card-interactive {
+    transition: background-color 140ms ease, border-color 140ms ease;
   }
 
-  .sl-section-title {
-    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
-    font-variation-settings: 'wdth' 118;
-    font-size: 21px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: -0.005em;
-    color: hsl(var(--foreground));
+  .sl-card-interactive:hover {
+    background: hsl(var(--card-hover));
   }
 
-  /* Uma fila que anda para o lado tem de dizer que anda. A barra de
-     deslocamento não aparece num telemóvel, por isso o que havia era um
-     chip cortado a direito contra a margem — que se lê como um erro de
-     desenho, não como "há mais à direita". Desvanecer é o sinal. */
+  /* O que o polegar toca cede debaixo dele. */
+  .sl-tap {
+    transition:
+      transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .sl-tap:active {
+    transform: scale(0.985);
+  }
+
+  /* Uma fila que anda para o lado tem de dizer que anda, e num telemóvel não
+     há barra de deslocamento para o dizer. */
   .sl-scroll-x {
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(
       to right,
-      #000 calc(100% - 26px),
+      #000 calc(100% - 24px),
       transparent 100%
     );
     mask-image: linear-gradient(
       to right,
-      #000 calc(100% - 26px),
+      #000 calc(100% - 24px),
       transparent 100%
     );
   }
@@ -506,14 +497,15 @@
   /* ---------------------------------------------------------------
      A linha que se mede a si própria.
 
-     Uma lista de jogos era uma pilha de rectângulos brancos com um número
-     ao fundo de cada um: para saber qual é o mais forte era preciso ler
-     os três. O enchimento por trás vai até à percentagem que a linha diz,
-     e por isso a lista inteira lê-se de uma vez, como um gráfico de
-     barras que por acaso também tem palavras.
+     O enchimento vai até à percentagem que a linha diz, e por isso a lista
+     lê-se de uma vez. Três cores, três significados:
 
-     A cor é a mesma dos números — o verde da casa — e muito fraca: é um
-     fundo, não um aviso. A percentagem continua escrita por extenso, que
+         azul      antes do apito: é uma probabilidade
+         verde     já jogado, e acertou
+         vermelho  já jogado, e falhou
+
+     Era verde sempre, proporcional à percentagem — dizia ao olho que 85%
+     de 1X já tinha ganho. A percentagem continua escrita por extenso, que
      é o que a torna legível para quem não distingue a cor.
      --------------------------------------------------------------- */
   .sl-meter {
@@ -529,266 +521,242 @@
     border-radius: inherit;
     background: linear-gradient(
       90deg,
-      hsl(var(--sl-green) / 0.1) 0%,
-      hsl(var(--sl-green) / 0.055) calc(var(--sl-meter) - 22%),
+      hsl(var(--sl-intel) / 0.07) 0%,
+      hsl(var(--sl-intel) / 0.07) calc(var(--sl-meter) - 14%),
       transparent var(--sl-meter)
     );
   }
 
-  /* Já jogado e falhado: o enchimento deixa de ser verde. Uma lista de
-     ontem toda verde diria que correu tudo bem, e a cor é o que se lê
-     antes das palavras. */
+  .sl-meter[data-verdict="hit"]::before {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--sl-green) / 0.09) 0%,
+      hsl(var(--sl-green) / 0.09) calc(var(--sl-meter) - 14%),
+      transparent var(--sl-meter)
+    );
+  }
+
   .sl-meter[data-verdict="miss"]::before {
     background: linear-gradient(
       90deg,
-      hsl(var(--destructive) / 0.1) 0%,
-      hsl(var(--destructive) / 0.055) calc(var(--sl-meter) - 22%),
+      hsl(var(--destructive) / 0.07) 0%,
+      hsl(var(--destructive) / 0.07) calc(var(--sl-meter) - 14%),
       transparent var(--sl-meter)
     );
   }
 
-  .sl-chip {
+  /* ---------------------------------------------------------------
+     Emblemas.
+
+     Vêm no mesmo payload de onde vem o nome da equipa, servidos de um CDN
+     da fonte, sem chave: custam zero pedidos. O recuo — quando a fonte não
+     tem emblema, ou a imagem falha — é a sigla de três letras num disco
+     neutro. Neutro de propósito: um emblema é a cor do clube, e
+     inventar-lhe uma seria dizer uma coisa que não sabemos.
+     --------------------------------------------------------------- */
+  .sl-crest,
+  .sl-crest-fallback {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid hsl(var(--border));
+    justify-content: center;
     border-radius: 999px;
-    background: hsl(var(--card));
-    font-size: 13px;
-    font-weight: 600;
-    color: hsl(var(--foreground));
-    white-space: nowrap;
-    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    flex: none;
   }
 
-  button.sl-chip:hover {
-    border-color: hsl(var(--muted-foreground) / 0.4);
+  .sl-crest {
+    object-fit: contain;
   }
 
-  .sl-chip[data-active="true"] {
-    background: hsl(var(--primary));
-    border-color: hsl(var(--primary));
-    color: hsl(var(--primary-foreground));
+  .sl-crest-fallback {
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+    font-family: 'Archivo Variable', 'Schibsted Grotesk Variable', system-ui, sans-serif;
+    font-variation-settings: 'wdth' 100;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
   }
 
-  /* Status tags on a settled slip: outlined, not filled, so a long list of
-     them does not turn into a wall of colour. */
+  .sl-crest-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+  }
+
+  /* ---------------------------------------------------------------
+     Pílulas e etiquetas.
+
+     Sem cor de fundo chapada: um fio da cor e a palavra na cor. Uma lista
+     de vinte apostas fechadas eram vinte manchas coloridas.
+     --------------------------------------------------------------- */
   .sl-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.28rem 0.68rem;
-    border-radius: 999px;
-    border: 0;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   .sl-pill-win {
-    background: hsl(var(--sl-green) / 0.13);
+    border-color: hsl(var(--sl-green) / 0.3);
     color: hsl(var(--sl-green));
   }
 
   .sl-pill-loss {
-    background: hsl(var(--destructive) / 0.12);
+    border-color: hsl(var(--destructive) / 0.3);
     color: hsl(var(--destructive));
   }
 
   .sl-pill-open {
-    background: hsl(var(--warning) / 0.15);
+    border-color: hsl(var(--warning) / 0.4);
     color: hsl(32 90% 36%);
   }
 
+  .dark .sl-pill-open {
+    color: hsl(var(--warning));
+  }
+
   .sl-pill-muted {
+    border-color: hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* Um filtro. Contorno quando está desligado, sólido quando está ligado. */
+  .sl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 8px;
+    background: hsl(var(--card));
+    font-size: 13px;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+    white-space: nowrap;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+
+  button.sl-chip:hover {
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--muted-foreground) / 0.4);
+  }
+
+  .sl-chip[data-active="true"] {
+    background: hsl(var(--foreground));
+    border-color: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+
+  /* ---------------------------------------------------------------
+     A marca de uma secção, quando leva ícone.
+
+     Era um quadrado com degradê da cor do tom, um fio branco a 70% no topo
+     e um aro da própria cor. É um ícone, e um ícone não precisa de
+     iluminação: precisa de se ver.
+     --------------------------------------------------------------- */
+  .sl-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
     background: hsl(var(--muted));
     color: hsl(var(--muted-foreground));
   }
 
+  .sl-mark[data-tone="primary"] {
+    color: hsl(var(--primary-ink));
+  }
+
+  .sl-mark[data-tone="intel"] {
+    color: hsl(var(--sl-intel));
+  }
+
+  .sl-mark[data-tone="amber"] {
+    color: hsl(32 90% 36%);
+  }
+
+  .dark .sl-mark[data-tone="amber"] {
+    color: hsl(var(--warning));
+  }
+
+  .sl-mark[data-tone="green"] {
+    color: hsl(var(--sl-green));
+  }
+
+  /* ---------------------------------------------------------------
+     Botões.
+
+     Cor sólida, raio de 10px, 44px de altura onde há dedos. Sem degradê,
+     sem sombra colorida, sem reflexo a passar por dentro.
+     --------------------------------------------------------------- */
   .sl-btn-primary {
-    background: var(--sl-gradient);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
-    border-radius: 14px;
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.28),
-      0 6px 16px -6px hsla(14, 100%, 50%, 0.55);
-    transition:
-      filter 160ms ease,
-      transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 160ms ease;
+    border-radius: 10px;
+    transition: background-color 120ms ease, transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .sl-btn-primary:hover {
-    filter: brightness(1.06);
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.32),
-      0 10px 24px -8px hsla(14, 100%, 50%, 0.6);
+    background: hsl(14 100% 54%);
   }
 
-  /* Uma passagem de luz pelo botão que compromete, e só por esse. É o
-     único sítio da aplicação onde há um reflexo a mexer: se andasse em
-     mais algum, deixava de assinalar o botão que importa. */
-  .sl-btn-primary {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-  }
-
-  .sl-btn-primary::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      105deg,
-      transparent 38%,
-      hsla(0, 0%, 100%, 0.3) 50%,
-      transparent 62%
-    );
-    transform: translateX(-130%);
-    transition: transform 720ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .sl-btn-primary:hover::after,
-  .sl-btn-primary:focus-visible::after {
-    transform: translateX(130%);
+  .dark .sl-btn-primary:hover {
+    background: hsl(14 100% 66%);
   }
 
   .sl-btn-primary:active {
     transform: scale(0.985);
   }
 
-  .sl-btn-cta {
-    background: hsl(var(--sl-green-cta));
-    color: #fff;
-    font-weight: 700;
-    border-radius: 10px;
-    transition: filter 140ms ease;
-  }
+  /* ---------------------------------------------------------------
+     Navegação.
 
-  .sl-btn-cta:hover {
-    filter: brightness(1.08);
-  }
+     A barra de topo era um degradê laranja em todas as páginas, com um
+     brilho radial por cima e uma sombra laranja por baixo. É o sinal
+     número um de casa de apostas, e estava em todo o lado. Passa a ser a
+     superfície da aplicação com um fio por baixo.
 
+     A barra de baixo era uma pílula escura a flutuar sobre a página, com
+     um halo laranja por dentro e uma sombra de 38px. É uma barra.
+     --------------------------------------------------------------- */
   .sl-topbar {
-    background: var(--sl-gradient);
-    color: hsl(var(--primary-foreground));
-    position: relative;
-    transition: box-shadow 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    /* The bar is on every page, so a little depth here is depth everywhere:
-       a sheen across the top, a darker hairline at the bottom to separate it
-       from the canvas, and a shadow the cards can sit under. */
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.22),
-      inset 0 -1px 0 hsla(14, 90%, 28%, 0.4),
-      0 10px 24px -16px hsla(14, 100%, 40%, 0.9);
-  }
-
-  /* Com página por baixo, a barra passa a pesar: a sombra abre e o fio de
-     baixo escurece, para o conteúdo passar debaixo de alguma coisa em vez
-     de desaparecer contra ela. */
-  .sl-topbar[data-scrolled="true"] {
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.22),
-      inset 0 -1px 0 hsla(14, 90%, 24%, 0.55),
-      0 14px 34px -18px hsla(14, 100%, 36%, 0.95);
-  }
-
-  .sl-topbar::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      120% 180% at 85% -40%,
-      hsla(42, 100%, 62%, 0.22),
-      transparent 60%
-    );
-  }
-
-  /* The bar used to be a slab painted across the bottom of the screen. It is
-     now a pill that floats above the page, so the colour moves off the strip
-     and onto the pill itself — the strip has to stay see-through for the
-     content to show under it. */
-  /* A pílula é escura por cima de papel claro, por isso a luz tem de vir de
-     dentro: um fio branco no topo, um brilho quente muito fraco onde o botão
-     de Início assenta, e uma sombra que a põe mesmo a flutuar. A marca do
-     sítio activo é do componente, que a faz escorregar de um para o outro. */
-  .sl-bottomnav-pill {
-    background:
-      radial-gradient(
-        120% 160% at 50% -40%,
-        hsl(var(--primary) / 0.22),
-        transparent 62%
-      ),
-      hsl(var(--sl-nav));
-    box-shadow:
-      inset 0 1px 0 hsla(0, 0%, 100%, 0.1),
-      0 2px 10px hsl(var(--sl-nav) / 0.22),
-      0 18px 38px -14px hsl(var(--sl-nav) / 0.7);
-  }
-
-  /* The dark palette the public pages used to be painted in lived here. They
-     are the app's own light sportsbook now, on the same tokens as everything
-     behind the login, so nothing needs a scope of its own. */
-
-  .card-shadow {
-    box-shadow: var(--shadow-card);
-  }
-
-  .gradient-primary {
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, transparent 28%),
-      linear-gradient(135deg, hsl(var(--primary-glow)) 0%, hsl(var(--primary)) 54%, color-mix(in srgb, hsl(var(--primary)) 72%, #020617) 100%);
-  }
-
-  .ring-surface {
-    @apply ring-1;
-    --tw-ring-color: hsl(var(--border));
-  }
-
-  .input-surface {
-    @apply border-none ring-1;
-    background: hsl(var(--sl-surface));
-    --tw-ring-color: hsl(var(--border));
-  }
-
-  .input-surface:focus-within {
-    @apply ring-primary/50;
-  }
-
-  .card-interactive {
-    @apply rounded-2xl bg-card ring-surface card-shadow transition-all duration-300;
-  }
-
-  .card-interactive:hover {
-    @apply card-shadow-hover;
-    transform: translateY(-2px);
-  }
-
-  .sl-chart-tooltip {
     background: hsl(var(--card));
-    border-color: hsl(var(--border));
+    border-bottom: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+  }
+
+  .sl-topbar[data-scrolled="true"] {
     box-shadow: var(--shadow-card-hover);
   }
 
-  .sl-chart-tooltip p {
-    color: hsl(var(--muted-foreground));
+  .sl-bottomnav {
+    background: hsl(var(--card));
+    border-top: 1px solid hsl(var(--border));
   }
 
-  /* O campo da casa. Chamava-se premium-input e o que tinha de premium era
-     um halo ciano do mundo escuro, invisível sobre papel; agora é o mesmo
-     campo que o resto da aplicação. */
+  /* ---------------------------------------------------------------
+     Campos.
+     --------------------------------------------------------------- */
   .sl-field {
-    background: hsl(var(--sl-surface));
+    background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    border-radius: 14px;
+    border-radius: 10px;
     color: hsl(var(--foreground));
-    transition: border-color 140ms ease, box-shadow 140ms ease;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
 
   .sl-field:hover {
@@ -797,128 +765,120 @@
 
   .sl-field:focus {
     outline: none;
-    border-color: hsl(var(--primary) / 0.5);
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.14);
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.16);
   }
 
+  .input-surface {
+    @apply border ring-0;
+    background: hsl(var(--card));
+    border-color: hsl(var(--border));
+  }
+
+  .input-surface:focus-within {
+    border-color: hsl(var(--ring));
+  }
+
+  .ring-surface {
+    @apply ring-1;
+    --tw-ring-color: hsl(var(--border));
+  }
+
+  .card-shadow {
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Era um degradê de três paragens com um brilho branco por cima. Duas
+     páginas de autenticação usam-no para um quadrado de 32px com a marca. */
+  .gradient-primary {
+    background: hsl(var(--primary));
+  }
+
+  /* O tooltip de um gráfico. O resto do estilo vem do chartTheme, que o
+     escreve inline porque o recharts escreve os seus por cima de uma
+     classe. */
+  .sl-chart-tooltip {
+    background: hsl(var(--card));
+    border-color: hsl(var(--border));
+  }
+
+  /* -----------------------------------------------------------------
+     O que sai do ecrã num telemóvel.
+
+     Não é `html`, e isto é importante. O bloqueio de deslocamento de um
+     diálogo é uma regra em `body`, e a janela só tira o overflow de
+     `body` enquanto o de `html` for `visible`. Nomear `html` aqui fazia o
+     overflow-y dele calcular-se para `auto`, a janela passava a deslocar
+     em `html`, e o bloqueio em `body` não fazia nada: abrir "Inserir
+     jogo" num telemóvel e arrastar para chegar aos jogos deslocava a
+     página por trás da janela em vez da lista lá dentro. Medido em
+     Chromium: 600px de movimento com `html` nomeado, nenhum sem ele.
+     ----------------------------------------------------------------- */
   @media (max-width: 767px) {
-    /* Not `html`, and this is load-bearing. A dialog's scroll lock is a rule
-       on `body`, and the viewport only takes its overflow from `body` while
-       `html`'s own overflow is `visible`. Naming `html` here made its
-       overflow-y compute to `auto`, so the viewport scrolled on `html` and the
-       lock on `body` did nothing: opening "Inserir jogo" on a phone and
-       dragging to reach the games scrolled the page behind the pop-up instead
-       of the list inside it. Measured in Chromium: 600px of page movement with
-       `html` named, none without. `body` and `#root` hold the sideways
-       containment on their own — also measured. */
     body,
     #root {
       width: 100%;
       max-width: 100%;
       overflow-x: hidden;
     }
+  }
+}
 
+@layer components {
+  /* O esqueleto do que está a chegar, com a forma certa: uma rodinha diz que
+     se espera, isto diz pelo quê. */
+  .sl-skeleton {
+    position: relative;
+    overflow: hidden;
+    background: hsl(var(--muted));
+    border-radius: 8px;
   }
 
-}
-
-@keyframes hud-scan {
-  0% { transform: translateX(-120%); opacity: 0; }
-  18% { opacity: 1; }
-  82% { opacity: 1; }
-  100% { transform: translateX(240%); opacity: 0; }
-}
-
-@keyframes stadium-light-left {
-  0% { transform: rotate(12deg) translate3d(-8%, 0, 0); opacity: 0.16; }
-  42% { opacity: 0.28; }
-  100% { transform: rotate(24deg) translate3d(10%, 0, 0); opacity: 0.22; }
-}
-
-@keyframes stadium-light-right {
-  0% { transform: rotate(-16deg) translate3d(8%, 0, 0); opacity: 0.14; }
-  46% { opacity: 0.24; }
-  100% { transform: rotate(-28deg) translate3d(-10%, 0, 0); opacity: 0.20; }
-}
-
-@keyframes aurora-drift {
-  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); opacity: 0.68; }
-  100% { transform: translate3d(4%, 3%, 0) rotate(18deg) scale(1.08); opacity: 0.95; }
-}
-
-@keyframes holo-sheen {
-  0% { background-position: 0% 50%, center, center; transform: translate3d(0, 0, 0); }
-  100% { background-position: 100% 50%, center, center; transform: translate3d(0, -1.5%, 0); }
-}
-
-@keyframes data-particle-float {
-  0% { transform: translate3d(0, 18px, 0) scale(0.72); opacity: 0; }
-  18% { opacity: 0.26; }
-  48% { opacity: 0.58; }
-  100% { transform: translate3d(18px, -42px, 0) scale(1.08); opacity: 0; }
-}
-
-@keyframes page-rise {
-  0% { opacity: 0; transform: translateY(10px) scale(0.996); filter: blur(6px); }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
-}
-
-@keyframes scorelab-atmosphere-breathe {
-  0% { opacity: 0.42; transform: translate3d(-1.5%, -0.5%, 0) scale(1); }
-  100% { opacity: 0.82; transform: translate3d(1.5%, 0.8%, 0) scale(1.035); }
-}
-
-@keyframes gradient-shift {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes count-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(222 20% 20%);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(222 20% 30%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.001ms !important;
+  .sl-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(var(--card) / 0.6),
+      transparent
+    );
+    animation: sl-shimmer 1.4s ease-in-out infinite;
   }
 
+  @keyframes sl-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Um número que acabou de mudar pisca uma vez, para o olho ir lá ter. É a
+     única coisa nesta aplicação que se anima sozinha, e dura 600ms. */
+  @keyframes sl-figure-changed {
+    0% {
+      color: hsl(var(--primary-ink));
+    }
+    100% {
+      color: inherit;
+    }
+  }
+
+  .sl-figure-changed {
+    animation: sl-figure-changed 600ms ease-out;
+  }
 }
 
-/* iOS Safari zooms the page in whenever it focuses a field whose text is
-   under 16px, and then leaves it zoomed: typing a game by hand ended with the
-   pop-up wider than the screen and no way back to it. 16px is the threshold,
-   so every field that takes typing gets it on a touch screen.
+/* iOS Safari aumenta a página sempre que foca um campo cujo texto esteja
+   abaixo de 16px, e depois deixa-a aumentada: escrever um jogo à mão acabava
+   com a janela mais larga do que o ecrã e sem maneira de voltar. 16px é o
+   limiar, por isso todos os campos que recebem escrita o levam num ecrã de
+   toque.
 
-   Important because the alternative is losing to Tailwind's own text-sm, which
-   is a class and wins on specificity wherever these fields are styled — and
-   there are five copies of that style, plus every field in the shadcn kit. */
+   Importa porque a alternativa é perder para o text-sm do Tailwind, que é uma
+   classe e ganha por especificidade onde quer que estes campos sejam
+   estilizados. */
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
@@ -927,9 +887,9 @@
   }
 }
 
-/* The line that crosses the top while a page is on its way. It slides rather
-   than filling: nothing here knows how far along a download is, and a bar
-   that pretends to is a bar that sticks at 80%. */
+/* A linha que atravessa o topo enquanto uma página vem a caminho. Desliza em
+   vez de encher: nada aqui sabe quanto falta, e uma barra que finja saber é
+   uma barra que fica nos 80%. */
 @keyframes sl-route-progress {
   0% {
     transform: translateX(-100%);
@@ -944,134 +904,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+
   .sl-route-progress {
     animation: none;
     width: 100%;
     opacity: 0.5;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Realce, brilho e movimento.
-
-   A camada que faz a aplicação parecer viva sem lhe acrescentar informação:
-   um halo por trás dos números que interessam, um realce no topo dos cartões,
-   e esqueletos em vez de rodinhas enquanto as coisas chegam. Nada aqui muda o
-   que está escrito — e tudo aqui desaparece para quem pediu menos movimento.
---------------------------------------------------------------------------- */
-@layer components {
-  /* O número que manda num cartão: um halo quente por trás dele, em vez de
-     texto colorido, que seria menos legível. */
-  .sl-hero-figure {
-    position: relative;
-    isolation: isolate;
-    /* Only as wide as the number. As a block it stretched the halo across
-       the whole card, which on a desktop read as a smudge rather than a
-       light behind the figure. */
-    display: inline-block;
-  }
-
-  .sl-hero-figure::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -0.45em -0.9em -0.55em -0.9em;
-    background: radial-gradient(
-      closest-side,
-      hsla(18, 100%, 54%, 0.16),
-      transparent 100%
-    );
-    pointer-events: none;
-  }
-
-  /* O mesmo, em verde, para uma percentagem que é a razão de a linha existir. */
-  .sl-hero-figure-green::before {
-    background: radial-gradient(
-      closest-side,
-      hsla(152, 72%, 36%, 0.18),
-      transparent 100%
-    );
-  }
-
-  /* Um traço de cor antes do título, que dá uma âncora à página.
-     Alinhado ao topo e esticado a toda a altura: com um título de duas
-     linhas — "PLANO MILHÃO" num telemóvel — o traço ficava a meio, ao lado
-     da segunda palavra, como se marcasse essa e não o título. */
-  .sl-section-title {
-    display: flex;
-    align-items: stretch;
-    gap: 0.55rem;
-  }
-
-  .sl-section-title::before {
-    content: "";
-    width: 4px;
-    min-height: 1em;
-    flex: none;
-    border-radius: 999px;
-    background: var(--sl-gradient);
-  }
-
-  /* O esqueleto do que está a chegar, com a forma certa: uma rodinha diz que
-     se espera, isto diz pelo quê. */
-  .sl-skeleton {
-    position: relative;
-    overflow: hidden;
-    background: hsl(var(--sl-surface));
-    border-radius: 12px;
-  }
-
-  .sl-skeleton::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(
-      90deg,
-      transparent,
-      hsla(0, 0%, 100%, 0.75),
-      transparent
-    );
-    animation: sl-shimmer 1.4s ease-in-out infinite;
-  }
-
-  @keyframes sl-shimmer {
-    100% {
-      transform: translateX(100%);
-    }
-  }
-
-  /* Um número que acabou de mudar pisca uma vez, para o olho ir lá ter. */
-  /* O número não muda, acontece.
-     O Archivo é de largura variável, e é esse o eixo que esta aplicação usa
-     como peso: quando o saldo mexe, a figura abre a largura e volta, além
-     de acender. É o gesto mais próprio que esta letra tem, e não há mais
-     nenhum sítio na aplicação onde ele seja usado. */
-  @keyframes sl-figure-changed {
-    0% {
-      color: hsl(var(--primary));
-      font-variation-settings: "wdth" 124;
-      letter-spacing: -0.022em;
-    }
-    100% {
-      color: inherit;
-      font-variation-settings: "wdth" 112;
-      letter-spacing: -0.03em;
-    }
-  }
-
-  .sl-figure-changed {
-    animation: sl-figure-changed 900ms ease-out;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sl-skeleton::after,
-  .sl-figure-changed {
-    animation: none;
-  }
-
-  .sl-card-interactive:hover {
-    transform: none;
   }
 }

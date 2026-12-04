@@ -19,6 +19,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  SERIES,
+  barRadius,
+  gridProps,
+  tooltipProps,
+  xAxisProps,
+  yAxisProps,
+} from "@/lib/chartTheme";
 import { fadeUp, stagger } from "@/lib/motion";
 
 interface AuditRow extends ModelAuditMarketResult {
@@ -805,20 +813,30 @@ export default function ModelLab() {
               <PremiumCard title="Probability Calibration" description="Checks whether 75-84% predictions really behave like 75-84% outcomes.">
                 <div className="h-[320px]">
                   <ResponsiveContainer width="100%" height="100%">
+                    {/* O tooltip tinha fundo a hsl(222 47% 7%) — quase preto —
+                        com a cor do texto em hsl(var(--foreground)), que no
+                        modo claro também é quase preto. Era preto sobre
+                        preto: a caixa aparecia e não se lia nada dentro
+                        dela. E as barras vinham a rgba(56,189,248,.55) e
+                        rgba(34,197,94,.82), o azul e o verde por omissão do
+                        Tailwind, que não são cores desta aplicação. */}
                     <ComposedChart data={probabilityRows}>
-                      <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                      <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "hsl(222,47%,7%)",
-                          border: "1px solid rgba(255,255,255,0.1)",
-                          borderRadius: 14,
-                          color: "hsl(var(--foreground))",
-                        }}
+                      <CartesianGrid {...gridProps} />
+                      <XAxis {...xAxisProps} dataKey="label" />
+                      <YAxis {...yAxisProps} />
+                      <Tooltip {...tooltipProps} />
+                      <Bar
+                        dataKey="avgModelProb"
+                        name="O modelo disse"
+                        fill={SERIES.modelo}
+                        radius={barRadius.vertical}
                       />
-                      <Bar dataKey="avgModelProb" name="Expected %" fill="rgba(56,189,248,0.55)" radius={[8, 8, 0, 0]} />
-                      <Bar dataKey="hitRate" name="Actual %" fill="rgba(34,197,94,0.82)" radius={[8, 8, 0, 0]} />
+                      <Bar
+                        dataKey="hitRate"
+                        name="Aconteceu"
+                        fill={SERIES.aconteceu}
+                        radius={barRadius.vertical}
+                      />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </div>
@@ -828,27 +846,29 @@ export default function ModelLab() {
                 <div className="h-[320px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={oddsRows}>
-                      <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                      <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "hsl(222,47%,7%)",
-                          border: "1px solid rgba(255,255,255,0.1)",
-                          borderRadius: 14,
-                          color: "hsl(var(--foreground))",
-                        }}
-                      />
-                      <Bar dataKey="brierScore" name="Brier score" radius={[8, 8, 0, 0]}>
+                      <CartesianGrid {...gridProps} />
+                      <XAxis {...xAxisProps} dataKey="label" />
+                      <YAxis {...yAxisProps} />
+                      <Tooltip {...tooltipProps} />
+                      {/* Aqui o verde é legítimo: um Brier medido é um
+                          resultado que já aconteceu, não uma probabilidade.
+                          E como verde contra vermelho não passa o limiar de
+                          daltonismo, o eixo escreve o número ao lado — a
+                          separação não assenta no tom. */}
+                      <Bar
+                        dataKey="brierScore"
+                        name="Brier"
+                        radius={barRadius.vertical}
+                      >
                         {oddsRows.map((row) => (
                           <Cell
                             key={row.label}
                             fill={
                               row.brierScore <= 0.21
-                                ? "rgba(34,197,94,0.82)"
+                                ? SERIES.positivo
                                 : row.brierScore <= 0.27
-                                ? "rgba(251,191,36,0.82)"
-                                : "rgba(248,113,113,0.82)"
+                                  ? SERIES.aviso
+                                  : SERIES.negativo
                             }
                           />
                         ))}

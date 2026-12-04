@@ -1,17 +1,20 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard,
   BarChart3,
-  User,
   ChevronLeft,
   Gauge,
-  Trophy,
-  Ticket,
+  Globe,
+  LayoutDashboard,
   Percent,
+  Ticket,
+  Trophy,
+  User,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Wordmark } from "@/components/Wordmark";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlanBoard } from "@/hooks/usePlanBoard";
 import { planNews } from "@/lib/planNews";
@@ -21,53 +24,52 @@ interface NavItem {
   title: string;
   url: string;
   icon: LucideIcon;
-  /** The challenges entry, which carries what happened in all of them. */
+  /** A entrada dos desafios, que carrega o que aconteceu em todos eles. */
   challenges?: boolean;
 }
 
 /**
- * Every page, in one list.
+ * Todas as páginas, numa lista.
  *
- * In Portuguese, like the pages they open. They used to be sorted into three
- * groups that opened and closed — three headings and three chevrons of
- * furniture over nine links, and a link could be behind a closed group on the
- * one visit somebody needed it.
+ * Em português, como as páginas que abrem. Eram seis entradas para dezoito
+ * rotas, e cinco páginas reais não estavam em menu nenhum: a banca, as
+ * análises, os cantos. Chegava-se-lhes por atalhos dentro de outras páginas
+ * ou por não se chegar de todo.
  */
 const navItems: NavItem[] = [
   { title: "Início", url: "/dashboard", icon: LayoutDashboard },
   { title: "Jogos", url: "/probability", icon: Percent },
-  // One way in, and everything about the challenges behind it. The menu
-  // used to unfold them — each challenge, the full list, the comparison —
-  // which put four entries in a sidebar for what is one page.
   { title: "Desafios", url: "/desafios", icon: Trophy, challenges: true },
   { title: "Apostas", url: "/apostas", icon: Ticket },
+  { title: "Banca", url: "/bankroll", icon: Wallet },
+  { title: "Análises", url: "/dashboard/analises", icon: BarChart3 },
+  { title: "Ligas", url: "/ligas", icon: Globe },
   { title: "Acerto do modelo", url: "/accuracy", icon: Gauge },
   { title: "Perfil", url: "/settings", icon: User },
 ];
 
-// Três saíram daqui, e nenhuma ficou por alcançar.
-//
-// Eram nove entradas para um ciclo de três passos — ver o quadro, pôr no
-// boletim, fechar o nível — e cada entrada que não se usa é atenção roubada
-// às que se usam. As análises guardadas estão paradas desde 19 de Setembro,
-// e continuam a abrir-se do Início e da Banca. A Banca tem o seu número no
-// topo de todas as páginas, e esse número abre-a. As Ligas abrem-se do
-// Início e da linha do quadro que diz qual é a competição que faltou — que
-// é exactamente o momento em que se quer lá ir.
-//
-// O histórico das apostas não é uma entrada aqui: vive dentro do desafio a
-// que pertence, que é onde se vai procurá-lo.
-
+/**
+ * A barra lateral.
+ *
+ * Midnight Navy, como a referência manda: é a superfície que emoldura a
+ * aplicação e a única grande superfície escura no modo claro. A marca é a
+ * palavra, não um ícone de barras dentro de um quadrado laranja — isso era um
+ * ícone de biblioteca a fazer de logótipo.
+ *
+ * O sítio onde se está diz-se com um fio laranja à esquerda e o texto a
+ * branco, não com um bloco de cor: num menu de nove entradas, um bloco pintado
+ * é a coisa mais pesada do ecrã, e está sempre lá.
+ */
 export function AppSidebar() {
   const location = useLocation();
   const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
-  // Read from the app's own copy of the challenges rather than fetched again
-  // here: the sidebar is on every page, and so was its own extra query.
+  // Lido da cópia que a aplicação já tem, em vez de pedido outra vez aqui: a
+  // barra está em todas as páginas, e a consulta dela também estava.
   const { members, allBets, funds, invites } = usePlanBoard();
 
-  // Everything the other players did, across every challenge, since this
-  // person last looked at each of them.
+  // Tudo o que os outros jogadores fizeram, em todos os desafios, desde a
+  // última vez que esta pessoa olhou para cada um.
   const waiting = useMemo(() => {
     const since = seenByPlan(user?.id ?? "");
     return planNews({
@@ -80,65 +82,79 @@ export function AppSidebar() {
   }, [user?.id, members, allBets, funds]);
 
   return (
-    <div className={cn("relative hidden shrink-0 transition-all duration-300 lg:block", collapsed ? "w-16" : "w-60")}>
-      <aside className={cn(
-        "fixed left-0 top-0 z-40 flex h-screen flex-col border-r border-border bg-card transition-all duration-300",
-        collapsed ? "w-16" : "w-60"
-      )}>
-        <div className="flex h-16 items-center border-b border-border px-4">
-          <Link to="/" className="flex items-center gap-2 overflow-hidden">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-primary">
-              <BarChart3 className="h-4 w-4 text-white" strokeWidth={2.2} />
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <span className="block text-lg font-black tracking-[-0.04em] text-foreground">ScoreLab</span>
-                <span className="block -mt-1 text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Analytics OS</span>
-              </div>
+    <div
+      className={cn(
+        "relative hidden shrink-0 transition-[width] duration-200 lg:block",
+        collapsed ? "w-16" : "w-[228px]",
+      )}
+    >
+      <aside
+        className={cn(
+          "fixed left-0 top-0 z-40 flex h-screen flex-col bg-[hsl(var(--sl-nav))] transition-[width] duration-200",
+          collapsed ? "w-16" : "w-[228px]",
+        )}
+      >
+        <div className="flex h-14 flex-none items-center px-4">
+          <Link to="/dashboard" className="sl-tap overflow-hidden">
+            {collapsed ? (
+              <span className="font-display text-[19px] font-bold tracking-[-0.04em] text-white">
+                s<span className="text-primary">.</span>
+              </span>
+            ) : (
+              <span className="font-display text-[20px] font-bold leading-none tracking-[-0.04em] text-white">
+                score<span className="text-primary">lab.</span>
+              </span>
             )}
           </Link>
         </div>
 
-        <nav className="relative flex-1 overflow-y-auto p-3">
-          <div className="space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-2">
+          <div className="space-y-0.5">
             {navItems.map((item) => {
-              // Every challenge page sits behind this one entry, so the entry
-              // has to stay lit on all of them.
+              // Todas as páginas de um desafio ficam atrás desta entrada, por
+              // isso a entrada tem de ficar acesa em todas elas.
               const isActive =
                 location.pathname === item.url ||
                 (item.challenges && location.pathname.startsWith("/desafios"));
               const unseen = item.challenges ? waiting : 0;
-              // An invitation is somebody waiting for an answer, which is
-              // louder than a bet registered while this person was away.
+              // Um convite é alguém à espera de resposta, o que é mais alto do
+              // que uma aposta registada enquanto esta pessoa estava fora.
               const asking = item.challenges ? invites.length : 0;
+
               return (
                 <Link
                   key={item.url}
                   to={item.url}
+                  aria-current={isActive ? "page" : undefined}
+                  title={collapsed ? item.title : undefined}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold tracking-[-0.01em] transition-colors duration-200",
+                    "relative flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors",
                     isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-white/[0.07] font-semibold text-white"
+                      : "font-medium text-white/60 hover:bg-white/[0.04] hover:text-white/90",
                   )}
                 >
-                  <item.icon className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+                  {isActive && (
+                    <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
+                  )}
+                  <item.icon
+                    className="h-[17px] w-[17px] flex-shrink-0"
+                    strokeWidth={1.9}
+                  />
                   {!collapsed && <span className="truncate">{item.title}</span>}
-                  {/* A dot means something happened, here as everywhere else
-                      in the app. It used to mean "you are here", on a row
-                      already saying that in colour and background — which
-                      read as a notification that was never one. */}
-                  {asking > 0 && !collapsed && (
+                  {/* Um ponto quer dizer que aconteceu alguma coisa, aqui como
+                      em todo o lado nesta aplicação. */}
+                  {!collapsed && asking > 0 && (
                     <span
-                      className="ml-auto flex-none rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground"
+                      className="ml-auto flex-none rounded-md bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground"
                       aria-label={`${asking} ${asking === 1 ? "convite" : "convites"}`}
                     >
-                      {asking === 1 ? "1 convite" : `${asking} convites`}
+                      {asking}
                     </span>
                   )}
-                  {asking === 0 && unseen > 0 && !collapsed && (
+                  {!collapsed && asking === 0 && unseen > 0 && (
                     <span
-                      className="ml-auto flex-none rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-bold text-primary"
+                      className="ml-auto flex-none rounded-md bg-white/10 px-1.5 text-[11px] font-semibold text-white/80"
                       aria-label={`${unseen} ${unseen === 1 ? "novidade" : "novidades"}`}
                     >
                       {unseen}
@@ -150,12 +166,19 @@ export function AppSidebar() {
           </div>
         </nav>
 
-        <div className="relative border-t border-border p-3">
+        <div className="flex-none p-3">
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="flex h-10 w-full items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            aria-label={collapsed ? "Abrir o menu" : "Encolher o menu"}
+            className="flex h-9 w-full items-center justify-center rounded-lg text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/90"
           >
-            <ChevronLeft className={cn("w-4 h-4 transition-transform duration-300", collapsed && "rotate-180")} strokeWidth={2} />
+            <ChevronLeft
+              className={cn(
+                "h-4 w-4 transition-transform duration-200",
+                collapsed && "rotate-180",
+              )}
+              strokeWidth={1.9}
+            />
           </button>
         </div>
       </aside>

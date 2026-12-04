@@ -1332,7 +1332,7 @@ export default function Challenges() {
             nobody takes before deciding there is something worth picking. */}
         {!ended && board.length > 0 && (
           <motion.div variants={fadeUp}>
-            <TopGames board={board} />
+            <TopGames board={board} title="Os mais prováveis" />
           </motion.div>
         )}
 
@@ -1438,7 +1438,7 @@ export default function Challenges() {
               thirty-eight days, and a bar that never moves says nothing. */}
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[hsl(var(--sl-surface))]">
             <motion.div
-              className="h-full rounded-full bg-[hsl(var(--sl-cool))]"
+              className="h-full rounded-full bg-[hsl(var(--sl-intel))]"
               initial={{ width: 0 }}
               animate={{ width: `${Math.max((day / rules.days) * 100, 2)}%` }}
               transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}

@@ -1,13 +1,23 @@
 import { dayKey, dayLabels } from "@/components/TodayMatches";
 import type { BoardMatch } from "@/lib/probabilityBoardCache";
 
-/** Three is a shortlist. Four is a page of games, which already exists. */
-const TOP = 3;
+/**
+ * Oito linhas é a lista de um dia; o resto é a página dos jogos.
+ *
+ * Eram três. Três é uma lista curta, e uma lista curta responde a "em que é
+ * que aposto hoje" — mas a página inicial passou a ter de responder primeiro
+ * a "o que há hoje", que é outra pergunta e precisa de mais do que três
+ * linhas para ter resposta. O número total do dia vai ao lado do título, e
+ * quem quiser os restantes tem a página dos jogos a um toque.
+ */
+const TOP = 8;
 
 export interface DayPicks {
   short: string;
   long: string;
   items: BoardMatch[];
+  /** Quantos jogos tem o dia ao todo, antes do corte. */
+  total: number;
 }
 
 /**
@@ -27,13 +37,16 @@ export function topByDay(board: BoardMatch[], limit = TOP): DayPicks[] {
     if (Number.isNaN(date.getTime()) || date.getTime() <= now) continue;
 
     const key = dayKey(date);
-    if (!days.has(key)) days.set(key, { ...dayLabels(date), items: [] });
+    if (!days.has(key)) {
+      days.set(key, { ...dayLabels(date), items: [], total: 0 });
+    }
     days.get(key)!.items.push(match);
   }
 
   return [...days.values()]
     .map((day) => ({
       ...day,
+      total: day.items.length,
       items: [...day.items]
         .sort(
           (a, b) =>

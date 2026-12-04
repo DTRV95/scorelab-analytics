@@ -11,7 +11,7 @@ const badgeVariants = cva(
         // Etiquetas de estado: fundo fraco e texto na cor cheia, como as
         // pílulas do boletim. Uma lista delas não pode virar parede de cor.
         default:
-          "border-transparent bg-primary/12 text-[hsl(14_92%_40%)]",
+          "border-transparent bg-primary/12 text-primary-ink",
         secondary:
           "border-transparent bg-muted text-muted-foreground",
         destructive:

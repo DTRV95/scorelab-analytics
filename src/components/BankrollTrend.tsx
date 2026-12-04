@@ -6,6 +6,7 @@ import {
   Tooltip,
   YAxis,
 } from "recharts";
+import { gridProps } from "@/lib/chartTheme";
 import { bankrollTrend, trendRange, type TrendPoint } from "@/lib/bankrollTrend";
 import type { PlanBet } from "@/lib/planStore";
 
@@ -40,7 +41,7 @@ function Detail({
       <p className="sl-figure text-[13px] text-foreground">
         {eur.format(point.bankroll)}
       </p>
-      <p className="sl-meta text-[11px]">
+      <p className="sl-meta text-[12px]">
         {point.step === 0 ? "No início" : `Nível ${point.step}`} ·{" "}
         {when(point.at)} ·{" "}
         <span
@@ -85,7 +86,7 @@ export function TrendChart({
   startingBankroll: number;
   bets: PlanBet[];
   height?: number;
-  /** Desenhada por cima do marcador escuro, e não de um cartão branco. */
+  /** Desenhada por cima do bloco escuro, e não de um cartão branco. */
   onDark?: boolean;
 }) {
   const points = drawable(bankrollTrend(startingBankroll, bets));
@@ -96,10 +97,25 @@ export function TrendChart({
 
   const { low, high } = trendRange(points, startingBankroll);
 
-  // A linha e a grelha mudam com o chão: a grelha cinzenta clara do papel,
-  // posta sobre azul-noite, era mais clara do que o próprio azul.
-  const linha = onDark ? "hsl(22 100% 58%)" : "hsl(var(--primary))";
-  const grelha = onDark ? "hsla(0, 0%, 100%, 0.09)" : "hsl(var(--border))";
+  // A linha segue o resultado, e não a marca.
+  //
+  // Era laranja — a cor da marca — numa linha que diz se a banca subiu ou
+  // desceu. Isso é precisamente um resultado já acontecido, que é o único
+  // sítio onde o verde e o vermelho desta aplicação significam alguma coisa.
+  // Laranja ali não dizia nada; verde e vermelho dizem tudo sem uma palavra.
+  //
+  // Sobre o azul-noite, o verde e o vermelho de papel não se lêem: são os
+  // tons claros das mesmas cores, que é o que o modo escuro já guarda.
+  const subiu = points[points.length - 1].bankroll >= points[0].bankroll;
+  const cor = onDark
+    ? subiu
+      ? "--sl-green-on-nav"
+      : "--sl-red-on-nav"
+    : subiu
+      ? "--sl-green"
+      : "--destructive";
+  const linha = `hsl(var(${cor}))`;
+  const grelha = onDark ? "hsla(0, 0%, 100%, 0.09)" : gridProps.stroke;
 
   return (
     <div className="w-full px-1 pb-2" style={{ height }}>
@@ -175,7 +191,7 @@ export function BankrollTrend({
           <h2 className="text-[13px] font-semibold text-foreground">
             A banca, nível a nível
           </h2>
-          <p className="sl-meta text-[11px]">
+          <p className="sl-meta text-[12px]">
             {points.length} níveis fechados, desde{" "}
             {eur.format(startingBankroll)}
           </p>

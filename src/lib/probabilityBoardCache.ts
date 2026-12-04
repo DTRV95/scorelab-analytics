@@ -5,6 +5,18 @@ export interface BoardMatch extends ProbabilityResult {
   league: string;
   home_name: string;
   away_name: string;
+  /**
+   * O emblema e a sigla de cada equipa, quando a fonte os traz.
+   *
+   * Opcionais, e os dois: um quadro guardado neste browser antes de isto
+   * existir não os tem, e um jogo de uma competição cuja fonte não publica
+   * emblemas também não. Nesse caso desenha-se a sigla, e se nem ela vier,
+   * as iniciais — ver TeamCrest.
+   */
+  home_crest?: string | null;
+  home_tla?: string | null;
+  away_crest?: string | null;
+  away_tla?: string | null;
   kickoff: string | null;
   headline_market: string;
   headline_pct: number;

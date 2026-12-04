@@ -114,8 +114,8 @@ const TOM: Record<Call, { texto: string; fundo: string }> = {
     fundo: "bg-[hsl(var(--sl-green))]/[0.07]",
   },
   pequena: {
-    texto: "text-[hsl(var(--sl-cool))]",
-    fundo: "bg-[hsl(var(--sl-cool))]/[0.07]",
+    texto: "text-[hsl(var(--sl-intel))]",
+    fundo: "bg-[hsl(var(--sl-intel))]/[0.07]",
   },
   passar: { texto: "text-foreground", fundo: "bg-muted/40" },
   esperar: { texto: "text-foreground", fundo: "bg-muted/40" },
@@ -264,7 +264,7 @@ export function SuggestionCard({
             <Bar
               who="Mercado"
               pct={pick.marketPct}
-              tone="bg-[hsl(var(--sl-cool))]"
+              tone="bg-[hsl(var(--sl-intel))]"
             />
           </div>
         )}

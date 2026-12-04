@@ -13,6 +13,16 @@ import {
   YAxis,
 } from "recharts";
 import { AppLayout } from "@/components/layout/AppLayout";
+import {
+  SERIES,
+  axisLabel,
+  gridProps,
+  legendProps,
+  lineTooltipProps,
+  pct,
+  xAxisProps,
+  yAxisProps,
+} from "@/lib/chartTheme";
 import { MARKET_LABELS } from "@/components/ProbabilityBreakdown";
 import { ModelRecordTable } from "@/components/ModelRecordTable";
 import { SuggestionRecordCard } from "@/components/SuggestionRecordCard";
@@ -97,34 +107,26 @@ function CalibrationChart({ bands }: { bands: AccuracyBand[] }) {
   // two points off with 40 predictions and one two points off with 4,000 are
   // not the same finding, and the chart alone cannot tell them apart.
   const samplesByBand = new Map(rows.map((row) => [row.bucket, row.jogos]));
-  const axisTick = { fontSize: 10, fill: "hsl(var(--muted-foreground))" };
-  const axisLabel = {
-    fontSize: 10,
-    fill: "hsl(var(--muted-foreground))",
-  };
 
   return (
     <div className="h-[300px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={rows} margin={{ top: 4, right: 10, bottom: 22, left: -4 }}>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
+        <ComposedChart data={rows} margin={{ top: 4, right: 10, bottom: 26, left: -4 }}>
+          <CartesianGrid {...gridProps} />
           <XAxis
+            {...xAxisProps}
             dataKey="bucket"
-            tick={axisTick}
-            tickLine={false}
             label={{
               value: "Banda de probabilidade (%)",
               position: "insideBottom",
-              offset: -14,
+              offset: -16,
               style: axisLabel,
             }}
           />
           <YAxis
+            {...yAxisProps}
             domain={[0, 100]}
-            width={44}
-            tick={axisTick}
-            tickLine={false}
-            axisLine={false}
+            width={46}
             label={{
               value: "Acontece (%)",
               angle: -90,
@@ -134,23 +136,21 @@ function CalibrationChart({ bands }: { bands: AccuracyBand[] }) {
             }}
           />
           <Tooltip
-            wrapperClassName="sl-chart-tooltip"
-            formatter={(value: number, name: string) => [`${value}%`, name]}
+            {...lineTooltipProps}
+            formatter={(value: number, name: string) => [pct(value), name]}
             labelFormatter={(label) =>
               `Banda ${label}% · ${samplesByBand.get(String(label)) ?? 0} previsões`
             }
           />
-          <Legend
-            verticalAlign="top"
-            height={26}
-            iconType="plainline"
-            wrapperStyle={{ fontSize: 11, color: "hsl(var(--muted-foreground))" }}
-          />
+          <Legend {...legendProps} />
+          {/* A diagonal de referência é cinzenta e tracejada: é o que o
+              modelo prometeu, não um resultado. O que aconteceu mesmo é que
+              leva a cor da casa. */}
           <Line
             type="monotone"
             dataKey="disse"
             name="O modelo disse"
-            stroke="hsl(var(--muted-foreground))"
+            stroke={SERIES.mercado}
             strokeDasharray="4 4"
             strokeWidth={2}
             dot={false}
@@ -159,7 +159,7 @@ function CalibrationChart({ bands }: { bands: AccuracyBand[] }) {
             type="monotone"
             dataKey="aconteceu"
             name="Aconteceu mesmo"
-            stroke="hsl(var(--primary))"
+            stroke={SERIES.aconteceu}
             strokeWidth={2.5}
             dot={{ r: 3 }}
           />

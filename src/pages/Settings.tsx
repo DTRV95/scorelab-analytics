@@ -7,10 +7,14 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Moon,
+  Palette,
   RotateCcw,
+  Sun,
   Trophy,
   User,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +90,61 @@ function Card({
       </h2>
       {children}
     </section>
+  );
+}
+
+/**
+ * Claro ou escuro.
+ *
+ * Duas opções e não três. "Seguir o sistema" é a terceira que todas as
+ * aplicações têm, e fica para quando o escuro tiver passado por todas as
+ * páginas: ligá-la hoje punha metade das pessoas num tema que nunca pediram
+ * e que ainda tem cantos por afinar. Enquanto não existe, não aparece — um
+ * botão que promete o que não cumpre é pior do que botão nenhum.
+ *
+ * O `mounted` existe porque o tema guardado só se conhece depois de o
+ * browser o ler: sem ele a escolha certa aparece meio segundo depois da
+ * errada.
+ */
+function ThemeChoice() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  const options = [
+    { value: "light", label: "Claro", icon: Sun },
+    { value: "dark", label: "Escuro", icon: Moon },
+  ] as const;
+
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((option) => {
+          const active = mounted && theme === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setTheme(option.value)}
+              className={`sl-tap flex h-11 items-center justify-center gap-2 rounded-xl text-[13px] font-bold transition-colors ${
+                active
+                  ? "bg-primary/10 text-[hsl(var(--primary-ink))] ring-1 ring-primary/35"
+                  : "bg-[hsl(var(--sl-surface))] text-muted-foreground ring-1 ring-border hover:text-foreground"
+              }`}
+            >
+              <option.icon className="h-4 w-4" strokeWidth={2} />
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="sl-meta mt-2">
+        O escuro é novo. Se encontrares um sítio onde alguma coisa não se lê,
+        é um canto que falta afinar e não um defeito do teu ecrã.
+      </p>
+    </div>
   );
 }
 
@@ -323,6 +382,10 @@ export default function Settings() {
               )}
             </Button>
           </div>
+        </Card>
+
+        <Card title="Aparência" icon={Palette}>
+          <ThemeChoice />
         </Card>
 
         <Card title="Palavra-passe" icon={Lock}>

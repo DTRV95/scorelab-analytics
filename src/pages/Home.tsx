@@ -15,6 +15,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { BankrollHero } from "@/components/BankrollHero";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
+import { HubHeader } from "@/components/HubHeader";
 import { PlanInvites } from "@/components/PlanInvites";
 import { HomeRivals } from "@/components/HomeRivals";
 import { TopGames } from "@/components/TopGames";
@@ -61,10 +62,9 @@ const DOORS = [
 /**
  * As portas para o resto da aplicação.
  *
- * Eram quatro cartões iguais, cada um com a sua sombra: quatro caixas a
- * disputar a atenção com o que interessa por cima delas. São agora um bloco
- * só, dividido por fios — continuam a ser quatro sítios, deixaram de ser
- * quatro objectos.
+ * Um bloco dividido por fios: continuam a ser quatro sítios, não são quatro
+ * objectos. O ícone perdeu o laranja — quatro ícones laranja numa grelha é
+ * cor a decorar, e a cor da marca não é para apontar para links.
  */
 function HomeDoors() {
   return (
@@ -74,21 +74,25 @@ function HomeDoors() {
           key={door.to}
           to={door.to}
           className={cn(
-            "sl-tap group flex min-h-[56px] items-center gap-2.5 px-3.5 py-3 transition-colors hover:bg-muted/60",
-            index % 2 === 0 && "border-r border-border/70",
-            index > 1 && "border-t border-border/70",
+            "sl-tap group flex min-h-[60px] items-center gap-3 px-4 py-3 transition-colors hover:bg-[hsl(var(--card-hover))]",
+            index % 2 === 0 && "border-r border-border",
+            index > 1 && "border-t border-border",
           )}
         >
-          <door.icon className="h-[17px] w-[17px] flex-none text-primary/75" />
+          <door.icon
+            className="h-[17px] w-[17px] flex-none text-muted-foreground"
+            strokeWidth={1.9}
+          />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-bold tracking-[-0.01em] text-foreground">
+            <span className="block truncate text-[14px] font-semibold text-foreground">
               {door.title}
             </span>
-            <span className="sl-meta block truncate text-[11px]">
-              {door.detail}
-            </span>
+            <span className="sl-micro block truncate">{door.detail}</span>
           </span>
-          <ChevronRight className="h-4 w-4 flex-none text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight
+            className="h-4 w-4 flex-none text-muted-foreground/60"
+            strokeWidth={1.9}
+          />
         </Link>
       ))}
     </div>
@@ -122,6 +126,14 @@ export default function Home() {
     reload,
   } = usePlanBoard();
   const [games, setGames] = useState<BoardMatch[]>([]);
+  // O que o cabeçalho precisa para dizer o estado real do motor, em vez de um
+  // ponto verde que está sempre aceso.
+  const [boardState, setBoardState] = useState<{
+    unavailable: string[];
+    computedAt: number;
+    loading: boolean;
+    failed: boolean;
+  }>({ unavailable: [], computedAt: 0, loading: true, failed: false });
 
   /**
    * Only what is still being played.
@@ -242,13 +254,35 @@ export default function Home() {
       // it, the list here changes to match it instead of waiting out the
       // saved copy.
       onNewer: (board) => {
-        if (!cancelled) setGames(board.matches);
+        if (cancelled) return;
+        setGames(board.matches);
+        setBoardState({
+          unavailable: board.unavailable,
+          computedAt: board.computedAt,
+          loading: false,
+          failed: false,
+        });
       },
     })
       .then((data) => {
-        if (!cancelled) setGames(data.matches);
+        if (cancelled) return;
+        setGames(data.matches);
+        setBoardState({
+          unavailable: data.unavailable,
+          computedAt: data.computedAt,
+          loading: false,
+          failed: false,
+        });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // Sem quadro não há números, e "Analisados 0 · Hoje 0" seria uma
+        // mentira com ar de facto: zero quer dizer que não há, e aqui o que
+        // houve foi um pedido que não respondeu. O cabeçalho passa a dizer
+        // isso em vez de inventar zeros.
+        if (!cancelled) {
+          setBoardState((atual) => ({ ...atual, loading: false, failed: true }));
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -261,26 +295,48 @@ export default function Home() {
         initial="hidden"
         animate="visible"
         variants={stagger}
-        className="space-y-3 p-4 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0"
+        className="space-y-6"
       >
-        {/* O nome da página fica para quem o ouve, não para quem o vê: a
-            barra de baixo já diz, acesa, em que página se está, e um
-            título a repeti-la é uma linha que não responde a nada. Um
-            leitor de ecrã continua a anunciá-la. */}
-        <h1 className="sr-only">Início</h1>
-        {/* Before anything of their own: somebody is waiting for an answer.
-            This used to be buried inside a challenge's page, which is a page
-            about challenges they are already in. */}
+        {/* O nome da página passou a estar escrito. Estava em sr-only, com o
+            argumento de que a barra de baixo já diz onde se está — mas isso
+            vale para "Início" e não para o que esta página é. */}
+        <motion.div variants={fadeUp}>
+          <HubHeader
+            matches={games}
+            unavailable={boardState.unavailable}
+            computedAt={boardState.computedAt}
+            loading={boardState.loading}
+            failed={boardState.failed}
+          />
+        </motion.div>
+
+        {/* Antes de tudo o que é dele: alguém está à espera de uma resposta. */}
         {invites.length > 0 && (
           <motion.div variants={fadeUp}>
             <PlanInvites invites={invites} onAnswered={reload} />
           </motion.div>
         )}
 
-        {/* The three questions somebody arrives with, in the order they ask
-            them: quanto tenho, o que tenho em mãos, e como é que isto está a
-            correr. The duel used to come first and pushed the day's bet under
-            the fold, so the page opened on a scoreboard. */}
+        {/* Num ecrã grande isto deixa de ser uma coluna esticada: os jogos
+            ficam com dois terços da largura e o que é desta pessoa — a
+            banca, o que o modelo aprendeu com as apostas dela, os desafios —
+            vai para a coluna da direita, que é onde o olho vai depois.
+            Abaixo de xl volta a ser uma pilha, pela mesma ordem. */}
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] xl:items-start">
+        {/* Os jogos primeiro, a banca depois. A página abria no dinheiro, e
+            abrir no dinheiro é o que uma casa de apostas faz: isto é uma
+            ferramenta de análise, e o que ela tem para dizer hoje são os
+            jogos. O desempenho pessoal continua acima da dobra num
+            telemóvel, logo a seguir. */}
+        <motion.div variants={fadeUp} className="min-w-0">
+          <TopGames
+            board={games}
+            loading={boardState.loading}
+            failed={boardState.failed}
+          />
+        </motion.div>
+
+        <div className="min-w-0 space-y-6">
         {board && (
           <motion.div variants={fadeUp}>
             <BankrollHero
@@ -302,19 +358,15 @@ export default function Home() {
           </motion.div>
         )}
 
+        <motion.div variants={fadeUp}>
+          <HomeInsights insights={insights} settled={settled} />
+        </motion.div>
+
         {board && (
           <motion.div variants={fadeUp}>
             <HomeChallenges board={board} news={newsCounts} />
           </motion.div>
         )}
-
-        <motion.div variants={fadeUp}>
-          <TopGames board={games} />
-        </motion.div>
-
-        <motion.div variants={fadeUp}>
-          <HomeInsights insights={insights} settled={settled} />
-        </motion.div>
 
         {rivals.length > 0 && (
           <motion.div variants={fadeUp}>
@@ -325,6 +377,8 @@ export default function Home() {
         <motion.div variants={fadeUp}>
           <HomeDoors />
         </motion.div>
+        </div>
+        </div>
       </motion.div>
     </AppLayout>
   );

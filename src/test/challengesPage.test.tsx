@@ -856,10 +856,20 @@ describe("what there is to back, on the challenge page", () => {
     expect(
       await screen.findByText("Os mais prováveis"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/O mais certo/)).toBeInTheDocument();
-    expect(screen.getByText(/Segundo/)).toBeInTheDocument();
-    expect(screen.getByText(/Terceiro/)).toBeInTheDocument();
-    expect(screen.queryByText(/O menos certo/)).toBeNull();
+
+    // Pela convicção do modelo e não pela hora: o das 10h, que é o primeiro
+    // a jogar-se, é o último da lista. Era também o que não aparecia de
+    // todo — a lista passou a mostrar o dia inteiro até oito jogos.
+    const nomes = screen
+      .getAllByText(/O mais certo|Segundo|Terceiro|O menos certo/)
+      .map((node) => node.textContent);
+
+    expect(nomes).toEqual([
+      "O mais certo",
+      "Segundo",
+      "Terceiro",
+      "O menos certo",
+    ]);
   });
 });
 

@@ -68,6 +68,7 @@ import {
   SHORTLIST_MIN_PCT,
   shortlistOf,
 } from "@/lib/shortlist";
+import { MatchCrests } from "@/components/TeamCrest";
 import { useBoardResults } from "@/hooks/useBoardResults";
 import {
   readCachedBoard,
@@ -287,6 +288,15 @@ function BoardMatchRow({
             de abrir se espera. Estava ao contrário — a seta à esquerda a
             abrir uma vala antes do nome, e três linhas à direita a
             disputar o sítio onde só cabe um número. */}
+        <MatchCrests
+          homeName={match.home_name}
+          homeCrest={match.home_crest}
+          homeTla={match.home_tla}
+          awayName={match.away_name}
+          awayCrest={match.away_crest}
+          awayTla={match.away_tla}
+        />
+
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold leading-snug tracking-[-0.015em] text-foreground">
             {match.home_name} vs {match.away_name}
@@ -342,12 +352,19 @@ function BoardMatchRow({
           )}
         </div>
 
+        {/* Três estados, três cores, e antes era uma.
+            Azul antes do apito, porque é uma probabilidade. Verde depois,
+            se acertou. Apagado se falhou. A cor passa a dizer o que a
+            linha é — previsão ou resultado — que é informação que esta
+            lista não tinha: 85% previsto e 85% acertado liam-se igual. */}
         <div className="flex-none text-right">
           <p
             className={`sl-figure text-[30px] leading-none ${
-              verdict && !verdict.landed
-                ? "text-muted-foreground/70"
-                : "sl-hero-figure sl-hero-figure-green text-[hsl(var(--sl-green))]"
+              !verdict
+                ? "text-[hsl(var(--sl-intel))]"
+                : verdict.landed
+                  ? "text-[hsl(var(--sl-green))]"
+                  : "text-muted-foreground/70"
             }`}
           >
             {match.headline_pct.toFixed(0)}

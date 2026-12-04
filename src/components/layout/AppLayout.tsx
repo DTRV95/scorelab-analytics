@@ -31,9 +31,12 @@ export function AppLayout({ children }: AppLayoutProps) {
             to fight a forced one that no longer exists. And the thumb row
             floats over the page with Início standing proud of it, so the
             last card needs the height of both to clear them. */}
+        {/* A escala de espaçamento é 4 / 8 / 12 / 16 / 24 / 32 / 48, e o ar
+            à volta de uma página são 16 no telemóvel e 24 a partir de md.
+            Eram 12 e 28 com um salto de 32 a 36 no topo. */}
         <main
-          className={`flex-1 px-3 pt-8 sm:px-5 md:px-7 md:pt-9 xl:px-8 ${
-            comBoletim ? "pb-[13rem] lg:pb-28" : "pb-32 md:pb-12"
+          className={`flex-1 px-4 pt-6 md:px-6 md:pt-8 ${
+            comBoletim ? "pb-[13rem] lg:pb-28" : "pb-24 md:pb-12"
           }`}
         >
           {/* Aqui esteve uma camada de !important que, em telemóvel,

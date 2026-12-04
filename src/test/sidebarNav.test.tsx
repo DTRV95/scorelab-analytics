@@ -194,7 +194,12 @@ describe("the thumb row, which on a phone is the whole menu", () => {
     }
   });
 
-  it("puts Início in the middle, where a thumb lands without aiming", () => {
+  it("põe o Início primeiro, como mais um destino entre cinco", () => {
+    // Estava erguido a meio da barra, num disco laranja de 46px com dois
+    // anéis e uma sombra colorida — um botão a sair da barra para cima, por
+    // ser a página para onde tudo volta. Era muito barulho para dizer uma
+    // coisa que se diz acendendo um ícone, e o laranja aceso em todas as
+    // páginas obrigava a inventar outro sinal para "estás aqui".
     renderRow();
 
     const names = screen
@@ -202,18 +207,15 @@ describe("the thumb row, which on a phone is the whole menu", () => {
       .map((link) => link.textContent?.trim());
 
     expect(names).toEqual([
+      "Início",
       "Jogos",
       "Desafios",
-      "Início",
       "Apostas",
       "Ligas",
     ]);
   });
 
   it("marks Início as the page in view only when it is", () => {
-    // It is orange on every page, being the way back rather than one
-    // destination among five — so the colour cannot be what says "estás
-    // aqui", and something else has to.
     render(
       <MemoryRouter initialEntries={["/probability"]}>
         <PlanBoardProvider>

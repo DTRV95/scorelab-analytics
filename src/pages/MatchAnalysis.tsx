@@ -53,6 +53,14 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import {
+  SERIES,
+  barRadius,
+  pct,
+  tooltipProps,
+  xAxisProps,
+  yAxisProps,
+} from "@/lib/chartTheme";
 import { Progress } from "@/components/ui/progress";
 import type {
   AnalysisFixture,
@@ -2153,53 +2161,48 @@ export default function MatchAnalysis() {
                   transition={{ delay: 0.4 }}
                   className="rounded-3xl border border-border bg-card p-5"
                 >
-                  <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Model vs Market Probability
+                  {/* Estava em inglês, numa aplicação que fala português em
+                      todas as outras linhas. */}
+                  <h3 className="sl-sec-eyebrow mb-4">
+                    O modelo contra o mercado
                   </h3>
                   <ResponsiveContainer width="100%" height={chartHeight}>
                     <BarChart data={chartData} layout="vertical">
-                      <XAxis
-                        type="number"
-                        domain={[0, 100]}
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fill: "hsl(215, 20%, 65%)", fontSize: 11 }}
-                      />
+                      {/* Os eixos liam-se a hsl(215 20% 65%) — o cinzento do
+                          tema escuro que já não existe — sobre um cartão
+                          branco, a 11px. E o tooltip era vidro escuro com
+                          contorno ciano e texto branco: desenhado para um
+                          fundo que esta página não tem há muito tempo. */}
+                      <XAxis {...xAxisProps} type="number" domain={[0, 100]} />
                       <YAxis
+                        {...yAxisProps}
                         type="category"
                         dataKey="name"
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fill: "hsl(215, 20%, 65%)", fontSize: 11 }}
                         width={132}
                       />
                       <Tooltip
-                        contentStyle={{
-                          background:
-                            "linear-gradient(180deg, rgba(8,21,36,0.98), rgba(3,9,20,0.995))",
-                          border: "1px solid rgba(190,255,246,0.16)",
-                          borderRadius: 16,
-                          boxShadow:
-                            "0 22px 58px -28px rgba(0,0,0,0.78)",
-                          color: "rgba(255,255,255,0.88)",
-                          fontSize: 12,
-                        }}
-                        labelStyle={{ color: "rgba(226,255,251,0.62)" }}
-                        itemStyle={{ color: "rgba(255,255,255,0.86)" }}
+                        {...tooltipProps}
+                        formatter={(value: number, name: string) => [
+                          pct(value, 1),
+                          name,
+                        ]}
                       />
+                      {/* Azul o que o modelo diz, cinzento aquilo contra que
+                          se mede. Era verde contra azul-escuro, e o verde
+                          dizia que a barra do modelo era a boa notícia. */}
                       <Bar
                         dataKey="model"
-                        fill="hsl(142, 71%, 45%)"
-                        radius={[0, 6, 6, 0]}
+                        fill={SERIES.modelo}
+                        radius={barRadius.horizontal}
                         barSize={12}
-                        name="Model"
+                        name="Modelo"
                       />
                       <Bar
                         dataKey="implied"
-                        fill="hsl(222, 30%, 25%)"
-                        radius={[0, 6, 6, 0]}
+                        fill={SERIES.mercado}
+                        radius={barRadius.horizontal}
                         barSize={12}
-                        name="Market"
+                        name="Mercado"
                       />
                     </BarChart>
                   </ResponsiveContainer>

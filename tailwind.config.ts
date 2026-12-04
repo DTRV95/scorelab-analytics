@@ -14,6 +14,18 @@ export default {
       },
     },
     extend: {
+      // As duas letras da casa estavam escritas à mão em três utilitários de
+      // CSS e em mais lado nenhum, o que queria dizer que `font-sans` do
+      // Tailwind não era a fonte desta aplicação — era a do sistema. Agora é.
+      fontFamily: {
+        sans: ["'Schibsted Grotesk Variable'", "system-ui", "sans-serif"],
+        display: [
+          "'Archivo Variable'",
+          "'Schibsted Grotesk Variable'",
+          "system-ui",
+          "sans-serif",
+        ],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -24,7 +36,17 @@ export default {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
           glow: "hsl(var(--primary-glow))",
+          // Laranja a servir de texto sobre superfície clara. O enchimento
+          // não passa o contraste e este passa; sem um nome, cada página
+          // escrevia o seu próprio hsl() à mão.
+          ink: "hsl(var(--primary-ink))",
         },
+        // A cor da probabilidade, da previsão, do que o modelo diz. Tinha de
+        // ter um nome em Tailwind, senão continuava a escrever-se
+        // text-[hsl(var(--sl-intel))] em cada sítio.
+        intel: "hsl(var(--sl-intel))",
+        // Resultado já acontecido e positivo. Não é "probabilidade alta".
+        success: "hsl(var(--sl-green))",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
@@ -69,6 +91,15 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // A curva de movimento da casa: parte depressa, assenta devagar. Estava
+      // escrita como ease-[cubic-bezier(0.2,0.8,0.2,1)] nos sítios onde se
+      // usa, e o Tailwind avisava em cada build que essa forma é ambígua —
+      // "matches multiple utilities" — porque não sabe que tipo de valor lhe
+      // está a ser dado. Com nome, sabe, o aviso desaparece, e a curva passa
+      // a poder mudar num sítio só.
+      transitionTimingFunction: {
+        snap: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
@@ -78,45 +109,18 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "fade-in": {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in-up": {
-          from: { opacity: "0", transform: "translateY(20px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "slide-in-right": {
-          from: { opacity: "0", transform: "translateX(20px)" },
-          to: { opacity: "1", transform: "translateX(0)" },
-        },
-        "pulse-glow": {
-          "0%, 100%": { boxShadow: "0 0 20px 0 hsla(142, 71%, 45%, 0.1)" },
-          "50%": { boxShadow: "0 0 40px 8px hsla(142, 71%, 45%, 0.2)" },
-        },
-        "shimmer": {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
-        "scale-in": {
-          from: { opacity: "0", transform: "scale(0.95)" },
-          to: { opacity: "1", transform: "scale(1)" },
-        },
-        "glow-pulse": {
-          "0%, 100%": { opacity: "0.4" },
-          "50%": { opacity: "1" },
-        },
+        // Sete saíram daqui: fade-in, fade-in-up, slide-in-right, scale-in,
+        // pulse-glow, shimmer e glow-pulse. Nenhuma era usada por componente
+        // nenhum — contei `animate-*` em todo o src e deu zero para as sete.
+        // A pulse-glow pintava um halo num verde (142 71% 45%) que não é
+        // token desta aplicação: era o verde do tema escuro que já não
+        // existe. O movimento que a aplicação usa é framer-motion e as
+        // transições do próprio CSS; as do accordion ficam porque o
+        // componente do shadcn depende delas.
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-in": "fade-in 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards",
-        "fade-in-up": "fade-in-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards",
-        "slide-in-right": "slide-in-right 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards",
-        "pulse-glow": "pulse-glow 3s ease-in-out infinite",
-        "shimmer": "shimmer 2s linear infinite",
-        "scale-in": "scale-in 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards",
-        "glow-pulse": "glow-pulse 2s ease-in-out infinite",
       },
     },
   },
