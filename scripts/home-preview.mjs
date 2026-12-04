@@ -37,11 +37,46 @@ const DIST = "dist";
    do dia. Os lambdas, as probabilidades e os cantos esperados são o que o
    ScoreLab diz hoje — nada aqui foi inventado nem arredondado.
 
-   O que falta são os emblemas: a passagem do `crest` para a frente é desta
-   mesma sessão e ainda não foi para produção, logo o quadro guardado não os
-   tem. As capturas mostram o recuo por sigla, que é o que a aplicação faz
-   hoje quando a fonte não traz emblema.
+   Os emblemas tambem sao reais: os URLs e as siglas vem do mesmo quadro, que
+   desde esta sessao ja os traz — 115 em 115 jogos. Servem-se de
+   crests.football-data.org, um CDN sem chave.
+
+   Este contentor nao chega a esse CDN (nem a nenhum host externo), por isso
+   NAS CAPTURAS tiradas aqui as imagens falham e desenha-se o recuo: a sigla
+   de tres letras num disco. Em producao carregam. O que se ve nas capturas e
+   o caminho de recuo a funcionar, nao o que o utilizador vai ver.
 --------------------------------------------------------------------------- */
+
+/** Equipa -> [URL do emblema, sigla]. Copiado do quadro em producao. */
+const EMBLEMAS = Object.fromEntries(
+  [
+  ["Telstar", "1912", "TEL"],
+  ["Groningen", "677", "GRO"],
+  ["Bayern", "5", "FCB"],
+  ["SC Paderborn", "29", "SCP"],
+  ["Toulouse", "511", "TOU"],
+  ["PSG", "524", "PSG"],
+  ["Bologna", "103", "BOL"],
+  ["Roma", "100", "ROM"],
+  ["Sheffield Utd", "356", "SHE"],
+  ["West Ham", "563", "WHU"],
+  ["Alavés", "263", "ALA"],
+  ["Espanyol", "80", "ESP"],
+  ["Sporting CP", "498", "SPO"],
+  ["Marítimo", "5575", "CSM"],
+  ["Watford", "346", "WAT"],
+  ["Millwall", "384", "MIL"],
+  ["Bolton", "60", "BOL"],
+  ["Blackburn", "59", "BLA"],
+  ["Middlesbrough", "343", "MID"],
+  ["Derby County", "342", "DER"],
+  ["Bristol City", "387", "BRI"],
+  ["Swansea", "72", "SWA"]
+  ].map(([nome, id, tla]) => [
+    nome,
+    [`https://crests.football-data.org/${id}.png`, tla],
+  ]),
+);
 const JOGOS_REAIS = [
   ["Eredivisie", "Telstar", "Groningen", "2026-12-04T19:00:00Z", "Ambas Marcam", 73.1, 70.6, 2.5, 46.3, "Média", 1.742, 2.07, 3.812, 10.33, 558812],
   ["Bundesliga", "Bayern", "SC Paderborn", "2026-12-04T19:30:00Z", "1X", 85.4, 71.7, 13.7, 41.7, "Baixa", 2.631, 0.806, 3.437, 10.39, 565882],
@@ -63,7 +98,10 @@ const JOGOS_REAIS = [
     fixture_id, league, home_name, away_name, kickoff, headline_market,
     headline_pct, league_pct, edge_pp, amostra_pct, amostra_label,
     lambda_casa, lambda_fora, total_golos_esperados, total_cantos_esperados,
-    home_crest: null, home_tla: null, away_crest: null, away_tla: null,
+    home_crest: EMBLEMAS[home_name]?.[0] ?? null,
+    home_tla: EMBLEMAS[home_name]?.[1] ?? null,
+    away_crest: EMBLEMAS[away_name]?.[0] ?? null,
+    away_tla: EMBLEMAS[away_name]?.[1] ?? null,
     mercados: [],
   }),
 );

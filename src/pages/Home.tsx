@@ -1,101 +1,64 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BarChart3,
-  ChevronRight,
-  Gauge,
-  Globe,
-  Percent,
-  Trophy,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { BankrollHero } from "@/components/BankrollHero";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
 import { HubHeader } from "@/components/HubHeader";
 import { PlanInvites } from "@/components/PlanInvites";
-import { HomeRivals } from "@/components/HomeRivals";
 import { TopGames } from "@/components/TopGames";
 import { MARKET_LABELS } from "@/components/ProbabilityBreakdown";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlanBoard } from "@/hooks/usePlanBoard";
 import { homeInsights } from "@/lib/homeInsights";
 import { canonicalMarket } from "@/lib/marketNames";
-import { newsByPlan, planNews } from "@/lib/planNews";
-import { rivalries } from "@/lib/rivals";
 import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
 import { type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fadeUp, stagger } from "@/lib/motion";
 
-/** Where else there is to go, for the pages nothing above leads to. */
+/**
+ * As páginas que a barra de baixo não abre.
+ *
+ * Eram quatro cartões numa grelha, e dois deles — Desafios e Ligas — são
+ * destinos que o polegar já tem a um toque: um atalho para onde a navegação
+ * já leva é espaço gasto a dizer a mesma coisa duas vezes.
+ *
+ * Ficam os que num telemóvel não se alcançam de mais lado nenhum. A banca
+ * abre-se do saldo no topo a partir de `sm`, mas num telemóvel o saldo não
+ * está lá — por isso entra aqui.
+ */
 const DOORS = [
-  {
-    to: "/desafios",
-    icon: Trophy,
-    title: "Desafios",
-    detail: "Começar",
-  },
-  // Short on purpose: two to a row on a phone, and a title cut off mid-word
-  // is a door with no sign on it.
-  { to: "/ligas", icon: Globe, title: "Ligas", detail: "O que dão" },
-  {
-    to: "/accuracy",
-    icon: Gauge,
-    title: "Acerto",
-    detail: "Do modelo",
-  },
-  {
-    to: "/dashboard/analises",
-    icon: BarChart3,
-    // "Guardadas" was left over from when this page held saved analyses.
-    // What it holds is every bet, by market, by price and by day.
-    title: "Análises",
-    detail: "Em detalhe",
-  },
+  { to: "/bankroll", title: "Banca" },
+  { to: "/dashboard/analises", title: "Análises" },
+  { to: "/accuracy", title: "Acerto do modelo" },
+  { to: "/cantos", title: "Cantos" },
 ];
 
 /**
- * As portas para o resto da aplicação.
+ * As portas, em texto.
  *
- * Um bloco dividido por fios: continuam a ser quatro sítios, não são quatro
- * objectos. O ícone perdeu o laranja — quatro ícones laranja numa grelha é
- * cor a decorar, e a cor da marca não é para apontar para links.
+ * Eram quatro cartões de sessenta pixels de altura numa grelha de dois por
+ * dois: cento e vinte pixels de página para quatro links. São quatro links.
  */
 function HomeDoors() {
   return (
-    <div className="sl-card grid grid-cols-2 overflow-hidden">
-      {DOORS.map((door, index) => (
+    <nav
+      aria-label="Outras páginas"
+      className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4"
+    >
+      {DOORS.map((door) => (
         <Link
           key={door.to}
           to={door.to}
-          className={cn(
-            "sl-tap group flex min-h-[60px] items-center gap-3 px-4 py-3 transition-colors hover:bg-[hsl(var(--card-hover))]",
-            index % 2 === 0 && "border-r border-border",
-            index > 1 && "border-t border-border",
-          )}
+          className="sl-tap text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <door.icon
-            className="h-[17px] w-[17px] flex-none text-muted-foreground"
-            strokeWidth={1.9}
-          />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-semibold text-foreground">
-              {door.title}
-            </span>
-            <span className="sl-micro block truncate">{door.detail}</span>
-          </span>
-          <ChevronRight
-            className="h-4 w-4 flex-none text-muted-foreground/60"
-            strokeWidth={1.9}
-          />
+          {door.title}
         </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 
@@ -176,29 +139,20 @@ export default function Home() {
     [liveMembers, user?.id],
   );
 
-  // Read once per visit to this page. Leaving a challenge unmounts the home
-  // page and coming back mounts it again, so a challenge opened a moment ago
-  // has already stopped being news by the time this is read next.
-  const since = useMemo(() => seenByPlan(user?.id ?? ""), [user?.id]);
-
-  const news = useMemo(
+  /**
+   * O quadro é de ontem ou mais velho.
+   *
+   * Corre uma vez por noite. Vinte horas depois de ter corrido, já houve um
+   * dia de jogos e de notícias que ele não viu — e as probabilidades que
+   * está a mostrar são as de antes disso. Quem está a decidir onde apostar
+   * tem de saber qual dos dois casos é.
+   */
+  const stale = useMemo(
     () =>
-      planNews({
-        userId: user?.id ?? "",
-        members: liveMembers,
-        bets: liveAllBets,
-        funds: liveFunds,
-        since,
-      }),
-    [user?.id, liveMembers, liveAllBets, liveFunds, since],
+      boardState.computedAt > 0 &&
+      Date.now() - boardState.computedAt > 20 * 60 * 60 * 1000,
+    [boardState.computedAt],
   );
-
-  const rivals = useMemo(
-    () => rivalries(user?.id ?? "", livePlans, liveMembers, liveAllBets, liveFunds),
-    [user?.id, livePlans, liveMembers, liveAllBets, liveFunds],
-  );
-
-  const newsCounts = useMemo(() => newsByPlan(news), [news]);
 
   /** Bets placed and not yet settled, which no total can account for yet. */
   const openBets = useMemo(
@@ -333,6 +287,7 @@ export default function Home() {
             board={games}
             loading={boardState.loading}
             failed={boardState.failed}
+            stale={stale}
           />
         </motion.div>
 
@@ -351,8 +306,6 @@ export default function Home() {
               // salto que ninguém ganhou a meio.
               startingBankroll={started + balance.added}
               bets={[...bets, ...looseBets]}
-              challenges={balance.runningCount}
-              finished={balance.finishedCount}
               openBets={openBets}
             />
           </motion.div>
@@ -364,13 +317,7 @@ export default function Home() {
 
         {board && (
           <motion.div variants={fadeUp}>
-            <HomeChallenges board={board} news={newsCounts} />
-          </motion.div>
-        )}
-
-        {rivals.length > 0 && (
-          <motion.div variants={fadeUp}>
-            <HomeRivals rivalries={rivals} news={news} />
+            <HomeChallenges board={board} />
           </motion.div>
         )}
 
