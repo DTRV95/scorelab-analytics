@@ -249,7 +249,11 @@ describe("the games on the home page", () => {
       })),
     );
 
-  it("shows the three the model is surest about, not the next three to kick off", async () => {
+  it("lista o dia pela convicção do modelo, não pela hora de início", async () => {
+    // Eram três por dia, e o quarto jogo não aparecia. A página inicial
+    // passou a responder primeiro a "o que há hoje", por isso lista o dia
+    // inteiro até oito — mas a ORDEM continua a ser a conclusão do modelo
+    // e não o relógio, que era o que este teste sempre guardou.
     served([
       match(1, "Quase certo", 91, 1, 18),
       match(2, "Daqui a pouco", 54, 1, 10),
@@ -260,16 +264,23 @@ describe("the games on the home page", () => {
     setBoard([plan("p2", "Um mês perfeito", null)], [bet("p2", "green")]);
     renderHome();
 
-    expect(await screen.findByText(/Quase certo/)).toBeInTheDocument();
-    expect(screen.getByText(/Muito provável/)).toBeInTheDocument();
-    expect(screen.getByText(/Provável/)).toBeInTheDocument();
-    // Kicking off first is not the same as being worth backing.
-    expect(screen.queryByText(/Daqui a pouco/)).toBeNull();
+    expect(await screen.findByText("Quase certo")).toBeInTheDocument();
+
+    const nomes = screen
+      .getAllByText(/Quase certo|Muito provável|Provável|Daqui a pouco/)
+      .map((node) => node.textContent);
+
+    expect(nomes).toEqual([
+      "Quase certo",
+      "Muito provável",
+      "Provável",
+      "Daqui a pouco",
+    ]);
   });
 
-  it("keeps each day's three behind that day, instead of one list for the week", async () => {
-    // Three strongest of the whole week, on a Monday, is three games on
-    // Saturday — and nothing at all about today.
+  it("keeps each day's games behind that day, instead of one list for the week", async () => {
+    // Os mais fortes da semana inteira, numa segunda-feira, são jogos de
+    // sábado — e nada sobre hoje.
     const later = new Date();
     later.setDate(later.getDate() + 2);
 
@@ -281,15 +292,26 @@ describe("the games on the home page", () => {
     setBoard([plan("p2", "Um mês perfeito", null)], [bet("p2", "green")]);
     renderHome();
 
-    expect(await screen.findByText(/Amanhã vs Rival/)).toBeInTheDocument();
-    expect(screen.queryByText(/Noutro dia/)).toBeNull();
+    // A casa e a visitante estão em linhas separadas, como numa aplicação
+    // de resultados, por isso o nome procura-se sozinho e não como "X vs Y".
+    // E só dentro das LIGAÇÕES: "Amanhã" é também o nome do separador do
+    // dia, e procurá-lo no ecrã inteiro encontrava os dois.
+    const equipas = () =>
+      screen
+        .getAllByRole("link")
+        .map((link) => link.textContent ?? "")
+        .join(" ");
+
+    await screen.findByRole("button", { name: dayLabels(later).short });
+    expect(equipas()).toContain("Amanhã");
+    expect(equipas()).not.toContain("Noutro dia");
 
     fireEvent.click(
       screen.getByRole("button", { name: dayLabels(later).short }),
     );
 
-    expect(await screen.findByText(/Noutro dia/)).toBeInTheDocument();
-    expect(screen.queryByText(/Amanhã vs Rival/)).toBeNull();
+    expect(equipas()).toContain("Noutro dia");
+    expect(equipas()).not.toContain("Amanhã");
   });
 
   it("asks for the board itself when nothing has stored one", async () => {

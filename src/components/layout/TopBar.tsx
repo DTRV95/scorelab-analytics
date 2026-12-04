@@ -1,30 +1,42 @@
-import { Download, LogOut, Search, Sparkles, User } from "lucide-react";
+import { Download, LogOut, Search, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { downloadScoreLabExport } from "@/lib/exportData";
 import { OPEN_COMMAND_CENTER_EVENT } from "@/components/ScoreLabCommandCenter";
+import { Wordmark } from "@/components/Wordmark";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlanBoard } from "@/hooks/usePlanBoard";
 import { useScrolled } from "@/hooks/useScrolled";
 import { cn } from "@/lib/utils";
 
+// Com cêntimos. Arredondar aos euros deixava a barra mais limpa e mudava o
+// que o número diz: uma banca de 22,40 € não é 22 €, e quem a segue segue-a
+// ao cêntimo.
 const eur = new Intl.NumberFormat("pt-PT", {
   style: "currency",
   currency: "EUR",
 });
 
+/**
+ * O cabeçalho.
+ *
+ * Era um degradê laranja a toda a largura, em todas as páginas, com um brilho
+ * radial por cima, um fio escuro por baixo e uma sombra laranja — mais um
+ * saldo dentro de uma pílula preta e um botão branco com o laranja da casa
+ * por dentro. Isso é a barra de uma casa de apostas, e estava por cima de
+ * tudo o que esta aplicação mostra.
+ *
+ * Agora é a superfície da aplicação com um fio por baixo: a marca à esquerda,
+ * e à direita o que se faz a partir daqui. O laranja saiu do cabeçalho e
+ * ficou onde serve — na acção e no sítio onde se está.
+ *
+ * O saldo fica, mas calado e só a partir de `sm`. Num telemóvel está no
+ * cartão de desempenho do Início, e tirá-lo daqui sem o pôr em lado nenhum
+ * seria esconder uma coisa que as pessoas abrem a aplicação para ver.
+ */
 export function TopBar() {
   const { signOut } = useAuth();
   const navigate = useNavigate();
-  // Everything this account has: every challenge — the ones already finished
-  // included — plus what the bets made outside them returned. It used to be
-  // only the challenges still running, so money in a finished one vanished
-  // from the bar and a loose bet never reached it at all.
-  //
-  // Tapping it opens the bankroll page, which breaks the figure apart. It is
-  // the way in from a phone, where the thumb row has no room for it — and the
-  // number itself is the obvious thing to tap to see where it came from.
   const { balance, loading } = usePlanBoard();
-  // Assim que há página a passar por baixo, a barra encolhe e ganha peso.
   const scrolled = useScrolled();
 
   const openCommandCenter = () => {
@@ -32,93 +44,66 @@ export function TopBar() {
   };
 
   const handleSignOut = async () => {
-    // Leave the protected area first so ProtectedRoute never sees the
-    // signed-out state and bounces the user to /login.
+    // Sair da área protegida primeiro, para o ProtectedRoute nunca ver o
+    // estado de sessão terminada e atirar a pessoa para /login.
     navigate("/");
     await signOut();
   };
 
   const iconButton =
-    "inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white/90 transition hover:bg-white/15 hover:text-white";
+    "inline-flex h-10 w-10 flex-none items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 
   return (
-    <header
-      data-scrolled={scrolled}
-      className="sl-topbar px-3 sm:px-5 md:px-6"
-    >
-      <div
-        className={cn(
-          "flex items-center justify-between gap-2 transition-[height] duration-300 ease-snap sm:gap-4",
-          scrolled ? "h-12 sm:h-14" : "h-14 sm:h-16",
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <Link
-            to="/dashboard"
-            className="sl-tap flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-white/15 text-sm font-black text-white lg:hidden"
-          >
-            SL
-          </Link>
+    <header data-scrolled={scrolled} className="sl-topbar px-4 md:px-6">
+      <div className="flex h-14 items-center justify-between gap-3">
+        <Link to="/dashboard" className="sl-tap flex-none lg:hidden">
+          <Wordmark size={19} />
+        </Link>
 
+        <button
+          type="button"
+          onClick={openCommandCenter}
+          title="Pesquisar (Ctrl K)"
+          className="sl-tap hidden h-10 min-w-0 items-center gap-2 rounded-lg border border-border bg-[hsl(var(--sl-surface))] px-3 text-[13px] text-muted-foreground transition-colors hover:border-muted-foreground/35 hover:text-foreground sm:flex sm:w-56 md:w-72"
+        >
+          <Search className="h-4 w-4 flex-none" strokeWidth={1.9} />
+          <span className="truncate">Pesquisar equipa, liga, mercado…</span>
+        </button>
+
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={openCommandCenter}
-            title="Pesquisar (Ctrl K)"
-            className={`${iconButton} sm:hidden`}
+            title="Pesquisar"
+            className={cn(iconButton, "sm:hidden")}
           >
-            <Search className="h-[18px] w-[18px]" strokeWidth={2} />
+            <Search className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
 
-          <button
-            type="button"
-            onClick={openCommandCenter}
-            className="sl-tap hidden h-9 min-w-0 items-center gap-2 rounded-lg bg-white/15 px-3 text-sm text-white/90 transition hover:bg-white/20 sm:flex sm:w-56 md:w-72"
-            title="Pesquisar (Ctrl K)"
-          >
-            <Search className="h-4 w-4 flex-none" strokeWidth={2} />
-            <span className="truncate">Pesquisar equipa, liga, mercado...</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1.5 sm:gap-2">
           <Link
             to="/bankroll"
             title="O teu saldo, em tudo"
-            className="flex h-9 flex-none items-center gap-1.5 rounded-full bg-black/20 pl-1 pr-2.5 text-white transition hover:bg-black/30 sm:pr-3"
+            className="sl-tap hidden h-10 items-center rounded-lg px-2.5 transition-colors hover:bg-muted sm:flex"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
-              <User className="h-3.5 w-3.5" strokeWidth={2} />
-            </span>
-            <span className="font-mono-data text-[13px] font-semibold">
-              {/* A dash until it is known: a euro figure that appears as zero
-                  and then jumps reads as money lost for as long as it is on
-                  screen. */}
+            {/* Um travessão até se saber: um valor em euros que aparece a
+                zero e depois salta lê-se como dinheiro perdido durante o
+                tempo que está no ecrã. */}
+            <span className="font-mono-data text-[14px] font-semibold text-foreground">
               {loading ? "—" : eur.format(balance.total)}
             </span>
-          </Link>
-
-          <Link
-            to="/probability"
-            // Branco com o laranja da casa por cima. Era verde — a cor de
-            // confirmar — sobre uma barra laranja, que era o único choque
-            // de cor da aplicação.
-            className="sl-tap inline-flex h-9 flex-none items-center gap-1.5 rounded-[12px] bg-white px-3 text-[13px] font-bold text-[hsl(14_92%_42%)] shadow-[0_2px_8px_-2px_hsla(14,90%,24%,0.45)] transition hover:bg-white/90 sm:px-4"
-          >
-            <Sparkles className="h-4 w-4" strokeWidth={2} />
-            <span className="hidden sm:inline">Analisar</span>
           </Link>
 
           <button
             type="button"
             onClick={downloadScoreLabExport}
             title="Exportar dados"
-            className={`${iconButton} hidden md:inline-flex`}
+            className={cn(iconButton, "hidden md:inline-flex")}
           >
-            <Download className="h-[18px] w-[18px]" strokeWidth={2} />
+            <Download className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
 
           <Link to="/settings" title="O teu perfil" className={iconButton}>
-            <User className="h-[18px] w-[18px]" strokeWidth={2} />
+            <User className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </Link>
 
           <button
@@ -127,7 +112,7 @@ export function TopBar() {
             title="Terminar sessão"
             className={iconButton}
           >
-            <LogOut className="h-[18px] w-[18px]" strokeWidth={2} />
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.9} />
           </button>
         </div>
       </div>

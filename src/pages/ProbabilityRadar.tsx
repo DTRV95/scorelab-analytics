@@ -361,9 +361,9 @@ function BoardMatchRow({
           <p
             className={`sl-figure text-[30px] leading-none ${
               !verdict
-                ? "sl-hero-figure sl-hero-figure-intel text-[hsl(var(--sl-intel))]"
+                ? "text-[hsl(var(--sl-intel))]"
                 : verdict.landed
-                  ? "sl-hero-figure sl-hero-figure-green text-[hsl(var(--sl-green))]"
+                  ? "text-[hsl(var(--sl-green))]"
                   : "text-muted-foreground/70"
             }`}
           >

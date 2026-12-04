@@ -52,9 +52,74 @@ describe("semântica das cores", () => {
     expect(css).toMatch(/\.sl-meter\[data-verdict="miss"\]::before[\s\S]{0,220}--destructive/);
   });
 
-  it("há um halo azul para probabilidades e um verde para resultados", () => {
-    expect(css).toContain(".sl-hero-figure-intel");
-    expect(css).toContain(".sl-hero-figure-green");
+  it("não há cor semântica no fundo de uma secção inteira", () => {
+    // Uma secção tinha um painel pintado da sua própria cor por baixo de
+    // tudo — laranja, azul, verde ou âmbar, a 15%. Quatro manchas de cor
+    // numa página é uma página aos quadrados, e cor de fundo não é
+    // significado: é decoração com um argumento. Uma secção passou a ser o
+    // que sempre foi na tipografia — título, espaço, conteúdo.
+    expect(css).not.toMatch(/\.sl-sec\[data-tone=/);
+  });
+});
+
+describe("decoração", () => {
+  // As dez regras de rejeição do guia visual, em forma de teste. Cada uma
+  // destas existiu nesta folha e foi removida; o teste é a cerca.
+  const codigo = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("não há degradês decorativos", () => {
+    // Sobra um linear-gradient: o da .sl-meter, que é o enchimento
+    // proporcional de uma linha — é o dado, desenhado. E o do esqueleto,
+    // que é o brilho a atravessar enquanto a coisa não chega.
+    const degrades = [...codigo.matchAll(/(linear|radial|conic)-gradient/g)];
+    const permitidos = (codigo.match(/linear-gradient/g) ?? []).length;
+
+    expect(degrades.length).toBe(permitidos);
+    expect(codigo).not.toContain("radial-gradient");
+    expect(codigo).not.toContain("conic-gradient");
+  });
+
+  it("não há texturas nem imagens de fundo", () => {
+    // Havia uma camada de ruído em SVG por trás de toda a aplicação, e
+    // outra por cima do bloco escuro.
+    expect(codigo).not.toContain("feTurbulence");
+    expect(codigo).not.toContain("data:image/svg+xml");
+  });
+
+  it("não há sombras coloridas", () => {
+    // Uma sombra é a ausência de luz e não tem cor própria. As que havia
+    // eram laranja, azul e verde, por baixo de botões e painéis da mesma
+    // cor — um brilho a fingir-se de sombra.
+    const sombras = [...codigo.matchAll(/box-shadow:[^;]+;/g)].map(
+      (achado) => achado[0],
+    );
+
+    for (const sombra of sombras) {
+      expect(sombra, "sombra com cor de marca").not.toMatch(
+        /--primary|--sl-intel|--sl-green|--warning|--destructive/,
+      );
+    }
+  });
+
+  it("o fundo da aplicação é uma cor e nada mais", () => {
+    const corpo = codigo.slice(codigo.indexOf("  body {"), codigo.indexOf("  h1,"));
+    expect(corpo).not.toContain("background-image");
+    expect(corpo).not.toContain("animation");
+  });
+
+  it("não há animação permanente", () => {
+    // Uma só, e é o esqueleto do que está a chegar: enquanto está no ecrã,
+    // há alguma coisa a caminho. A outra era luz a derivar por trás de toda
+    // a aplicação, 34 segundos em ciclo, para sempre.
+    const infinitas = [...codigo.matchAll(/animation:[^;]*infinite[^;]*;/g)].map(
+      (achado) => achado[0],
+    );
+
+    for (const animacao of infinitas) {
+      expect(animacao, "animação infinita que não é um esqueleto").toMatch(
+        /sl-shimmer|sl-route-progress/,
+      );
+    }
   });
 });
 
@@ -70,19 +135,33 @@ describe("modo escuro", () => {
     const claro = nomes(bloco("  :root {"));
     const escuro = nomes(bloco("  .dark {"));
 
-    // O --radius e o gradiente de luz não mudam com o modo; tudo o resto sim.
+    // Três não mudam com o modo, e cada um tem a sua razão:
+    //
+    //   --radius            uma medida, não uma cor
+    //   --sl-*-on-nav       o verde e o vermelho escritos por cima do bloco
+    //                       Midnight, que é escuro nos dois modos — se
+    //                       seguissem o tema, o verde de papel acabava sobre
+    //                       azul-noite, onde não se lê
     const semPar = [...claro].filter(
-      (token) => !escuro.has(token) && token !== "--radius",
+      (token) =>
+        !escuro.has(token) && token !== "--radius" && !token.endsWith("-on-nav"),
     );
     expect(semPar).toEqual([]);
   });
 
-  it("as superfícies com luz branca escrita à mão têm versão escura", () => {
-    // Um fio branco a 95% no topo de um cartão é o que o faz parecer pousado
-    // sobre papel. Sobre um cartão a 11% de luminosidade é um risco.
-    for (const primitiva of [".sl-card", ".sl-raised", ".sl-sec", ".sl-mark"]) {
-      expect(css).toContain(`.dark ${primitiva}`);
-    }
+  it("as superfícies saem de tokens e não de luz escrita à mão", () => {
+    // Eram precisos oito blocos `.dark` a corrigir realces — um fio branco a
+    // 95% no topo de cada superfície, que sobre um cartão a 11% de
+    // luminosidade é um risco e não um realce. Sem esses realces, as
+    // superfícies trocam-se sozinhas e não há nada a corrigir.
+    const primitivas = css.slice(
+      css.indexOf("  .sl-card {"),
+      css.indexOf("  .sl-board {"),
+    );
+
+    expect(primitivas).not.toContain("hsla(0, 0%, 100%");
+    expect(primitivas).toContain("hsl(var(--card))");
+    expect(primitivas).toContain("hsl(var(--border))");
   });
 });
 

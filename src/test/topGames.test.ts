@@ -37,8 +37,8 @@ function past(pct: number): BoardMatch {
 }
 
 describe("the strongest games of each day", () => {
-  it("keeps three per day, the three the model is surest of", () => {
-    // Deliberately out of order: the list is a finding, not a clock.
+  it("ordena o dia pela convicção do modelo, não pelo relógio", () => {
+    // Fora de ordem de propósito: a lista é uma conclusão, não um horário.
     const days = topByDay([
       game(61, { hour: 10 }),
       game(88, { hour: 16 }),
@@ -48,8 +48,29 @@ describe("the strongest games of each day", () => {
 
     expect(days).toHaveLength(1);
     expect(days[0].items.map((item) => item.headline_pct)).toEqual([
-      88, 80, 74,
+      88, 80, 74, 61,
     ]);
+  });
+
+  it("corta nos oito e diz quantos o dia tem ao todo", () => {
+    // Eram três. Três responde a "em que aposto hoje", e a página inicial
+    // passou a ter de responder primeiro a "o que há hoje" — que é outra
+    // pergunta. O total vai ao lado do título para o corte não esconder o
+    // tamanho do dia.
+    const days = topByDay(
+      Array.from({ length: 12 }, (_, index) => game(90 - index, { hour: 12 })),
+    );
+
+    expect(days[0].items).toHaveLength(8);
+    expect(days[0].total).toBe(12);
+    expect(days[0].items.at(-1)?.headline_pct).toBe(83);
+  });
+
+  it("respeita um limite dado à mão", () => {
+    const days = topByDay([game(61), game(88), game(74)], 2);
+
+    expect(days[0].items.map((item) => item.headline_pct)).toEqual([88, 74]);
+    expect(days[0].total).toBe(3);
   });
 
   it("splits the days, soonest first", () => {

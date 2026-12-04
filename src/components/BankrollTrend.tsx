@@ -86,7 +86,7 @@ export function TrendChart({
   startingBankroll: number;
   bets: PlanBet[];
   height?: number;
-  /** Desenhada por cima do marcador escuro, e não de um cartão branco. */
+  /** Desenhada por cima do bloco escuro, e não de um cartão branco. */
   onDark?: boolean;
 }) {
   const points = drawable(bankrollTrend(startingBankroll, bets));
@@ -97,13 +97,24 @@ export function TrendChart({
 
   const { low, high } = trendRange(points, startingBankroll);
 
-  // A linha e a grelha mudam com o chão: a grelha cinzenta clara do papel,
-  // posta sobre azul-noite, era mais clara do que o próprio azul.
+  // A linha segue o resultado, e não a marca.
   //
-  // O laranja claro era um hsl() escrito à mão e é exactamente o que o token
-  // --primary-glow já guarda — que é também o laranja que a marca usa quando
-  // precisa de se levantar de um fundo escuro.
-  const linha = onDark ? "hsl(var(--primary-glow))" : "hsl(var(--primary))";
+  // Era laranja — a cor da marca — numa linha que diz se a banca subiu ou
+  // desceu. Isso é precisamente um resultado já acontecido, que é o único
+  // sítio onde o verde e o vermelho desta aplicação significam alguma coisa.
+  // Laranja ali não dizia nada; verde e vermelho dizem tudo sem uma palavra.
+  //
+  // Sobre o azul-noite, o verde e o vermelho de papel não se lêem: são os
+  // tons claros das mesmas cores, que é o que o modo escuro já guarda.
+  const subiu = points[points.length - 1].bankroll >= points[0].bankroll;
+  const cor = onDark
+    ? subiu
+      ? "--sl-green-on-nav"
+      : "--sl-red-on-nav"
+    : subiu
+      ? "--sl-green"
+      : "--destructive";
+  const linha = `hsl(var(${cor}))`;
   const grelha = onDark ? "hsla(0, 0%, 100%, 0.09)" : gridProps.stroke;
 
   return (
