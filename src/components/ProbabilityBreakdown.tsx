@@ -106,10 +106,8 @@ export function ProbabilityBreakdown({
   onPick,
   verdicts,
   heading,
-  responsiveSummary = false,
 }: {
   data: ProbabilityResult;
-  responsiveSummary?: boolean;
   /**
    * Dado, cada mercado passa a ser um botão que o leva para o boletim.
    *
@@ -147,11 +145,7 @@ export function ProbabilityBreakdown({
     <div className="space-y-5">
       <div
         className={`grid gap-2 ${
-          responsiveSummary
-            ? data.total_cantos_esperados != null
-              ? "grid-cols-2 sm:grid-cols-4"
-              : "grid-cols-2 sm:grid-cols-3"
-            : data.total_cantos_esperados != null ? "grid-cols-4" : "grid-cols-3"
+          data.total_cantos_esperados != null ? "grid-cols-4" : "grid-cols-3"
         }`}
       >
         <div className="rounded-xl border border-border bg-[hsl(var(--sl-surface))] p-3 text-center">
