@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { writeCachedBoard, type BoardMatch } from "@/lib/probabilityBoardCache";
 
@@ -30,6 +30,8 @@ const match = {
     { mercado: "1X", grupo: "Resultado", probabilidade_pct: 88, min_pct: 80, max_pct: 93 },
     { mercado: "Casa", grupo: "Resultado", probabilidade_pct: 71, min_pct: 62, max_pct: 79 },
     { mercado: "Mais de 8.5 Cantos", grupo: "Cantos", probabilidade_pct: 63.4, min_pct: 55, max_pct: 70 },
+    { mercado: "Menos de 8.5 Cantos", grupo: "Cantos", probabilidade_pct: 36.6, min_pct: 30, max_pct: 45 },
+    { mercado: "Mais de 2.5 Golos", grupo: "Golos", probabilidade_pct: 55, min_pct: 45, max_pct: 65 },
   ],
 } as unknown as BoardMatch;
 
@@ -75,6 +77,13 @@ describe("the page for one game", () => {
     expect(screen.getByRole("heading", { name: "Probabilidades 1X2" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Motor de cantos" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Todos os mercados" })).toBeInTheDocument();
+    const marketsSection = screen.getByRole("heading", { name: "Todos os mercados" }).closest("section")!;
+    expect(within(marketsSection).getByText("Casa ou Empate (1X)")).toBeInTheDocument();
+    expect(within(marketsSection).getByText("Menos de 8.5 Cantos")).toBeInTheDocument();
+    expect(within(marketsSection).getByText("Intervalo plausível: 30% – 45%")).toBeInTheDocument();
+    expect(within(marketsSection).queryByText("Mais de 8.5 Cantos")).not.toBeInTheDocument();
+    expect(within(marketsSection).queryByText("Mais de 2.5 Golos")).not.toBeInTheDocument();
+    expect(within(marketsSection).queryByText("xG Casa")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "O que sabemos deste jogo" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Valor por mercado" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /A forma por trás/ })).not.toBeInTheDocument();

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { ProbabilityBreakdown } from "@/components/ProbabilityBreakdown";
+import { MARKET_LABELS, type ProbabilityMarket } from "@/components/ProbabilityBreakdown";
 import { MatchScoreCharts } from "@/components/MatchScoreCharts";
 import { MatchCrests } from "@/components/TeamCrest";
 import { MatchSuggestion } from "@/components/MatchSuggestion";
@@ -19,6 +19,25 @@ import {
 import { fadeUp, stagger } from "@/lib/motion";
 
 const BOARD_DAYS = 7;
+const CORNER_MARKETS = ["Mais de 8.5 Cantos", "Mais de 9.5 Cantos", "Mais de 10.5 Cantos"];
+const GOAL_MARKETS = ["Mais de 2.5 Golos", "Menos de 2.5 Golos", "Mais de 3.5 Golos", "Menos de 3.5 Golos"];
+const SHOWN_MARKETS = new Set(["Casa", "Empate", "Fora", ...CORNER_MARKETS, ...GOAL_MARKETS]);
+const MARKET_GROUP_ORDER = ["Resultado", "Golos", "Ambas Marcam", "Cantos", "Combinados"];
+
+function MarketBar({ label, market, showInterval = false }: { label: string; market?: ProbabilityMarket; showInterval?: boolean }) {
+  return (
+    <div>
+      <div className="flex items-center gap-3 text-xs">
+        <span className="w-24 shrink-0 text-foreground">{label}</span>
+        <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{ width: `${market ? Math.max(0, Math.min(100, market.probabilidade_pct)) : 0}%` }} />
+        </div>
+        <span className="w-12 shrink-0 text-right font-mono-data font-bold text-[hsl(var(--sl-intel))]">{market ? `${market.probabilidade_pct.toFixed(1)}%` : "—"}</span>
+      </div>
+      {showInterval && market && <p className="mt-1 text-[11px] text-muted-foreground">Intervalo plausível: {market.min_pct.toFixed(0)}% – {market.max_pct.toFixed(0)}%</p>}
+    </div>
+  );
+}
 
 /** When the game is played, written out under its name. */
 function kickoffLabel(kickoff: string | null) {
@@ -168,6 +187,13 @@ export default function MatchDeepDive() {
     );
   }
 
+  const remainingMarkets = match.mercados.filter((item) => !SHOWN_MARKETS.has(item.mercado));
+  const groupNames = [...new Set([...MARKET_GROUP_ORDER, ...remainingMarkets.map((item) => item.grupo)])];
+  const marketGroups = groupNames.map((name) => ({
+    name,
+    markets: remainingMarkets.filter((item) => item.grupo === name).sort((a, b) => b.probabilidade_pct - a.probabilidade_pct),
+  })).filter((group) => group.markets.length > 0);
+
   return (
     <AppLayout>
       <motion.div initial="hidden" animate="visible" variants={stagger} className="space-y-3">
@@ -230,13 +256,9 @@ export default function MatchDeepDive() {
             <h2 id="match-corners-title" className="text-base font-bold text-foreground">Motor de cantos</h2>
             <p className="mt-1 text-xs text-muted-foreground">Probabilidades estimadas para o total de cantos</p>
             <div className="mt-4 space-y-3">
-              {["Mais de 8.5 Cantos", "Mais de 9.5 Cantos", "Mais de 10.5 Cantos"].map((market) => {
+              {CORNER_MARKETS.map((market) => {
                 const result = match.mercados.find((item) => item.mercado === market);
-                return <div key={market} className="flex items-center gap-3 text-xs">
-                  <span className="w-24 shrink-0 text-foreground">{market.replace(" Cantos", "")}</span>
-                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{ width: `${result ? Math.max(0, Math.min(100, result.probabilidade_pct)) : 0}%` }} /></div>
-                  <span className="w-12 text-right font-mono-data font-bold text-[hsl(var(--sl-intel))]">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</span>
-                </div>;
+                return <MarketBar key={market} label={market.replace(" Cantos", "")} market={result} />;
               })}
             </div>
             {match.total_cantos_esperados == null && <p className="mt-3 text-xs text-muted-foreground">Dados de cantos indisponíveis para este jogo.</p>}
@@ -245,13 +267,9 @@ export default function MatchDeepDive() {
             <h2 id="match-goals-title" className="text-base font-bold text-foreground">Golos</h2>
             <p className="mt-1 text-xs text-muted-foreground">Probabilidades de golos calculadas pelo modelo</p>
             <div className="mt-4 space-y-3">
-              {["Mais de 2.5 Golos", "Menos de 2.5 Golos", "Mais de 3.5 Golos", "Menos de 3.5 Golos"].map((market) => {
+              {GOAL_MARKETS.map((market) => {
                 const result = match.mercados.find((item) => item.mercado === market);
-                return <div key={market} className="flex items-center gap-3 text-xs">
-                  <span className="w-24 shrink-0 text-foreground">{market.replace(" Golos", "")}</span>
-                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{ width: `${result ? Math.max(0, Math.min(100, result.probabilidade_pct)) : 0}%` }} /></div>
-                  <span className="w-12 text-right font-mono-data font-bold text-[hsl(var(--sl-intel))]">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</span>
-                </div>;
+                return <MarketBar key={market} label={market.replace(" Golos", "")} market={result} />;
               })}
             </div>
           </section>
@@ -259,8 +277,15 @@ export default function MatchDeepDive() {
             <div className="border-b border-border px-4 py-3.5">
               <h2 className="text-sm font-bold text-foreground">Todos os mercados</h2>
             </div>
-            <div className="p-4">
-              <ProbabilityBreakdown data={match} responsiveSummary />
+            <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
+              {marketGroups.length ? marketGroups.map((group) => (
+                <div key={group.name} className="min-w-0">
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{group.name}</h3>
+                  <div className="mt-3 space-y-3">
+                    {group.markets.map((market) => <MarketBar key={market.mercado} label={MARKET_LABELS[market.mercado] ?? market.mercado} market={market} showInterval />)}
+                  </div>
+                </div>
+              )) : <p className="text-xs text-muted-foreground">Não há outros mercados disponíveis para este jogo.</p>}
             </div>
           </section>
           <MatchScoreCharts match={match} loading={matrixLoading} onRetry={() => setMatrixRetry((value) => value + 1)} />
