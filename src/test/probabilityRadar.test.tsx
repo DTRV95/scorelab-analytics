@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 vi.mock("@/components/layout/AppLayout", () => ({
   AppLayout: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -175,10 +175,16 @@ function mockFetchSequence() {
   });
 }
 
+function CurrentPath() {
+  const location = useLocation();
+  return <span data-testid="current-path">{location.pathname}</span>;
+}
+
 function renderPage() {
   return render(
     <MemoryRouter>
       <ProbabilityRadar />
+      <CurrentPath />
     </MemoryRouter>
   );
 }
@@ -233,6 +239,22 @@ afterEach(() => {
 });
 
 describe("ProbabilityRadar board", () => {
+  it("filtra os jogos do dia por equipa ou competição e permite limpar a pesquisa", async () => {
+    mockFetchSequence();
+    renderPage();
+    await screen.findByText("Porto vs Nacional");
+
+    const search = screen.getByRole("searchbox", { name: /Pesquisar equipas ou competições/ });
+    fireEvent.change(search, { target: { value: "premier" } });
+    expect(screen.getByText("City vs United")).toBeInTheDocument();
+    expect(screen.queryByText("Porto vs Nacional")).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "sem correspondência" } });
+    expect(screen.getByText(/Nenhum jogo corresponde à pesquisa/)).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByText("Porto vs Nacional")).toBeInTheDocument();
+  });
+
   it("groups the default day by league, ranked highest probability first within each", async () => {
     mockFetchSequence();
     renderPage();
@@ -426,11 +448,11 @@ describe("ProbabilityRadar board", () => {
     mockFetchSequence();
     renderPage();
 
-    const linha = await screen.findByText("Porto vs Nacional");
+    await screen.findByText("Porto vs Nacional");
     // A conta do jogo inteiro, sem ser preciso abrir.
     expect(screen.getByText("1/3")).toBeInTheDocument();
 
-    fireEvent.click(linha.closest("button")!);
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
 
     expect(await screen.findByText("1 de 3 mercados entraram.")).toBeInTheDocument();
     expect(screen.getAllByText("Entrou").length).toBeGreaterThan(0);
@@ -466,8 +488,8 @@ describe("ProbabilityRadar board", () => {
     mockFetchSequence();
     renderPage();
 
-    const linha = await screen.findByText("Porto vs Nacional");
-    fireEvent.click(linha.closest("button")!);
+    await screen.findByText("Porto vs Nacional");
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
 
     await screen.findByText("1 de 1 mercados entraram.");
     expect(
@@ -487,6 +509,13 @@ describe("ProbabilityRadar board", () => {
     expect(screen.getByText("1.41")).toBeInTheDocument();
   });
 
+  it("abre a análise do jogo ao tocar na linha", async () => {
+    mockFetchSequence();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir análise de Porto vs Nacional" }));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/match/1");
+  });
+
   it("expands a row into the full breakdown only when clicked", async () => {
     mockFetchSequence();
     renderPage();
@@ -495,7 +524,7 @@ describe("ProbabilityRadar board", () => {
     // Collapsed: only the headline market shows, not the full breakdown.
     expect(screen.queryByText("Empate")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Porto vs Nacional").closest("button")!);
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
 
     expect(await screen.findByText("Empate")).toBeInTheDocument();
     // Appears twice now: the row header and the full breakdown below it.
@@ -729,7 +758,8 @@ describe("what opening a game shows", () => {
     mockFetchSequence();
     renderPage();
 
-    fireEvent.click(await screen.findByText("Porto vs Nacional"));
+    await screen.findByText("Porto vs Nacional");
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
 
     expect(await screen.findByText("Empate")).toBeInTheDocument();
     expect(
@@ -745,7 +775,8 @@ describe("what opening a game shows", () => {
     mockFetchSequence();
     renderPage();
 
-    fireEvent.click(await screen.findByText("Porto vs Nacional"));
+    await screen.findByText("Porto vs Nacional");
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
     await screen.findByText("Empate");
 
     const prefills = () =>
@@ -766,7 +797,8 @@ describe("what opening a game shows", () => {
     mockFetchSequence();
     renderPage();
 
-    fireEvent.click(await screen.findByText("Porto vs Nacional"));
+    await screen.findByText("Porto vs Nacional");
+    fireEvent.click(screen.getByRole("button", { name: "Ver mercados de Porto vs Nacional" }));
     await screen.findByText("Empate");
     fireEvent.click(screen.getByRole("button", { name: /Mais informações/ }));
 

@@ -243,4 +243,13 @@ describe("the thumb row, which on a phone is the whole menu", () => {
       "page",
     );
   });
+  it("keeps Jogos active while a match is open", () => {
+    render(
+      <MemoryRouter initialEntries={["/match/77"]}>
+        <PlanBoardProvider><MobileBottomNav /></PlanBoardProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Jogos" })).toHaveAttribute("aria-current", "page");
+  });
+
 });

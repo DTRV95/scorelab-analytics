@@ -17,6 +17,7 @@ export interface ProbabilityResult {
   amostra_pct: number;
   amostra_label: string;
   mercados: ProbabilityMarket[];
+  matriz_resultados?: number[][] | null;
   /**
    * Ausente quando o jogo vem sem histórico de cantos.
    *

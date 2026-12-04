@@ -22,7 +22,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="relative flex min-h-screen w-full overflow-x-hidden bg-background text-foreground antialiased">
       <AppSidebar />
       <div className="flex min-h-screen flex-1 flex-col min-w-0">
-        <div className="sticky top-0 z-30">
+        <div className="sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
           <TopBar />
         </div>
         {/* Two numbers, each said once. The air under the bar belongs here
@@ -36,7 +36,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             Eram 12 e 28 com um salto de 32 a 36 no topo. */}
         <main
           className={`flex-1 px-4 pt-6 md:px-6 md:pt-8 ${
-            comBoletim ? "pb-[13rem] lg:pb-28" : "pb-24 md:pb-12"
+            comBoletim ? "pb-[calc(13rem+env(safe-area-inset-bottom))] lg:pb-28" : "pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12"
           }`}
         >
           {/* Aqui esteve uma camada de !important que, em telemóvel,

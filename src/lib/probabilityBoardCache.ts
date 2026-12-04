@@ -26,6 +26,12 @@ export interface BoardMatch extends ProbabilityResult {
   edge_pp?: number | null;
 }
 
+export function hasScoreMatrix(matrix: BoardMatch["matriz_resultados"]): matrix is number[][] {
+  return Array.isArray(matrix) && matrix.length > 0 && matrix.every(
+    (row) => Array.isArray(row) && row.length === matrix.length && row.every((value) => Number.isFinite(value) && value >= 0),
+  );
+}
+
 export interface CachedBoard {
   days: number;
   /** When this browser wrote the copy. Decides when it goes stale. */

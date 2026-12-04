@@ -3,7 +3,6 @@ import {
   useEffect,
   useMemo,
   useState,
-  type CSSProperties,
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +14,7 @@ import {
   ListFilter,
   Loader2,
   RefreshCw,
+  Search,
   Sliders,
   Sparkles,
   Star,
@@ -264,24 +264,20 @@ function BoardMatchRow({
   }, [moreOpen, prefill, match.league, match.fixture_id]);
 
   return (
-    <article className="sl-card sl-card-interactive overflow-hidden">
+    <article className="overflow-hidden border-b border-border last:border-b-0">
       {/* One number per row on purpose. An earlier version also showed a
           1/X/2 strip, which left two different percentages competing for the
           same glance — the strongest outcome and the strongest market are
           rarely the same line. The full set is one tap away, and so is how
           much history backs it: the sample badge used to sit here too, a
           second verdict on a line that only has room for one. */}
-      {/* Duas coisas a fazer nesta linha, e por isso dois controlos: o
-          corpo abre os mercados, a estrela guarda o jogo. A estrela é uma
-          coluna à parte, com um fio a separá-la, porque um botão dentro de
-          outro botão não existe — e porque assim lê-se como o que é. */}
+      {/* O corpo abre o jogo; os controlos ao lado mantêm os mercados e favoritos acessíveis. */}
       <div className="flex items-stretch">
       <button
         type="button"
-        className="sl-meter flex min-w-0 flex-1 items-center gap-2.5 py-3.5 pl-4 pr-1 text-left"
-        data-verdict={verdict ? (verdict.landed ? "hit" : "miss") : undefined}
-        style={{ "--sl-meter": `${match.headline_pct}%` } as CSSProperties}
-        onClick={onToggle}
+        className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3 pr-1 text-left transition-colors hover:bg-muted/50 sm:px-4"
+        onClick={onContinue}
+        aria-label={`Abrir análise de ${match.home_name} vs ${match.away_name}`}
       >
         {/* A mesma linha que está no Início: jogo e mercado à esquerda, a
             probabilidade sozinha à direita, e a seta no fim, onde uma seta
@@ -298,7 +294,7 @@ function BoardMatchRow({
         />
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold leading-snug tracking-[-0.015em] text-foreground">
+          <p className="text-[13px] font-bold leading-snug tracking-[-0.015em] text-foreground sm:text-sm">
             {match.home_name} vs {match.away_name}
           </p>
           <p className="truncate text-[12px] font-semibold text-foreground/80">
@@ -359,7 +355,7 @@ function BoardMatchRow({
             lista não tinha: 85% previsto e 85% acertado liam-se igual. */}
         <div className="flex-none text-right">
           <p
-            className={`sl-figure text-[30px] leading-none ${
+            className={`sl-figure text-[23px] leading-none sm:text-[25px] ${
               !verdict
                 ? "text-[hsl(var(--sl-intel))]"
                 : verdict.landed
@@ -368,17 +364,21 @@ function BoardMatchRow({
             }`}
           >
             {match.headline_pct.toFixed(0)}
-            <span className="text-[16px]">%</span>
+            <span className="text-[13px]">%</span>
           </p>
         </div>
 
-        <ChevronDown
-          className={`h-4 w-4 flex-none text-muted-foreground transition-transform duration-200 ${
-            isExpanded ? "rotate-180" : ""
-          }`}
-        />
       </button>
 
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`Ver mercados de ${match.home_name} vs ${match.away_name}`}
+        className="sl-tap flex w-11 flex-none items-center justify-center text-muted-foreground hover:bg-muted/60"
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
+      </button>
       <button
         type="button"
         aria-pressed={favourite}
@@ -685,6 +685,7 @@ export default function ProbabilityRadar() {
   // default: the whole day is still what the page is for.
   const [onlyShortlist, setOnlyShortlist] = useState(false);
   const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const [search, setSearch] = useState("");
   const favoritos = useFavourites();
   const hits = useBoardResults();
 
@@ -1021,9 +1022,17 @@ export default function ProbabilityRadar() {
     // dos que eu marquei" é uma pergunta que faz sentido e não teria
     // resposta se ligar um desligasse o outro.
     const base = onlyShortlist ? curtos : currentDay.items;
-    const items = onlyFavourites
+    const favouritesFiltered = onlyFavourites
       ? base.filter((match) => favoritos.has(match.fixture_id))
       : base;
+    const query = search.trim().toLocaleLowerCase("pt-PT");
+    const items = query
+      ? favouritesFiltered.filter((match) =>
+          [match.home_name, match.away_name, match.league].some((value) =>
+            value.toLocaleLowerCase("pt-PT").includes(query),
+          ),
+        )
+      : favouritesFiltered;
     const groups = new Map<string, BoardMatch[]>();
     items.forEach((match) => {
       if (!groups.has(match.league)) groups.set(match.league, []);
@@ -1031,7 +1040,7 @@ export default function ProbabilityRadar() {
     });
 
     return [...groups.entries()].map(([league, items]) => ({ league, items }));
-  }, [currentDay, curtos, onlyShortlist, onlyFavourites, favoritos]);
+  }, [currentDay, curtos, onlyShortlist, onlyFavourites, favoritos, search]);
 
   /**
    * As competições que hoje não jogam mas jogam mais à frente.
@@ -1183,15 +1192,12 @@ export default function ProbabilityRadar() {
         initial="hidden"
         animate="visible"
         variants={stagger}
-        className="space-y-4 p-4 pt-0 sm:space-y-6 sm:p-5 sm:pt-0 md:p-6 md:pt-0"
+        className="space-y-4"
       >
-        {/* O título é para quem o ouve. Visível, dizia "Probabilidades"
-            enquanto a barra de baixo dizia "Jogos" — dois nomes para o
-            mesmo sítio — e a linha que explicava o quadro era um ensino
-            de uma vez a ocupar o topo para sempre. O que interessa (de
-            quando é o quadro, e o botão para o ir buscar outra vez) está
-            logo abaixo, e os jogos começam no primeiro ecrã. */}
-        <h1 className="sr-only">Probabilidades</h1>
+        <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
+          <h1 className="sl-section-title">Jogos</h1>
+          {board.length > 0 && <p className="sl-meta text-xs">{board.length} jogos no quadro</p>}
+        </header>
 
         {enabled === null && (
           <motion.div
@@ -1354,6 +1360,11 @@ export default function ProbabilityRadar() {
                       ligado. */}
                   {!pastOpen && (
                     <>
+                      <label className="relative mt-3 block">
+                        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <span className="sr-only">Pesquisar equipas ou competições</span>
+                        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar equipa ou competição" className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring" />
+                      </label>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         <button
                           type="button"
@@ -1401,6 +1412,8 @@ export default function ProbabilityRadar() {
                     <div className="mt-4">
                       <RecentHits state={hits} />
                     </div>
+                  ) : search.trim() && leagueGroups.length === 0 ? (
+                    <p className="sl-card mt-4 px-4 py-4 text-sm text-muted-foreground">Nenhum jogo corresponde à pesquisa neste dia e nos filtros selecionados.</p>
                   ) : onlyFavourites && leagueGroups.length === 0 ? (
                     <p className="sl-card mt-4 px-4 py-4 text-[12.5px] leading-[1.5] text-muted-foreground">
                       {marcadosHoje === 0
@@ -1413,19 +1426,19 @@ export default function ProbabilityRadar() {
                       não apostar — o que também é uma decisão.
                     </p>
                   ) : (
-                  <div className="mt-4 space-y-5">
+                  <div className="mt-4 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0">
                     {leagueGroups.map(({ league, items }) => (
-                      <div key={league} className="space-y-2">
+                      <div key={league} className="overflow-hidden rounded-xl border border-border bg-card">
                         {/* O mesmo cabeçalho que todas as outras secções da
                             aplicação têm, em vez de um rótulo em
                             maiúsculas que era um estilo só dele. */}
-                        <h2 className="sl-sec-title px-0.5">
+                        <h2 className="sl-sec-title border-b border-border bg-muted/40 px-3 py-3 sm:px-4">
                           {league}
                           <span className="sl-pill sl-pill-muted text-[11px]">
                             {items.length}
                           </span>
                         </h2>
-                        <div className="space-y-2">
+                        <div>
                           {items.map((match) => (
                             <BoardMatchRow
                               key={match.fixture_id}

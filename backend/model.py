@@ -577,6 +577,7 @@ def estimate_market_distributions(
     lambda_away: float,
     data,
     iterations: int = BOOTSTRAP_ITERATIONS,
+    score_matrix_out: Optional[List] = None,
 ) -> Dict[str, Tuple[float, float, float]]:
     """Simulate the match `iterations` times and derive every market's mean
     probability and 5%-95% interval from the same set of simulations.
@@ -602,6 +603,9 @@ def estimate_market_distributions(
     )
 
     matrices = _score_matrices_vector(perturbed_home, perturbed_away, context.rho)
+    if score_matrix_out is not None:
+        # Descriptive matrix before the market-specific adjustments/calibration.
+        score_matrix_out.extend(np.mean(matrices, axis=0).tolist())
     probs = _apply_goal_pressure_vector(
         _market_probs_vector(matrices), perturbed_home, perturbed_away, data
     )
@@ -787,7 +791,7 @@ def analyze_market(market_name: str, odd: float, fair_prob: float, model_prob: f
 
 
 def forecast(
-    data, iterations: int = BOOTSTRAP_ITERATIONS
+    data, iterations: int = BOOTSTRAP_ITERATIONS, score_matrix_out: Optional[List] = None
 ) -> Tuple[float, float, Dict[str, Tuple[float, float, float]]]:
     """The odds-free half of an analysis: expected goals and the market
     probability distributions derived purely from team form and the league
@@ -795,7 +799,7 @@ def forecast(
     exactly this, so a fix here can never leave the two disagreeing."""
     lambda_home, lambda_away = estimate_lambdas(data)
     distributions = estimate_market_distributions(
-        lambda_home, lambda_away, data, iterations
+        lambda_home, lambda_away, data, iterations, score_matrix_out
     )
     # Calibrated here, where both views read it, so the odds-free page and
     # the priced one can never quote the same market differently.
@@ -1154,7 +1158,8 @@ def probabilidades_jogo(data, iterations: int = BOOTSTRAP_ITERATIONS) -> Dict[st
     those only mean something once a real price is on the table. This is
     meant to be read first, before ever looking at a bookmaker's odds.
     """
-    lambda_home, lambda_away, distributions = forecast(data, iterations)
+    score_matrix: List = []
+    lambda_home, lambda_away, distributions = forecast(data, iterations, score_matrix)
     sample_pct, sample_label = sample_confidence(data)
 
     mercados = []
@@ -1177,6 +1182,7 @@ def probabilidades_jogo(data, iterations: int = BOOTSTRAP_ITERATIONS) -> Dict[st
         "amostra_pct": sample_pct,
         "amostra_label": sample_label,
         "mercados": mercados,
+        "matriz_resultados": score_matrix,
     }
 
     # Os cantos entram ao lado e nao no meio: sao outro motor, com outra

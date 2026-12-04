@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 
 import football_data
+import pytest
 
 
 def match(
@@ -199,6 +200,10 @@ def test_board_carries_the_full_breakdown_per_match():
     market_names = {m["mercado"] for m in leader["mercados"]}
     assert leader["headline_market"] in market_names
     assert {"Casa", "Empate", "Fora", "Ambas Marcam"} <= market_names
+    from schemas import ProbabilityBoardMatch
+    matrix = ProbabilityBoardMatch(**leader).matriz_resultados
+    assert matrix is not None
+    assert sum(map(sum, matrix)) == pytest.approx(1.0)
 
 
 def build_scoreable_season(matchdays=14):

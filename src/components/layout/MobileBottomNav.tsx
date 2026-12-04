@@ -35,12 +35,13 @@ export function MobileBottomNav() {
   const { invites } = usePlanBoard();
 
   return (
-    <nav className="sl-bottomnav fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="sl-bottomnav fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {items.map((entry) => {
           const isActive =
             location.pathname === entry.url ||
-            (entry.url === "/dashboard" && location.pathname === "/");
+            (entry.url === "/dashboard" && location.pathname === "/") ||
+            (entry.url === "/probability" && location.pathname.startsWith("/match/"));
           const asking = entry.url === "/desafios" ? invites.length : 0;
 
           return (
