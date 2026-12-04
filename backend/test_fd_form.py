@@ -4,8 +4,8 @@ from datetime import date
 
 import pytest
 
-import corner_form
-from corner_form import (
+import fd_form
+from fd_form import (
     corner_record,
     league_corner_averages,
     normalise,
@@ -17,14 +17,14 @@ from corner_form import (
 
 @pytest.fixture(autouse=True)
 def cache_limpa():
-    corner_form._cache.clear()
+    fd_form._cache.clear()
     yield
-    corner_form._cache.clear()
+    fd_form._cache.clear()
 
 
 def semear(league_code: str, linhas, epoca: str = "2627"):
-    ficheiro = corner_form.LEAGUE_FILES[league_code]
-    corner_form._cache[f"{ficheiro}:{epoca}"] = (float("inf"), linhas)
+    ficheiro = fd_form.LEAGUE_FILES[league_code]
+    fd_form._cache[f"{ficheiro}:{epoca}"] = (float("inf"), linhas)
 
 
 def jogo(casa, fora, hc, ac):
@@ -258,7 +258,7 @@ def test_every_real_team_resolves_to_itself_and_to_nobody_else(liga):
 
     resolvidos = {}
     for api in nomes_api:
-        achado = corner_form.resolve_team(csv, api)
+        achado = fd_form.resolve_team(csv, api)
         assert achado is not None, f"{api} nao casou com nada em {liga}"
         resolvidos.setdefault(achado, []).append(api)
 
@@ -286,13 +286,13 @@ def test_every_league_the_board_fills_can_find_its_corner_file():
     for nome in domesticas:
         assert nome in SUPPORTED_LEAGUES, f"{nome} deixou de ser preenchida"
         codigo = SUPPORTED_LEAGUES[nome]
-        assert corner_form.LEAGUE_FILES.get(nome), f"{nome} sem ficheiro de cantos"
-        assert corner_form.LEAGUE_FILES.get(codigo), f"{codigo} sem ficheiro de cantos"
-        assert corner_form.LEAGUE_FILES[nome] == corner_form.LEAGUE_FILES[codigo]
+        assert fd_form.LEAGUE_FILES.get(nome), f"{nome} sem ficheiro de cantos"
+        assert fd_form.LEAGUE_FILES.get(codigo), f"{codigo} sem ficheiro de cantos"
+        assert fd_form.LEAGUE_FILES[nome] == fd_form.LEAGUE_FILES[codigo]
 
     # E as que nao tem cantos continuam sem, de propósito.
     for nome in set(SUPPORTED_LEAGUES) - domesticas:
-        assert corner_form.LEAGUE_FILES.get(nome) is None, f"{nome} nao devia ter cantos"
+        assert fd_form.LEAGUE_FILES.get(nome) is None, f"{nome} nao devia ter cantos"
 
 
 def test_the_league_name_and_the_league_code_give_the_same_corners():
@@ -320,14 +320,14 @@ def test_the_board_never_waits_for_the_network():
         chamou.append(ficheiro)
         raise AssertionError("o quadro foi a rede")
 
-    original = corner_form._fetch_csv
-    corner_form._fetch_csv = nao_devia_ser_chamado
+    original = fd_form._fetch_csv
+    fd_form._fetch_csv = nao_devia_ser_chamado
     try:
-        assert corner_form.league_rows("PL", "2627", blocking=False) == []
+        assert fd_form.league_rows("PL", "2627", blocking=False) == []
         assert corner_record("PL", "Arsenal FC", "Chelsea FC", epoca="2627") is None
     finally:
-        corner_form._fetch_csv = original
-        corner_form._a_descarregar.clear()
+        fd_form._fetch_csv = original
+        fd_form._a_descarregar.clear()
 
 
 def test_stale_corners_are_better_than_none():
@@ -336,17 +336,17 @@ def test_stale_corners_are_better_than_none():
     Uma jornada atrasada nos cantos de uma equipa muda a previsao em
     decimas; esperar muda-a em nao aparecer.
     """
-    ficheiro = corner_form.LEAGUE_FILES["PL"]
+    ficheiro = fd_form.LEAGUE_FILES["PL"]
     velhas = [jogo("Man City", "Arsenal", 8, 3)] * 4
-    corner_form._cache[f"{ficheiro}:2627"] = (0.0, velhas)  # de 1970
+    fd_form._cache[f"{ficheiro}:2627"] = (0.0, velhas)  # de 1970
 
-    original = corner_form._fetch_csv
-    corner_form._fetch_csv = lambda f, e: velhas
+    original = fd_form._fetch_csv
+    fd_form._fetch_csv = lambda f, e: velhas
     try:
-        assert corner_form.league_rows("PL", "2627", blocking=False) == velhas
+        assert fd_form.league_rows("PL", "2627", blocking=False) == velhas
     finally:
-        corner_form._fetch_csv = original
-        corner_form._a_descarregar.clear()
+        fd_form._fetch_csv = original
+        fd_form._a_descarregar.clear()
 
 
 # Os nomes que o quadro produziu mesmo, a 2 de Dezembro de 2026, colhidos da
@@ -418,7 +418,7 @@ def test_the_names_the_board_really_produces_all_resolve():
 
     falhas = []
     for liga, nome in NOMES_DO_QUADRO:
-        if corner_form.resolve_team(csv_por_liga[liga], nome) is None:
+        if fd_form.resolve_team(csv_por_liga[liga], nome) is None:
             falhas.append(f"{liga}: {nome}")
 
     assert not falhas, "sem cantos por causa do nome: " + ", ".join(falhas)

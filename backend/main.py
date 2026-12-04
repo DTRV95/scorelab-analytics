@@ -38,9 +38,9 @@ async def lifespan(_: FastAPI):
     devolve logo. No plano gratuito do Render a instância adormece, e sem
     isto a primeira abertura do quadro depois de acordar saía sem cantos.
     """
-    import corner_form
+    import fd_form
 
-    corner_form.warm_up()
+    fd_form.warm_up()
     yield
 
 
@@ -133,12 +133,12 @@ def data_corner_source(request: Request):
     Uma fonte que falha calada volta a falhar calada. Esta página é para
     isso se ver.
     """
-    import corner_form
+    import fd_form
 
-    epoca = corner_form.season_code()
+    epoca = fd_form.season_code()
     ligas = []
     for nome, codigo in football_data.SUPPORTED_LEAGUES.items():
-        ficheiro = corner_form.LEAGUE_FILES.get(nome) or corner_form.LEAGUE_FILES.get(codigo)
+        ficheiro = fd_form.LEAGUE_FILES.get(nome) or fd_form.LEAGUE_FILES.get(codigo)
         if not ficheiro:
             ligas.append(
                 {
@@ -157,21 +157,21 @@ def data_corner_source(request: Request):
         # Aqui espera-se: o unico proposito desta pagina e dizer se a
         # fonte responde, e uma pagina que responde 'ainda nao sei' nao
         # diagnostica nada.
-        linhas = corner_form.league_rows(nome, epoca, blocking=True)
+        linhas = fd_form.league_rows(nome, epoca, blocking=True)
         com_cantos = sum(
             1
             for l in linhas
-            if corner_form._inteiro(l.get("HC")) is not None
-            and corner_form._inteiro(l.get("AC")) is not None
+            if fd_form._inteiro(l.get("HC")) is not None
+            and fd_form._inteiro(l.get("AC")) is not None
         )
-        base = corner_form.league_corner_averages(nome, epoca, blocking=True)
+        base = fd_form.league_corner_averages(nome, epoca, blocking=True)
         ligas.append(
             {
                 "liga": nome,
                 "ficheiro": ficheiro,
                 "estado": "ok" if com_cantos else "sem jogos com cantos",
                 "jogos": com_cantos,
-                "equipas": len(corner_form._team_names(linhas)),
+                "equipas": len(fd_form._team_names(linhas)),
                 "base_cantos": (
                     round(
                         base["league_home_corners_avg"] + base["league_away_corners_avg"], 2
@@ -184,7 +184,7 @@ def data_corner_source(request: Request):
 
     return {
         "epoca": epoca,
-        "fonte": corner_form.BASE_URL,
+        "fonte": fd_form.BASE_URL,
         "ligas": ligas,
         "com_cantos": sum(1 for l in ligas if l["estado"] == "ok"),
     }

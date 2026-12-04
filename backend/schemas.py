@@ -44,6 +44,24 @@ class AnalyzeRequest(BaseModel):
     dixon_coles_rho: float = Field(default=-0.08, ge=-0.5, le=0.5)
     shrinkage_matches: float = Field(default=6.0, ge=0.0, le=30.0)
 
+    # Remates à baliza, que entram no λ dos golos com peso 0,70. Estão aqui
+    # e não só no ProbabilityRequest porque é o MESMO motor de golos: uma
+    # análise com preço merece o mesmo λ que uma sem. Ver GOALS_FROM_SHOTS.
+    remates_casa: Optional[int] = None
+    remates_sofridos_casa: Optional[int] = None
+    remates_casa_rec: Optional[int] = None
+    remates_sofridos_casa_rec: Optional[int] = None
+    remates_fora: Optional[int] = None
+    remates_sofridos_fora: Optional[int] = None
+    remates_fora_rec: Optional[int] = None
+    remates_sofridos_fora_rec: Optional[int] = None
+    jogos_remates_casa: Optional[int] = None
+    jogos_remates_casa_rec: Optional[int] = None
+    jogos_remates_fora: Optional[int] = None
+    jogos_remates_fora_rec: Optional[int] = None
+    league_home_shots_avg: float = Field(default=4.78, gt=0)
+    league_away_shots_avg: float = Field(default=3.96, gt=0)
+
 
 class ProbabilityRequest(BaseModel):
     """Everything a forecast needs and nothing a price would change.
@@ -94,6 +112,23 @@ class ProbabilityRequest(BaseModel):
     jogos_cantos_fora_rec: Optional[int] = None
     league_home_corners_avg: float = Field(default=5.43, gt=0)
     league_away_corners_avg: float = Field(default=4.47, gt=0)
+
+    # Remates à baliza. Entram no λ dos golos com peso 0,70 — ver
+    # GOALS_FROM_SHOTS em model.py. Sem eles o motor recua para só-golos.
+    remates_casa: Optional[int] = None
+    remates_sofridos_casa: Optional[int] = None
+    remates_casa_rec: Optional[int] = None
+    remates_sofridos_casa_rec: Optional[int] = None
+    remates_fora: Optional[int] = None
+    remates_sofridos_fora: Optional[int] = None
+    remates_fora_rec: Optional[int] = None
+    remates_sofridos_fora_rec: Optional[int] = None
+    jogos_remates_casa: Optional[int] = None
+    jogos_remates_casa_rec: Optional[int] = None
+    jogos_remates_fora: Optional[int] = None
+    jogos_remates_fora_rec: Optional[int] = None
+    league_home_shots_avg: float = Field(default=4.78, gt=0)
+    league_away_shots_avg: float = Field(default=3.96, gt=0)
 
 
 class ProbabilityMarketResult(BaseModel):

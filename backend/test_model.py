@@ -32,6 +32,7 @@ from model import (
     probabilidades_jogo,
     settle_markets,
     shrink_towards_average_total,
+    weighted_rate,
 )
 
 LEAGUE_HOME = 1.49
@@ -671,3 +672,93 @@ if __name__ == "__main__":
         check()
         print(f"ok  {check.__name__}")
     print(f"\n{len(checks)} verificações passaram")
+
+
+def test_without_shots_the_engine_is_exactly_what_it_was():
+    """Nem todas as competicoes tem remates. As que nao tem nao regridem.
+
+    O recuo tem de ser exacto e nao aproximado: um jogo sem remates tem de
+    dar o MESMO lambda que dava antes dos remates existirem, ao bit.
+    """
+    from model import blended_rate
+
+    so_golos = blended_rate(
+        goals_total=18, goals_recent=10,
+        shots_total=None, shots_recent=None,
+        games=9, games_recent=5,
+        shot_games=None, shot_games_recent=None,
+        conversion=0.32,
+    )
+    assert so_golos == weighted_rate(18, 9, 10, 5)
+
+    # E sem jogos de remates, mesmo com os totais la, tambem recua.
+    assert blended_rate(18, 10, 40, 22, 9, 5, 0, 0, 0.32) == weighted_rate(18, 9, 10, 5)
+    # Conversao zero ou negativa seria uma divisao por uma liga sem golos.
+    assert blended_rate(18, 10, 40, 22, 9, 5, 9, 5, 0.0) == weighted_rate(18, 9, 10, 5)
+
+
+def test_the_blend_leans_on_the_shots():
+    """Setenta por cento remates, trinta por cento golos. Medido, nao achado."""
+    from model import GOALS_FROM_SHOTS, blended_rate
+
+    # Uma equipa que remata muito e marca pouco: 9 jogos, 9 golos, 45 remates
+    # a baliza. A 0,32 de conversao, os remates dizem 1,60 por jogo e os
+    # golos dizem 1,00.
+    misto = blended_rate(9, 5, 45, 25, 9, 5, 9, 5, 0.32)
+
+    assert misto == pytest.approx(0.3 * 1.0 + 0.7 * (5.0 * 0.32), abs=1e-9)
+    assert GOALS_FROM_SHOTS == 0.70
+    # Fica muito mais perto do que os remates dizem do que do que os golos
+    # dizem, que e o ponto todo.
+    assert abs(misto - 1.60) < abs(misto - 1.00)
+
+
+def test_a_team_that_shoots_well_and_finishes_badly_is_not_written_off():
+    """O caso que justifica isto existir.
+
+    Duas equipas marcaram o mesmo. Uma rematou o dobro. O modelo tem de as
+    separar, e antes nao as separava de todo.
+    """
+    from model import blended_rate
+
+    azarada = blended_rate(9, 5, 54, 30, 9, 5, 9, 5, 0.32)
+    eficaz = blended_rate(9, 5, 27, 15, 9, 5, 9, 5, 0.32)
+
+    assert azarada > eficaz
+    # E a diferenca nao e cosmetica: mais de meio golo por jogo.
+    assert azarada - eficaz > 0.5
+
+
+def test_the_conversion_puts_shots_on_the_scale_of_goals():
+    """Uma liga que converte mais tira mais golos dos mesmos remates."""
+    from model import blended_rate
+
+    conversora = blended_rate(9, 5, 45, 25, 9, 5, 9, 5, 0.40)
+    travada = blended_rate(9, 5, 45, 25, 9, 5, 9, 5, 0.25)
+
+    assert conversora > travada
+
+
+def test_shots_change_the_forecast_end_to_end():
+    """O caminho todo: entradas com remates mudam o que sai no ecra."""
+    base = average_match(9)
+
+    com_remates = average_match(9)
+    com_remates.remates_casa = 54          # 6,0 por jogo, bem acima dos 4,78
+    com_remates.remates_sofridos_casa = 27
+    com_remates.remates_casa_rec = 30
+    com_remates.remates_sofridos_casa_rec = 15
+    com_remates.remates_fora = 27
+    com_remates.remates_sofridos_fora = 54
+    com_remates.remates_fora_rec = 15
+    com_remates.remates_sofridos_fora_rec = 30
+    com_remates.jogos_remates_casa = 9
+    com_remates.jogos_remates_casa_rec = 5
+    com_remates.jogos_remates_fora = 9
+    com_remates.jogos_remates_fora_rec = 5
+
+    sem = estimate_lambdas(base)
+    com = estimate_lambdas(com_remates)
+
+    # A casa remata o dobro do visitante: tem de ficar mais favorita.
+    assert com[0] / com[1] > sem[0] / sem[1]
