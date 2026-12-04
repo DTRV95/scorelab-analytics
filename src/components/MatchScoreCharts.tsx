@@ -23,7 +23,9 @@ export function MatchScoreCharts({ match, loading = false, onRetry }: { match: B
         <div className="mt-4 flex h-36 items-end gap-1.5 sm:gap-2" role="img" aria-label={`Distribuição de golos: ${totals.map((v, i) => `${i === 8 ? "8 ou mais" : i} golos ${(v * 100).toFixed(1)}%`).join(", ")}`}>
           {totals.map((value, i) => <div key={i} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="hidden font-mono-data text-[10px] text-muted-foreground sm:block">{(value * 100).toFixed(1)}%</span>
-            <div className="w-full rounded-t bg-[hsl(var(--sl-intel))]" style={{ height: `${Math.max(1, value / maxTotal * 96)}px` }} />
+            <div className="flex h-24 w-full items-end overflow-hidden rounded-t bg-muted" aria-hidden="true">
+              <div className="w-full rounded-t bg-[hsl(var(--sl-intel))]" style={{ height: `${Math.max(1, value / maxTotal * 96)}px` }} />
+            </div>
             <span className="text-[11px] text-muted-foreground">{i === 8 ? "8+" : i}</span>
           </div>)}
         </div>

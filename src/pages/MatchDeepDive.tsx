@@ -236,24 +236,10 @@ export default function MatchDeepDive() {
               <h2 id="match-result-title" className="text-base font-bold text-foreground">Probabilidades 1X2</h2>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">Probabilidades estimadas pelo modelo</p>
             </div>
-            <div className="px-4 py-4 sm:px-5">
-            {(["Casa", "Empate", "Fora"] as const).every((market) => match.mercados.some((item) => item.mercado === market)) && (
-              <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
-                {(["Casa", "Empate", "Fora"] as const).map((market, index) => {
-                  const value = match.mercados.find((item) => item.mercado === market)?.probabilidade_pct ?? 0;
-                  return <div key={market} className={["bg-[hsl(var(--sl-intel))]", "bg-slate-400", "bg-slate-700"][index]} style={{ flexGrow: Math.max(0, value), flexBasis: 0 }} />;
-                })}
-              </div>
-            )}
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              {[["Casa", match.home_name], ["Empate", "Empate"], ["Fora", match.away_name]].map(([market, label]) => {
-                const result = match.mercados.find((item) => item.mercado === market);
-                return <div key={market} className="min-w-0">
-                  <p className="truncate text-xs text-muted-foreground" title={label}>{label}</p>
-                  <p className="mt-1 font-mono-data text-lg font-bold text-foreground">{result ? `${result.probabilidade_pct.toFixed(1)}%` : "—"}</p>
-                </div>;
-              })}
-            </div>
+            <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
+              {[["Casa", match.home_name], ["Empate", "Empate"], ["Fora", match.away_name]].map(([market, label]) => (
+                <MarketBar key={market} label={label} market={match.mercados.find((item) => item.mercado === market)} />
+              ))}
             </div>
           </section>
           <section className="sl-card overflow-hidden" aria-labelledby="match-corners-title">
