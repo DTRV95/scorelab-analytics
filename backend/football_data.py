@@ -820,7 +820,7 @@ def probability_board(days: int = 7, limit: int = 140) -> Dict[str, Any]:
                     if averages
                     else {}
                 ),
-                **prefill.get("cantos", {}),
+                **prefill.get("forma_csv", {}),
             )
             result = probabilidades_jogo(data)
             # Against the competition's own rates, so the game is led with
@@ -1059,7 +1059,7 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
                     if averages
                     else {}
                 ),
-                **prefill.get("cantos", {}),
+                **prefill.get("forma_csv", {}),
             )
             forecast = probabilidades_jogo(data, iterations=RESULTS_ITERATIONS)
             rates = rates_before.get(played.get("id")) or {}
@@ -1094,7 +1094,7 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
         # amanhã. Não ter resposta não é o mesmo que ter dado zero cantos, e
         # por isso os mercados de cantos ficam simplesmente de fora da
         # contagem em vez de entrarem como falhados.
-        from corner_form import match_corners
+        from fd_form import match_corners
         from corners import settle_corner_markets
 
         nome_casa = (played.get("homeTeam") or {}).get("shortName") or (
@@ -1281,16 +1281,35 @@ def _prefill_for_match(
         payload["league_averages"] = averages
 
     # Os cantos vêm de outro sítio, porque este fornecedor não os tem: ver
-    # backend/corner_form.py. Falham em silêncio de propósito — sem cantos o
+    # backend/fd_form.py. Falham em silêncio de propósito — sem cantos o
     # jogo continua a ter tudo o resto, e o motor não inventa a média da liga.
-    from corner_form import corner_record, league_corner_averages
+    from fd_form import (
+        corner_record,
+        league_corner_averages,
+        league_shot_averages,
+        shots_record,
+    )
 
     cantos = corner_record(league_key, payload["equipa_casa"], payload["equipa_fora"])
     if cantos:
-        payload["cantos"] = dict(cantos)
+        payload["forma_csv"] = dict(cantos)
         base_cantos = league_corner_averages(league_key)
         if base_cantos:
-            payload["cantos"].update(base_cantos)
+            payload["forma_csv"].update(base_cantos)
+
+    # Os remates à baliza vão para o λ dos GOLOS, não para um mercado
+    # próprio: são a mesma intenção que um golo com menos sorte pelo meio, e
+    # entram com peso 0,70 na forma de cada equipa. Ver GOALS_FROM_SHOTS.
+    #
+    # Viajam na mesma chave que os cantos — "forma_csv", e não "cantos",
+    # porque chamar-lhe cantos seria mentir sobre o que lá vai — já que os
+    # dois saem do mesmo ficheiro e do mesmo pedido.
+    remates = shots_record(league_key, payload["equipa_casa"], payload["equipa_fora"])
+    if remates:
+        payload.setdefault("forma_csv", {}).update(remates)
+        base_remates = league_shot_averages(league_key)
+        if base_remates:
+            payload["forma_csv"].update(base_remates)
 
     return payload
 
@@ -1397,7 +1416,7 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
                     if averages
                     else {}
                 ),
-                **prefill.get("cantos", {}),
+                **prefill.get("forma_csv", {}),
             )
             forecast = probabilidades_jogo(data, iterations=ACCURACY_ITERATIONS)
         except ProviderUnavailable:

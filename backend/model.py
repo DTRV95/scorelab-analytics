@@ -74,32 +74,127 @@ def shrink_rate(observed_rate: float, games: int, prior_rate: float, shrinkage_m
     return observed_rate * weight + prior_rate * (1 - weight)
 
 
+# O QUE UMA EQUIPA FEZ, CONTADO SOBRETUDO EM REMATES À BALIZA.
+#
+# Um remate à baliza é a mesma intenção que um golo com menos sorte pelo
+# meio, e por isso diz mais sobre o jogo seguinte. Medido em 24 566 jogos:
+#
+#     taxa de GOLOS passada   -> golos futuros   correlação 0,2654
+#     taxa de REMATES passada -> golos futuros   correlação 0,2732
+#
+# A diferença nas correlações é pequena. A que interessa é outra: a
+# estimativa feita de remates tem dois terços do ruído da feita de golos
+# (espalhamento 0,42 contra 0,61). Diz o mesmo com menos barulho, porque um
+# jogo tem cinco remates à baliza e um golo e meio — há três vezes mais
+# evidência por jogo.
+#
+# E as duas só correlacionam 0,79 entre si, logo não dizem a mesma coisa.
+# A mistura bate qualquer uma sozinha. O peso saiu da verosimilhança, em
+# 17 691 jogos até Junho de 2024, medido nos 6 379 seguintes:
+#
+#     peso dos golos    0,0     0,3     0,5     1,0
+#     log-loss teste  2,9480  2,9427  2,9441  2,9650
+#
+# Zero vírgula três. Os remates valem mais do que o dobro dos golos para
+# dizer quantos golos vêm aí, e só-golos — que era o que estava aqui — é a
+# pior escolha de todas as testadas.
+#
+# O QUE ISSO VALEU, nos mesmos 6 379 jogos fora da amostra:
+#
+#                      Brier 1X2    O2.5      O3.5     Ambas
+#     só golos          0,61550   0,24551   0,20823   0,24721
+#     com remates       0,61212   0,24544   0,20837   0,24614
+#
+# O ganho está quase todo no 1X2 (0,0034) e no "Ambas Marcam" (0,0011), e
+# faz sentido: os remates dizem quem é melhor, que é a pergunta do 1X2. Os
+# mercados de golos quase não se mexem, porque aí quem manda é o total e o
+# total já estava encolhido para a liga.
+#
+# Para dimensionar: é dez vezes o ganho do encolhimento do λ no 1X2, e fecha
+# um décimo da distância que nos separa do mercado (0,58159).
+GOALS_FROM_SHOTS = 0.70
+LEAGUE_HOME_SHOTS_AVG = 4.78
+LEAGUE_AWAY_SHOTS_AVG = 3.96
+
+
+def blended_rate(
+    goals_total: int,
+    goals_recent: int,
+    shots_total: Optional[int],
+    shots_recent: Optional[int],
+    games: int,
+    games_recent: int,
+    shot_games: Optional[int],
+    shot_games_recent: Optional[int],
+    conversion: float,
+) -> float:
+    """A taxa de golos de um lado, contada em golos e em remates.
+
+    Sem remates devolve a taxa de golos e mais nada — é o que acontece nas
+    competições que não têm a estatística, e um recuo silencioso para o que
+    havia antes é melhor do que não prever nada.
+    """
+    por_golos = weighted_rate(goals_total, games, goals_recent, games_recent)
+
+    if shots_total is None or not shot_games or conversion <= 0:
+        return por_golos
+
+    por_remates = weighted_rate(
+        shots_total,
+        shot_games,
+        shots_recent if shots_recent is not None else 0,
+        shot_games_recent or 0,
+    )
+    return (
+        (1 - GOALS_FROM_SHOTS) * por_golos
+        + GOALS_FROM_SHOTS * por_remates * conversion
+    )
+
+
 def get_attack_defense_strengths(data) -> Dict[str, float]:
     context = get_league_context(data)
 
-    raw_home_attack_rate = weighted_rate(
-        data.golos_marcados_casa,
-        data.jogos_casa,
-        data.golos_marcados_casa_rec,
-        data.jogos_casa_rec,
+    liga_remates_casa = clamp(
+        getattr(data, "league_home_shots_avg", LEAGUE_HOME_SHOTS_AVG), 1.0, 12.0
     )
-    raw_home_defense_concede_rate = weighted_rate(
-        data.golos_sofridos_casa,
-        data.jogos_casa,
-        data.golos_sofridos_casa_rec,
-        data.jogos_casa_rec,
+    liga_remates_fora = clamp(
+        getattr(data, "league_away_shots_avg", LEAGUE_AWAY_SHOTS_AVG), 1.0, 12.0
     )
-    raw_away_attack_rate = weighted_rate(
-        data.golos_marcados_fora,
-        data.jogos_fora,
-        data.golos_marcados_fora_rec,
-        data.jogos_fora_rec,
+    # Golos por remate à baliza, da própria liga: uns 32% em todo o lado, mas
+    # medido e não assumido. É o que põe os remates na escala dos golos.
+    conv_casa = context.home_goals_avg / liga_remates_casa
+    conv_fora = context.away_goals_avg / liga_remates_fora
+
+    jogos_rem_casa = getattr(data, "jogos_remates_casa", None)
+    jogos_rem_casa_rec = getattr(data, "jogos_remates_casa_rec", None)
+    jogos_rem_fora = getattr(data, "jogos_remates_fora", None)
+    jogos_rem_fora_rec = getattr(data, "jogos_remates_fora_rec", None)
+
+    raw_home_attack_rate = blended_rate(
+        data.golos_marcados_casa, data.golos_marcados_casa_rec,
+        getattr(data, "remates_casa", None), getattr(data, "remates_casa_rec", None),
+        data.jogos_casa, data.jogos_casa_rec,
+        jogos_rem_casa, jogos_rem_casa_rec, conv_casa,
     )
-    raw_away_defense_concede_rate = weighted_rate(
-        data.golos_sofridos_fora,
-        data.jogos_fora,
-        data.golos_sofridos_fora_rec,
-        data.jogos_fora_rec,
+    raw_home_defense_concede_rate = blended_rate(
+        data.golos_sofridos_casa, data.golos_sofridos_casa_rec,
+        getattr(data, "remates_sofridos_casa", None),
+        getattr(data, "remates_sofridos_casa_rec", None),
+        data.jogos_casa, data.jogos_casa_rec,
+        jogos_rem_casa, jogos_rem_casa_rec, conv_fora,
+    )
+    raw_away_attack_rate = blended_rate(
+        data.golos_marcados_fora, data.golos_marcados_fora_rec,
+        getattr(data, "remates_fora", None), getattr(data, "remates_fora_rec", None),
+        data.jogos_fora, data.jogos_fora_rec,
+        jogos_rem_fora, jogos_rem_fora_rec, conv_fora,
+    )
+    raw_away_defense_concede_rate = blended_rate(
+        data.golos_sofridos_fora, data.golos_sofridos_fora_rec,
+        getattr(data, "remates_sofridos_fora", None),
+        getattr(data, "remates_sofridos_fora_rec", None),
+        data.jogos_fora, data.jogos_fora_rec,
+        jogos_rem_fora, jogos_rem_fora_rec, conv_casa,
     )
 
     effective_home_games = max(data.jogos_casa, data.jogos_casa_rec)
