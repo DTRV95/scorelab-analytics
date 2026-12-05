@@ -134,16 +134,18 @@ export function leituraLabel(valor: Leitura): string {
 }
 
 /**
- * A cor de uma leitura, dos tokens que já existem.
+ * A tinta de uma leitura.
  *
- * Verde para o que bate certo — é medida contra o que aconteceu, e não uma
- * previsão a torcer por si própria. Âmbar para o que se desvia mais do que a
- * amostra permite, nos dois sentidos: prometer a mais e prometer a menos são
- * o mesmo defeito visto de dois lados. Cinzento para o que ainda não tem
- * jogos que cheguem, que no princípio de uma época é quase tudo.
+ * Nenhuma cor. Tinha aqui verde para o que bate certo e âmbar para o que
+ * falha, e depois laranja da marca em vez do âmbar — e uma frase a laranja
+ * escuro sobre um cartão branco lê-se como um erro, que não é o que ela diz.
+ *
+ * O que bate certo e o que ainda não tem jogos que cheguem ficam em
+ * cinzento, que é a cor do texto secundário desta aplicação; o que falha
+ * fica à cor do texto normal, que neste contexto já é o destaque. A
+ * hierarquia faz-se com o peso, não com mais uma família de cor.
  */
 export function leituraCor(valor: Leitura): string {
-  if (valor === "certo") return "text-[hsl(var(--sl-green))]";
-  if (valor === "poucos") return "text-muted-foreground";
-  return "text-[hsl(var(--warning-ink))]";
+  if (valor === "certo" || valor === "poucos") return "text-muted-foreground";
+  return "text-foreground";
 }

@@ -57,47 +57,75 @@ function pct(valor: number): string {
  * a de baixo mais curta, prometeu a mais. Não é preciso saber o que é uma
  * margem de erro para ver isso.
  */
-function DizSaiu({ row }: { row: AccuracyRow }) {
-  const linhas = [
-    { nome: "diz", valor: row.predicted_pct, cor: "hsl(var(--sl-intel))" },
-    { nome: "saiu", valor: row.actual_pct, cor: "hsl(var(--primary))" },
-  ];
+/**
+ * Uma barra: o que foi dito ou o que saiu, de zero a cem.
+ *
+ * Uma cor só em toda a secção, em dois pesos: lavada é o que o modelo diz,
+ * cheia é o que saiu. Tinha aqui azul para um e laranja para o outro, mais
+ * verde e âmbar nos veredictos — quatro famílias de cor numa página que é
+ * toda branca e cinzenta. Duas coisas que se comparam uma com a outra não se
+ * distinguem por cores diferentes: distinguem-se pelo peso da mesma.
+ */
+function Barra({
+  nome,
+  valor,
+  cheia,
+  direita,
+}: {
+  nome: string;
+  valor: number;
+  /** Cheia é o que aconteceu; lavada é o que foi prometido. */
+  cheia: boolean;
+  /** O outro lado da linha, quando há um. */
+  direita?: number;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="sl-micro w-[30px] flex-none">{nome}</span>
+      <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${Math.max(1, Math.min(100, valor))}%`,
+            background: cheia
+              ? "hsl(var(--sl-intel))"
+              : "hsl(var(--sl-intel) / 0.3)",
+          }}
+        />
+      </div>
+      <span className="font-mono-data w-[38px] flex-none text-right text-[14px] font-semibold text-foreground">
+        {pct(valor)}
+      </span>
+      {direita !== undefined && (
+        <span className="font-mono-data w-[36px] flex-none text-right text-[13px] text-muted-foreground">
+          {direita}%
+        </span>
+      )}
+    </div>
+  );
+}
 
+/** O que o modelo disse contra o que saiu. A leitura é a diferença de tamanho. */
+function DizSaiu({ row }: { row: AccuracyRow }) {
   return (
     <div className="mt-2 space-y-1.5">
-      {linhas.map((linha) => (
-        <div key={linha.nome} className="flex items-center gap-2">
-          <span className="sl-micro w-[30px] flex-none">{linha.nome}</span>
-          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.max(1, Math.min(100, linha.valor))}%`,
-                background: linha.cor,
-              }}
-            />
-          </div>
-          <span className="font-mono-data w-[38px] flex-none text-right text-[14px] font-semibold text-foreground">
-            {pct(linha.valor)}
-          </span>
-        </div>
-      ))}
+      <Barra nome="diz" valor={row.predicted_pct} cheia={false} />
+      <Barra nome="saiu" valor={row.actual_pct} cheia />
     </div>
   );
 }
 
 /**
- * Os dois lados de uma linha, numa barra só.
+ * Os dois lados de uma linha.
  *
- * Um lado sai sempre que o outro não sai, e por isso os dois somam cem: uma
- * barra partida em dois diz isso sozinha. A de cima é onde o modelo pôs a
- * divisória; a de baixo é onde ela caiu mesmo. Quando a divisória de baixo
- * está mais à esquerda, o lado direito saiu mais vezes do que o prometido —
- * e é esse o lado onde o jogo tem andado a cair.
+ * Um sai sempre que o outro não sai, por isso os dois somam cem e a barra
+ * mede o lado "mais": o "menos" é o que sobra, e vai na coluna da direita.
+ * É o mesmo desenho do bloco de cima, de propósito — uma secção com dois
+ * desenhos de barra obriga a aprender duas vezes.
  */
 function DoisLados({ par }: { par: AccuracyPair }) {
   const estado = leitura(par.mais);
-  const vencedor =
+  const lado =
     estado === "poucos"
       ? null
       : par.mais.gap_pp > 0
@@ -106,49 +134,9 @@ function DoisLados({ par }: { par: AccuracyPair }) {
           ? "menos"
           : null;
 
-  /**
-   * Uma linha da comparacao.
-   *
-   * A cor diz de que LINHA se trata — azul o que o modelo diz, laranja o que
-   * saiu — e e a mesma linguagem do bloco de cima. O lado distingue-se pelo
-   * tom, cheio a esquerda e lavado a direita, e nao por outra cor: duas
-   * cores com dois significados na mesma seccao e uma lingua com duas
-   * gramaticas.
-   */
-  const barra = (nome: string, bruto: number, token: string) => {
-    // Os dois lados tem de somar cem. Arredondar cada um por sua conta da
-    // 71 e 30, que a quem le e um erro de contas — e o lado direito e, por
-    // definicao, o que sobra do esquerdo.
-    const esquerda = Math.round(bruto);
-    const direita = 100 - esquerda;
-
-    return (
-    <div className="flex items-center gap-2">
-      <span className="sl-micro w-[30px] flex-none">{nome}</span>
-      <div className="flex h-5 min-w-0 flex-1 overflow-hidden rounded-[4px]">
-        <div
-          className="flex items-center justify-start pl-1.5"
-          style={{
-            width: `${Math.max(8, Math.min(92, esquerda))}%`,
-            background: `hsl(var(${token}))`,
-          }}
-        >
-          <span className="font-mono-data text-[11px] font-semibold text-white">
-            {esquerda}%
-          </span>
-        </div>
-        <div
-          className="flex flex-1 items-center justify-end pr-1.5"
-          style={{ background: `hsl(var(${token}) / 0.22)` }}
-        >
-          <span className="font-mono-data text-[11px] font-semibold text-foreground">
-            {direita}%
-          </span>
-        </div>
-      </div>
-    </div>
-    );
-  };
+  // Arredondar cada lado por sua conta dava 71 e 30, que a quem lê é um erro
+  // de contas. O lado direito é o que sobra do esquerdo.
+  const sobra = (valor: number) => 100 - Math.round(valor);
 
   return (
     <div className="px-3 py-3">
@@ -159,18 +147,36 @@ function DoisLados({ par }: { par: AccuracyPair }) {
         </p>
       </div>
 
-      <div className="space-y-1">
-        {barra("diz", par.mais.predicted_pct, "--sl-intel")}
-        {barra("saiu", par.mais.actual_pct, "--primary")}
+      {/* Que coluna é qual. Uma vez, por cima dos números. */}
+      <div className="mb-1 flex items-center gap-2">
+        <span className="w-[30px] flex-none" />
+        <span className="min-w-0 flex-1" />
+        <span className="sl-micro w-[38px] flex-none text-right">mais</span>
+        <span className="sl-micro w-[36px] flex-none text-right">menos</span>
+      </div>
+
+      <div className="space-y-1.5">
+        <Barra
+          nome="diz"
+          valor={par.mais.predicted_pct}
+          cheia={false}
+          direita={sobra(par.mais.predicted_pct)}
+        />
+        <Barra
+          nome="saiu"
+          valor={par.mais.actual_pct}
+          cheia
+          direita={sobra(par.mais.actual_pct)}
+        />
       </div>
 
       {/* A frase. Uma, curta, e só quando os números a sustentam. */}
       <p className={`mt-2 text-[13px] font-medium ${leituraCor(estado)}`}>
         {estado === "poucos"
           ? "Ainda poucos jogos para dizer de que lado."
-          : vencedor === "menos"
+          : lado === "menos"
             ? "O menos tem saído mais vezes do que o modelo diz."
-            : vencedor === "mais"
+            : lado === "mais"
               ? "O mais tem saído mais vezes do que o modelo diz."
               : "O modelo acerta nos dois lados."}
       </p>
@@ -183,29 +189,17 @@ function Cabeca({
   rotulo,
   valor,
   nota,
-  tom = "neutro",
 }: {
   rotulo: string;
   valor: string;
   nota: string;
-  tom?: "neutro" | "bom" | "mau";
 }) {
-  const cor =
-    tom === "bom"
-      ? "hsl(var(--sl-green-on-nav))"
-      : tom === "mau"
-        ? "hsl(var(--sl-red-on-nav))"
-        : "inherit";
-
   return (
     <div className="min-w-0 px-3 py-3 first:pl-4 last:pr-4">
       <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-white/55">
         {rotulo}
       </p>
-      <p
-        className="sl-figure mt-1 truncate text-[20px] leading-none"
-        style={{ color: cor }}
-      >
+      <p className="sl-figure mt-1 truncate text-[20px] leading-none">
         {valor}
       </p>
       <p className="mt-1.5 truncate text-[11px] leading-tight text-white/55">
@@ -272,7 +266,8 @@ export function ModelAccuracyCard({
 
       <p className="sl-micro mb-2">
         Cada jogo já jogado foi reprevisto antes do próprio apito e conferido
-        contra o resultado. Azul é o que o modelo diz; laranja é o que saiu.
+        contra o resultado. A barra lavada é o que o modelo diz; a cheia é o
+        que saiu.
       </p>
 
       {loading ? (
@@ -321,13 +316,11 @@ export function ModelAccuracyCard({
                 rotulo="Mais certeiro"
                 valor={certeiro ? certeiro.grupo : "—"}
                 nota={certeiro ? prova(certeiro) : ""}
-                tom={certeiro ? "bom" : "neutro"}
               />
               <Cabeca
                 rotulo="Com cuidado"
                 valor={cuidado ? cuidado.grupo : "Nenhum"}
                 nota={cuidado ? prova(cuidado) : "todos batem certo"}
-                tom={cuidado ? "mau" : "neutro"}
               />
             </div>
           )}
@@ -365,9 +358,9 @@ export function ModelAccuracyCard({
                 O mais ou o menos?
               </h3>
               <p className="sl-micro mb-1 mt-0.5">
-                Cheio à esquerda é o <strong className="font-semibold">mais</strong>;
-                lavado à direita é o <strong className="font-semibold">menos</strong>.
-                Onde a divisória de baixo cai é onde o jogo tem caído.
+                A barra mede o <strong className="font-semibold">mais</strong>;
+                o <strong className="font-semibold">menos</strong> é o que
+                sobra.
               </p>
               <div className="sl-card overflow-hidden">
                 {pares.map((par, index) => (

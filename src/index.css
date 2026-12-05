@@ -87,10 +87,6 @@
     /* Amber #D97706 */
     --warning: 32 95% 44%;
     --warning-foreground: 0 0% 100%;
-    /* O âmbar como PALAVRA: um desvio numa tabela, um aviso numa linha. O de
-       cima dá 3,12:1 sobre o canvas, que passa para um bloco e falha para
-       texto; este dá 4,62:1. Mesmo papel que o --primary-ink. */
-    --warning-ink: 32 90% 36%;
 
     /* Soft Border #E2E8F0 */
     --border: 214 32% 91%;
@@ -204,8 +200,6 @@
     /* Warning #FBBF24 */
     --warning: 45 93% 56%;
     --warning-foreground: 220 43% 7%;
-    /* No escuro o âmbar já é claro: a tinta e o bloco são o mesmo. */
-    --warning-ink: 45 93% 56%;
 
     /* Border #263244 */
     --border: 216 28% 21%;
