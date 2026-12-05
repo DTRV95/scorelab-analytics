@@ -279,3 +279,50 @@ def test_a_curva_soma_as_faixas_e_leva_margem(monkeypatch):
     # A faixa de dez previsoes tem margem para engolir qualquer coisa.
     assert curva[1]["samples"] == 10
     assert curva[1]["margin_pp"] > 18.0
+
+
+def test_os_dois_lados_de_uma_linha_ficam_lado_a_lado(monkeypatch):
+    # A pergunta e "vale mais o +2.5 ou o -2.5?". O lado "menos" esta fora
+    # das somas para nao contar o mesmo jogo duas vezes, mas e medido na
+    # mesma — e sem ele a pergunta nao tem resposta.
+    _semear(
+        monkeypatch,
+        {
+            "Premier League": _relatorio(
+                "Premier League", 300,
+                [
+                    _mercado("Mais de 2.5 Golos", "Golos", 300, 56.0, 47.0),
+                    _mercado("Menos de 2.5 Golos", "Golos", 300, 44.0, 53.0,
+                             counted=False),
+                ],
+            )
+        },
+    )
+
+    resumo = fd.accuracy_summary()
+
+    # O lado "menos" nao entra na soma do grupo: 300 previsoes, nao 600.
+    golos = next(g for g in resumo["groups"] if g["grupo"] == "Golos")
+    assert golos["samples"] == 300
+
+    par = next(p for p in resumo["pairs"] if p["linha"] == "2.5 golos")
+    assert par["mais"]["actual_pct"] == 47.0
+    assert par["menos"]["actual_pct"] == 53.0
+    # Um lado sai sempre que o outro nao sai: os desvios sao simetricos.
+    assert par["mais"]["gap_pp"] == -par["menos"]["gap_pp"]
+
+
+def test_uma_linha_so_com_um_lado_medido_nao_vira_par(monkeypatch):
+    # Sem os dois lados nao ha comparacao, e meia comparacao desenhada como
+    # se fosse uma inteira e pior do que nenhuma.
+    _semear(
+        monkeypatch,
+        {
+            "Premier League": _relatorio(
+                "Premier League", 300,
+                [_mercado("Mais de 9.5 Cantos", "Cantos", 95, 67.6, 70.5)],
+            )
+        },
+    )
+
+    assert fd.accuracy_summary()["pairs"] == []

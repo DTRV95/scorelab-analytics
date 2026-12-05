@@ -1631,6 +1631,21 @@ def _margin_pp(hits: float, samples: float) -> float:
     return round(2 * math.sqrt(p * (1 - p) / samples) * 100, 1)
 
 
+# As duas pontas de uma mesma linha. A pergunta "vale mais o +2.5 ou o
+# -2.5?" nao se responde com um numero: responde-se pondo os dois lados ao
+# lado um do outro, porque um deles sai sempre que o outro nao sai.
+#
+# A ordem e a da pergunta: o lado "mais" primeiro, que e como se fala.
+MARKET_PAIRS: Tuple[Tuple[str, str, str], ...] = (
+    ("2.5 golos", "Mais de 2.5 Golos", "Menos de 2.5 Golos"),
+    ("3.5 golos", "Mais de 3.5 Golos", "Menos de 3.5 Golos"),
+    ("Ambas marcam", "Ambas Marcam", "BTTS No"),
+    ("8.5 cantos", "Mais de 8.5 Cantos", "Menos de 8.5 Cantos"),
+    ("9.5 cantos", "Mais de 9.5 Cantos", "Menos de 9.5 Cantos"),
+    ("10.5 cantos", "Mais de 10.5 Cantos", "Menos de 10.5 Cantos"),
+)
+
+
 def accuracy_summary(
     leagues: Optional[List[str]] = None, cached_only: bool = True
 ) -> Dict[str, Any]:
@@ -1658,6 +1673,9 @@ def accuracy_summary(
     # fora da soma: contar um mercado e o seu oposto e contar o mesmo jogo
     # duas vezes, uma de cada lado.
     grupos: Dict[str, Dict[str, Any]] = {}
+    # O outro lado de cada linha — o "menos de 2.5", o "BTTS No". Fora das
+    # somas, medidos na mesma, e e deles que sai a resposta a "de que lado?".
+    lados: Dict[str, Dict[str, Any]] = {}
     contadas: List[str] = []
     faltam: List[str] = []
     jogos = 0
@@ -1711,10 +1729,23 @@ def accuracy_summary(
             faixa["hits"] += float(banda.get("actual_pct") or 0) / 100 * n_banda
 
         for linha in relatorio.get("markets") or []:
-            if not linha.get("counted"):
-                continue
             n = int(linha.get("samples") or 0)
             if n <= 0:
+                continue
+
+            # O lado "menos" de uma linha fica fora das somas — contar o
+            # "mais de 2.5" e o "menos de 2.5" e contar o mesmo jogo duas
+            # vezes. Mas e medido na mesma, e e dele que sai a resposta a
+            # "de que lado?": vai para o seu proprio sitio.
+            if not linha.get("counted"):
+                lado = lados.setdefault(
+                    linha["market"],
+                    {"market": linha["market"], "grupo": linha.get("grupo") or "Outros",
+                     "samples": 0, "hits": 0.0, "prob_sum": 0.0},
+                )
+                lado["samples"] += n
+                lado["hits"] += float(linha.get("actual_pct") or 0) / 100 * n
+                lado["prob_sum"] += float(linha.get("predicted_pct") or 0) / 100 * n
                 continue
 
             grupo = grupos.setdefault(
@@ -1798,6 +1829,44 @@ def accuracy_summary(
         )
     curva.sort(key=lambda row: int(row["bucket"].split("-")[0]))
 
+    # "Vale mais o +2.5 ou o -2.5?" — os dois lados, lado a lado.
+    #
+    # Numa linha, um lado sai sempre que o outro nao sai, por isso o que o
+    # modelo erra num erra-o ao contrario no outro. Dizer isto com os dois a
+    # vista e a unica forma de a pergunta ter resposta: um "promete a mais"
+    # sozinho nao diz onde e que o jogo tem andado a cair.
+    por_nome: Dict[str, Dict[str, Any]] = dict(lados)
+    for bruto in grupos.values():
+        for mercado in bruto["markets"].values():
+            por_nome[mercado["market"]] = {**mercado, "grupo": bruto["grupo"]}
+
+    pares = []
+    for rotulo, nome_mais, nome_menos in MARKET_PAIRS:
+        mais = por_nome.get(nome_mais)
+        menos = por_nome.get(nome_menos)
+        if not mais or not menos:
+            continue
+        if mais["samples"] <= 0 or menos["samples"] <= 0:
+            continue
+        pares.append(
+            {
+                "linha": rotulo,
+                "grupo": mais.get("grupo") or menos.get("grupo") or "Outros",
+                "mais": linha_de(mais, "market"),
+                "menos": linha_de(menos, "market"),
+            }
+        )
+
+    # Pelo que tem mais a dizer: a linha onde o modelo mais se afasta do que
+    # aconteceu vem primeiro, e as que ainda nao tem jogos que cheguem vao
+    # para o fim.
+    pares.sort(
+        key=lambda par: (
+            par["mais"]["verdict"] == "cedo",
+            -abs(par["mais"]["gap_pp"]),
+        )
+    )
+
     brier = round(brier_sum / previsoes, 4) if previsoes else 0.0
     baseline = round(baseline_sum / previsoes, 4) if previsoes else 0.0
 
@@ -1815,6 +1884,8 @@ def accuracy_summary(
         # frequencia historica de cada mercado. Em zero, nao acrescentou nada.
         "skill_pct": round((1 - brier / baseline) * 100, 1) if baseline else 0.0,
         "calibration": curva,
+        # Os dois lados de cada linha, para a pergunta "+2.5 ou -2.5?".
+        "pairs": pares,
     }
 
 

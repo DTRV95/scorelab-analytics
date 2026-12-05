@@ -1,66 +1,185 @@
 import { Link } from "react-router-dom";
 import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  SERIES,
-  gridProps,
-  lineTooltipProps,
-  xAxisProps,
-  yAxisProps,
-} from "@/lib/chartTheme";
-import type { AccuracyGroup, AccuracySummary } from "@/lib/accuracySummary";
+  leitura,
+  leituraCor,
+  leituraLabel,
+  type AccuracyGroup,
+  type AccuracyPair,
+  type AccuracyRow,
+  type AccuracySummary,
+} from "@/lib/accuracySummary";
 
 /**
- * No que é que o modelo acerta, na página que se abre primeiro.
+ * Onde é que vale a pena apostar, na página que se abre primeiro.
  *
- * Esta é a pergunta que uma plataforma de análise tem de responder, e a
- * página inicial respondia a outra: quanto dinheiro tenho. O dinheiro é
- * consequência; isto é o produto.
+ * Isto esteve aqui a dizer outra coisa, e a dizê-la mal: trazia o Brier do
+ * modelo, a curva de calibração e uma coluna de desvios com a margem ao
+ * lado. Está tudo certo e não serve de nada a quem abre a aplicação para
+ * decidir uma aposta — é o relatório de quem construiu o modelo, não a
+ * resposta de quem o usa.
  *
- * Três coisas, por esta ordem, que é a ordem de um painel de mercados:
+ * As duas perguntas que se fazem a sério são estas, e são as duas que esta
+ * secção responde, por esta ordem:
  *
- *   1. os indicadores — o erro do modelo, quanto bate a base, e em quantas
- *      previsões. Um número grande só vale com a sua referência ao lado, por
- *      isso o Brier vem sempre com a base contra a qual se mede;
- *   2. a calibração — de tudo o que o modelo pôs entre 60 e 70%, quanto
- *      aconteceu. É o único gráfico que diz ONDE o modelo se engana, e não
- *      apenas quanto;
- *   3. a tabela — por grupo de mercado, o que disse, o que aconteceu, e o
- *      desvio com a sua margem.
+ *   1. cantos ou golos? — onde é que o modelo é de confiança;
+ *   2. o mais ou o menos? — de que lado da linha o jogo tem caído.
  *
- * A margem é o ponto todo: sem ela, um desvio de nove pontos medido em cento
- * e dez jogos lê-se como uma descoberta, quando a margem desses cento e dez
- * jogos é nove e meio. Está na coluna do desvio, colada ao número, porque é
- * onde se lê — não num rodapé.
+ * Um aviso que está dentro do desenho e não se vê: comparar grupos pela
+ * taxa de acerto é mentira. Os cantos saem 70% das vezes e o Resultado 33%,
+ * e isso não diz que o modelo é melhor nos cantos — diz que um mercado com
+ * três saídas acerta menos vezes do que um com duas, e o preço já sabe
+ * disso. O que se compara é outra coisa: se o que ele DIZ bate certo com o
+ * que SAI. Por isso cada linha tem duas barras e não uma, e a leitura é se
+ * elas têm o mesmo tamanho.
  *
- * E a tabela não é um quadro de campeões. Está ordenada pelo que está mais
- * perto da verdade, não pelo que entra mais vezes: o mercado que mais entra é
- * só o mais comum.
+ * A margem continua lá, escondida no `leitura()`. Um desvio que cabe na
+ * margem da própria amostra não é defeito nenhum, e sem isso um desvio de
+ * nove pontos medido em cento e dez jogos passaria por descoberta. Quem lê a
+ * página vê três estados — bate certo, falha, poucos jogos — e não vê a
+ * conta, que é como deve ser.
  */
 
-/** Abaixo disto, uma faixa da curva é um ponto a saltar e não um sinal. */
-const MIN_NA_CURVA = 30;
+/** Os três que alguém aposta. Os Combinados ficam no detalhe. */
+const NA_HOME = ["Cantos", "Golos", "Resultado"];
 
-/** Uma percentagem na tabela: uma casa, e um travessão quando não há. */
-function num(valor: number, casas = 1): string {
-  return valor.toFixed(casas);
+/** Quantas linhas de "mais ou menos" cabem numa página que é um resumo. */
+const PARES_NA_HOME = 2;
+
+/** Uma percentagem inteira. As casas decimais aqui são ruído. */
+function pct(valor: number): string {
+  return `${Math.round(valor)}%`;
 }
 
 /**
- * Um indicador da faixa Midnight.
+ * Duas barras: o que o modelo diz, e o que saiu.
  *
- * Valor grande, rótulo pequeno por cima, e uma linha de contexto por baixo. A
- * linha de baixo não é decoração: um Brier de 0,18 não quer dizer nada a quem
- * nunca viu um, e sem a referência o número é um enfeite.
+ * A leitura é o tamanho de uma contra a outra, e mais nada. Iguais, acertou;
+ * a de baixo mais curta, prometeu a mais. Não é preciso saber o que é uma
+ * margem de erro para ver isso.
  */
-function Indicador({
+function DizSaiu({ row }: { row: AccuracyRow }) {
+  const linhas = [
+    { nome: "diz", valor: row.predicted_pct, cor: "hsl(var(--sl-intel))" },
+    { nome: "saiu", valor: row.actual_pct, cor: "hsl(var(--primary))" },
+  ];
+
+  return (
+    <div className="mt-2 space-y-1.5">
+      {linhas.map((linha) => (
+        <div key={linha.nome} className="flex items-center gap-2">
+          <span className="sl-micro w-[30px] flex-none">{linha.nome}</span>
+          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.max(1, Math.min(100, linha.valor))}%`,
+                background: linha.cor,
+              }}
+            />
+          </div>
+          <span className="font-mono-data w-[38px] flex-none text-right text-[14px] font-semibold text-foreground">
+            {pct(linha.valor)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Os dois lados de uma linha, numa barra só.
+ *
+ * Um lado sai sempre que o outro não sai, e por isso os dois somam cem: uma
+ * barra partida em dois diz isso sozinha. A de cima é onde o modelo pôs a
+ * divisória; a de baixo é onde ela caiu mesmo. Quando a divisória de baixo
+ * está mais à esquerda, o lado direito saiu mais vezes do que o prometido —
+ * e é esse o lado onde o jogo tem andado a cair.
+ */
+function DoisLados({ par }: { par: AccuracyPair }) {
+  const estado = leitura(par.mais);
+  const vencedor =
+    estado === "poucos"
+      ? null
+      : par.mais.gap_pp > 0
+        ? "mais"
+        : par.mais.gap_pp < 0
+          ? "menos"
+          : null;
+
+  /**
+   * Uma linha da comparacao.
+   *
+   * A cor diz de que LINHA se trata — azul o que o modelo diz, laranja o que
+   * saiu — e e a mesma linguagem do bloco de cima. O lado distingue-se pelo
+   * tom, cheio a esquerda e lavado a direita, e nao por outra cor: duas
+   * cores com dois significados na mesma seccao e uma lingua com duas
+   * gramaticas.
+   */
+  const barra = (nome: string, bruto: number, token: string) => {
+    // Os dois lados tem de somar cem. Arredondar cada um por sua conta da
+    // 71 e 30, que a quem le e um erro de contas — e o lado direito e, por
+    // definicao, o que sobra do esquerdo.
+    const esquerda = Math.round(bruto);
+    const direita = 100 - esquerda;
+
+    return (
+    <div className="flex items-center gap-2">
+      <span className="sl-micro w-[30px] flex-none">{nome}</span>
+      <div className="flex h-5 min-w-0 flex-1 overflow-hidden rounded-[4px]">
+        <div
+          className="flex items-center justify-start pl-1.5"
+          style={{
+            width: `${Math.max(8, Math.min(92, esquerda))}%`,
+            background: `hsl(var(${token}))`,
+          }}
+        >
+          <span className="font-mono-data text-[11px] font-semibold text-white">
+            {esquerda}%
+          </span>
+        </div>
+        <div
+          className="flex flex-1 items-center justify-end pr-1.5"
+          style={{ background: `hsl(var(${token}) / 0.22)` }}
+        >
+          <span className="font-mono-data text-[11px] font-semibold text-foreground">
+            {direita}%
+          </span>
+        </div>
+      </div>
+    </div>
+    );
+  };
+
+  return (
+    <div className="px-3 py-3">
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <p className="text-[14px] font-semibold text-foreground">{par.linha}</p>
+        <p className="sl-micro flex-none">
+          {par.mais.samples.toLocaleString("pt-PT")} jogos
+        </p>
+      </div>
+
+      <div className="space-y-1">
+        {barra("diz", par.mais.predicted_pct, "--sl-intel")}
+        {barra("saiu", par.mais.actual_pct, "--primary")}
+      </div>
+
+      {/* A frase. Uma, curta, e só quando os números a sustentam. */}
+      <p className={`mt-2 text-[13px] font-medium ${leituraCor(estado)}`}>
+        {estado === "poucos"
+          ? "Ainda poucos jogos para dizer de que lado."
+          : vencedor === "menos"
+            ? "O menos tem saído mais vezes do que o modelo diz."
+            : vencedor === "mais"
+              ? "O mais tem saído mais vezes do que o modelo diz."
+              : "O modelo acerta nos dois lados."}
+      </p>
+    </div>
+  );
+}
+
+/** Uma célula da faixa Midnight. */
+function Cabeca({
   rotulo,
   valor,
   nota,
@@ -69,15 +188,14 @@ function Indicador({
   rotulo: string;
   valor: string;
   nota: string;
-  tom?: "neutro" | "positivo" | "negativo";
+  tom?: "neutro" | "bom" | "mau";
 }) {
   const cor =
-    tom === "positivo"
+    tom === "bom"
       ? "hsl(var(--sl-green-on-nav))"
-      : tom === "negativo"
+      : tom === "mau"
         ? "hsl(var(--sl-red-on-nav))"
-        : // O branco do próprio bloco Midnight, que a .sl-board já define.
-          "inherit";
+        : "inherit";
 
   return (
     <div className="min-w-0 px-3 py-3 first:pl-4 last:pr-4">
@@ -85,7 +203,7 @@ function Indicador({
         {rotulo}
       </p>
       <p
-        className="sl-figure mt-1 truncate text-[22px] leading-none"
+        className="sl-figure mt-1 truncate text-[20px] leading-none"
         style={{ color: cor }}
       >
         {valor}
@@ -96,170 +214,6 @@ function Indicador({
     </div>
   );
 }
-
-/**
- * A curva de calibração.
- *
- * Duas linhas: o que o modelo disse em cada faixa e o que aconteceu. Quando
- * coincidem, um 70% é um 70%. O afastamento entre elas, numa faixa, é o erro
- * do modelo nessa faixa — e é isso que uma média esconde.
- *
- * As faixas com menos de trinta previsões ficam fora: uma faixa com seis
- * previsões desenha um pico de quarenta pontos que não é nada.
- */
-function Calibracao({ summary }: { summary: AccuracySummary }) {
-  const pontos = (summary.calibration ?? [])
-    .filter((banda) => banda.samples >= MIN_NA_CURVA)
-    .map((banda) => ({
-      faixa: banda.bucket.split("-")[0],
-      bucket: banda.bucket,
-      diz: banda.predicted_pct,
-      aconteceu: banda.actual_pct,
-      n: banda.samples,
-    }));
-
-  if (pontos.length < 3) return null;
-
-  return (
-    <div className="sl-card mt-2 px-3 pb-2 pt-3">
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-[13px] font-semibold text-foreground">
-          Um 70% é um 70%?
-        </p>
-        <div className="flex flex-none items-center gap-3">
-          <span className="sl-micro flex items-center gap-1.5">
-            <span
-              className="h-[2px] w-3.5 flex-none"
-              style={{ background: SERIES.modelo }}
-            />
-            diz
-          </span>
-          <span className="sl-micro flex items-center gap-1.5">
-            <span
-              className="h-[2px] w-3.5 flex-none"
-              style={{ background: SERIES.aconteceu }}
-            />
-            aconteceu
-          </span>
-        </div>
-      </div>
-
-      <div className="h-[150px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={pontos}
-            margin={{ top: 6, right: 6, bottom: 0, left: 0 }}
-          >
-            <CartesianGrid {...gridProps} />
-            <XAxis dataKey="faixa" {...xAxisProps} />
-            <YAxis
-              {...yAxisProps}
-              domain={[0, 100]}
-              ticks={[0, 25, 50, 75, 100]}
-              tickFormatter={(valor: number) => `${valor}`}
-              width={34}
-            />
-            <Tooltip
-              {...lineTooltipProps}
-              labelFormatter={(_rotulo, carga) => {
-                const ponto = carga?.[0]?.payload as
-                  | { bucket: string; n: number }
-                  | undefined;
-                if (!ponto) return "";
-                return `${ponto.bucket}% · ${ponto.n.toLocaleString("pt-PT")} previsões`;
-              }}
-              formatter={(valor: number, nome: string) => [
-                `${num(valor)}%`,
-                nome,
-              ]}
-            />
-            <Line
-              type="monotone"
-              dataKey="diz"
-              name="diz"
-              stroke={SERIES.modelo}
-              strokeWidth={2}
-              strokeDasharray="4 3"
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="aconteceu"
-              name="aconteceu"
-              stroke={SERIES.aconteceu}
-              strokeWidth={2.5}
-              dot={{ r: 2.5, fill: SERIES.aconteceu, strokeWidth: 0 }}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Sem isto, o eixo horizontal é uma fila de números sem assunto. */}
-      <p className="sl-micro px-1 pb-1">
-        Na horizontal, o que o modelo disse, em faixas de dez pontos. Quando as
-        duas linhas coincidem, um 70% é um 70%.
-      </p>
-    </div>
-  );
-}
-
-/**
- * Uma linha da tabela.
- *
- * O desvio leva cor quando sai da margem, e só então. Um desvio dentro da
- * margem é ruído de amostra pintado de vermelho em metade das aplicações que
- * fazem isto, e pintá-lo é dizer uma coisa que os números não dizem.
- */
-function Linha({ group }: { group: AccuracyGroup }) {
-  const forte =
-    group.verdict !== "cedo" && Math.abs(group.gap_pp) > group.margin_pp;
-  const sinal = group.gap_pp > 0 ? "+" : group.gap_pp < 0 ? "−" : "";
-
-  return (
-    <tr className="border-t border-border">
-      <td className="px-3 py-2.5 text-[13px] font-semibold text-foreground">
-        {group.grupo}
-      </td>
-      <td className="font-mono-data px-1 py-2.5 text-right text-[13px] text-muted-foreground">
-        {num(group.predicted_pct)}
-      </td>
-      <td className="font-mono-data px-1 py-2.5 text-right text-[13px] font-semibold text-foreground">
-        {num(group.actual_pct)}
-      </td>
-      <td className="px-1 py-2.5 text-right">
-        <span
-          className={`font-mono-data text-[13px] font-semibold ${
-            forte
-              ? "text-[hsl(var(--warning-ink))]"
-              : "text-muted-foreground"
-          }`}
-        >
-          {sinal}
-          {num(Math.abs(group.gap_pp))}
-        </span>
-        <span className="sl-micro ml-1 whitespace-nowrap">
-          ±{num(group.margin_pp)}
-        </span>
-      </td>
-      <td className="font-mono-data hidden px-3 py-2.5 text-right text-[13px] text-muted-foreground min-[360px]:table-cell">
-        {group.samples.toLocaleString("pt-PT")}
-      </td>
-    </tr>
-  );
-}
-
-/**
- * Os três que se apostam.
- *
- * O resumo traz cinco grupos; a página inicial mostra três. Não é um corte
- * ao acaso nem o top-3 da tabela: são os três mercados que alguém aposta —
- * quem ganha, quantos golos, quantos cantos. Os Combinados e o Ambas Marcam
- * continuam medidos e continuam no detalhe, mas numa página que é um resumo
- * não são a primeira pergunta de ninguém.
- */
-const NA_HOME = ["Resultado", "Golos", "Cantos"];
 
 export function ModelAccuracyCard({
   summary,
@@ -274,43 +228,75 @@ export function ModelAccuracyCard({
   only?: string[];
 }) {
   const todos = summary?.groups ?? [];
-  const grupos =
-    only.length > 0 ? todos.filter((g) => only.includes(g.grupo)) : todos;
-  const escondidos = todos.length - grupos.length;
+  const grupos: AccuracyGroup[] =
+    only.length > 0
+      ? only
+          .map((nome) => todos.find((g) => g.grupo === nome))
+          .filter((g): g is AccuracyGroup => Boolean(g))
+      : todos;
 
-  const skill = summary?.skill_pct ?? 0;
-  const temIndicadores = Boolean(summary && summary.predictions > 0);
+  // Os que ainda nao tem jogos que cheguem vao para o fim da lista. Ler
+  // primeiro aquilo sobre o que nao ha nada a dizer e comecar pelo ruido.
+  const ordenados = [...grupos].sort(
+    (a, b) =>
+      Number(leitura(a) === "poucos") - Number(leitura(b) === "poucos"),
+  );
+
+  // O melhor e o pior, e só entre os que já têm jogos que cheguem. Nomear um
+  // "pior" com base em quarenta jogos seria inventar um culpado.
+  const julgados = ordenados.filter((g) => leitura(g) !== "poucos");
+  const certeiro = [...julgados].sort(
+    (a, b) => Math.abs(a.gap_pp) - Math.abs(b.gap_pp),
+  )[0];
+  const cuidado = julgados
+    .filter((g) => leitura(g) !== "certo")
+    .sort((a, b) => Math.abs(b.gap_pp) - Math.abs(a.gap_pp))[0];
+
+  /** "diz 44 · saiu 39" — a prova por baixo do nome, sem uma palavra. */
+  const prova = (grupo: AccuracyGroup) =>
+    `diz ${pct(grupo.predicted_pct)} · saiu ${pct(grupo.actual_pct)}`;
+
+  const pares = (summary?.pairs ?? []).slice(0, PARES_NA_HOME);
 
   return (
     <section className="sl-sec">
       <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h2 className="sl-sec-title">No que o modelo acerta</h2>
+        <h2 className="sl-sec-title">Onde o modelo é de confiança</h2>
         <Link
           to="/accuracy"
           className="sl-tap flex-none text-[13px] font-medium text-[hsl(var(--sl-intel))]"
         >
-          Ver em detalhe
+          Ver mercados
         </Link>
       </div>
 
       <p className="sl-micro mb-2">
-        Cada jogo já jogado foi reprevisto a partir da época antes do próprio
-        apito e conferido contra o resultado.
+        Cada jogo já jogado foi reprevisto antes do próprio apito e conferido
+        contra o resultado. Azul é o que o modelo diz; laranja é o que saiu.
       </p>
 
       {loading ? (
         <>
-          <div className="sl-board grid grid-cols-3">
-            {[0, 1, 2].map((coluna) => (
+          <div className="sl-board grid grid-cols-2">
+            {[0, 1].map((coluna) => (
               <div key={coluna} className="px-3 py-3 first:pl-4 last:pr-4">
-                <div className="sl-skeleton h-[11px] w-14 bg-white/15" />
-                <div className="sl-skeleton mt-2 h-[20px] w-16 bg-white/15" />
-                <div className="sl-skeleton mt-2 h-[11px] w-12 bg-white/15" />
+                <div className="sl-skeleton h-[11px] w-20 bg-white/15" />
+                <div className="sl-skeleton mt-2 h-[18px] w-16 bg-white/15" />
+                <div className="sl-skeleton mt-2 h-[11px] w-24 bg-white/15" />
               </div>
             ))}
           </div>
-          <div className="sl-card mt-2 px-3 py-3">
-            <div className="sl-skeleton h-[150px] w-full" />
+          <div className="sl-card mt-2 overflow-hidden">
+            {[0, 1, 2].map((linha) => (
+              <div
+                key={linha}
+                className={`px-3 py-3 ${linha > 0 ? "border-t border-border" : ""}`}
+              >
+                <div className="sl-skeleton h-[15px] w-24" />
+                <div className="sl-skeleton mt-2.5 h-2 w-full" />
+                <div className="sl-skeleton mt-1.5 h-2 w-full" />
+              </div>
+            ))}
           </div>
         </>
       ) : failed ? (
@@ -328,77 +314,81 @@ export function ModelAccuracyCard({
         </div>
       ) : (
         <>
-          {/* A faixa de indicadores. O Brier nunca aparece sozinho: ao lado
-              vai sempre a base contra a qual se mede, que é o que o torna
-              legível. */}
-          {temIndicadores && summary && (
-            <div className="sl-board grid grid-cols-3 divide-x divide-white/10">
-              <Indicador
-                rotulo="Erro"
-                valor={summary.brier.toFixed(3)}
-                nota={`base ${summary.baseline_brier.toFixed(3)}`}
+          {/* A resposta à pergunta, antes de qualquer gráfico. */}
+          {summary && julgados.length > 0 && (
+            <div className="sl-board grid grid-cols-2 divide-x divide-white/10">
+              <Cabeca
+                rotulo="Mais certeiro"
+                valor={certeiro ? certeiro.grupo : "—"}
+                nota={certeiro ? prova(certeiro) : ""}
+                tom={certeiro ? "bom" : "neutro"}
               />
-              <Indicador
-                rotulo="Vantagem"
-                valor={`${skill > 0 ? "+" : skill < 0 ? "−" : ""}${Math.abs(skill).toFixed(1)}%`}
-                nota={skill > 0 ? "contra a base" : "não bate a base"}
-                tom={skill > 0 ? "positivo" : skill < 0 ? "negativo" : "neutro"}
-              />
-              <Indicador
-                rotulo="Previsões"
-                valor={summary.predictions.toLocaleString("pt-PT")}
-                nota={`${summary.leagues_counted.length} ${
-                  summary.leagues_counted.length === 1
-                    ? "competição"
-                    : "competições"
-                }`}
+              <Cabeca
+                rotulo="Com cuidado"
+                valor={cuidado ? cuidado.grupo : "Nenhum"}
+                nota={cuidado ? prova(cuidado) : "todos batem certo"}
+                tom={cuidado ? "mau" : "neutro"}
               />
             </div>
           )}
 
-          {summary && <Calibracao summary={summary} />}
-
+          {/* Cantos ou golos. Duas barras por grupo: a leitura é se têm o
+              mesmo tamanho, não qual é a maior. */}
           <div className="sl-card mt-2 overflow-hidden">
-            <table className="w-full table-auto border-collapse">
-              <thead>
-                <tr>
-                  <th className="px-3 pb-1.5 pt-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                    Mercado
-                  </th>
-                  <th className="px-1 pb-1.5 pt-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                    Diz
-                  </th>
-                  <th className="px-1 pb-1.5 pt-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                    Real
-                  </th>
-                  <th className="px-1 pb-1.5 pt-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                    Desvio
-                  </th>
-                  <th className="hidden px-3 pb-1.5 pt-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground min-[360px]:table-cell">
-                    N
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {grupos.map((group) => (
-                  <Linha key={group.grupo} group={group} />
-                ))}
-              </tbody>
-            </table>
+            {ordenados.map((group, index) => {
+              const estado = leitura(group);
+              return (
+                <div
+                  key={group.grupo}
+                  className={`px-3 py-3 ${index > 0 ? "border-t border-border" : ""}`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[15px] font-semibold text-foreground">
+                      {group.grupo}
+                    </p>
+                    <p
+                      className={`flex-none text-[13px] font-medium ${leituraCor(estado)}`}
+                    >
+                      {leituraLabel(estado)}
+                    </p>
+                  </div>
+                  <DizSaiu row={group} />
+                </div>
+              );
+            })}
           </div>
+
+          {/* O mais ou o menos. */}
+          {pares.length > 0 && (
+            <>
+              <h3 className="sl-sec-title mt-4 text-[16px]">
+                O mais ou o menos?
+              </h3>
+              <p className="sl-micro mb-1 mt-0.5">
+                Cheio à esquerda é o <strong className="font-semibold">mais</strong>;
+                lavado à direita é o <strong className="font-semibold">menos</strong>.
+                Onde a divisória de baixo cai é onde o jogo tem caído.
+              </p>
+              <div className="sl-card overflow-hidden">
+                {pares.map((par, index) => (
+                  <div
+                    key={par.linha}
+                    className={index > 0 ? "border-t border-border" : ""}
+                  >
+                    <DoisLados par={par} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
-      {/* De onde vêm os números, e o que o ± quer dizer. Sem a primeira, uma
-          soma de duas ligas passava por ser uma soma de onze; sem a segunda,
-          a coluna do desvio é um número sem escala. */}
       {!loading && !failed && summary && grupos.length > 0 && (
         <p className="sl-micro mt-2">
-          Desvio em pontos, ± a margem de erro da própria amostra — só conta o
-          que a excede. {summary.fixtures_scored.toLocaleString("pt-PT")} jogos
-          {escondidos > 0
-            ? ` · mais ${escondidos} ${escondidos === 1 ? "grupo" : "grupos"} no detalhe`
-            : ""}
+          {summary.fixtures_scored.toLocaleString("pt-PT")} jogos em{" "}
+          {summary.leagues_counted.length}{" "}
+          {summary.leagues_counted.length === 1 ? "competição" : "competições"}
           {summary.leagues_missing.length > 0
             ? ` · ainda sem ${summary.leagues_missing.join(", ")}`
             : ""}

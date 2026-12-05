@@ -38,6 +38,19 @@ export interface AccuracyGroup extends AccuracyRow {
 }
 
 /**
+ * As duas pontas de uma linha: o mais e o menos de 2.5, o ambas marcam e o
+ * não marcam ambas. Um sai sempre que o outro não sai, e é por isso que a
+ * pergunta "vale mais o +2.5 ou o −2.5?" só tem resposta com os dois à vista.
+ */
+export interface AccuracyPair {
+  /** "2.5 golos", "9.5 cantos" */
+  linha: string;
+  grupo: string;
+  mais: AccuracyMarket;
+  menos: AccuracyMarket;
+}
+
+/**
  * Uma faixa da curva de calibração: de tudo o que o modelo pôs entre 60 e
  * 70%, quanto aconteceu mesmo. É o gráfico que diz se um 70% é um 70%.
  */
@@ -65,6 +78,7 @@ export interface AccuracySummary {
   /** Quanto o modelo baixa o erro face a essa base, em percentagem. */
   skill_pct: number;
   calibration: AccuracyBand[];
+  pairs: AccuracyPair[];
   /** As competições que entraram na conta. */
   leagues_counted: string[];
   /**
@@ -87,4 +101,49 @@ export async function fetchAccuracySummary(
   }
 
   return (await response.json()) as AccuracySummary;
+}
+
+/**
+ * O que uma linha quer dizer, sem matemática.
+ *
+ * Um desvio só conta quando é maior do que a margem da própria amostra — é a
+ * diferença entre "o modelo falha aqui" e "ainda não há jogos que cheguem
+ * para o saber". A conta fica aqui dentro, de propósito: quem lê a página vê
+ * três estados e mais nada.
+ */
+export type Leitura = "poucos" | "certo" | "promete-mais" | "sai-mais";
+
+export function leitura(row: AccuracyRow): Leitura {
+  if (row.verdict === "cedo") return "poucos";
+  if (Math.abs(row.gap_pp) <= row.margin_pp) return "certo";
+  return row.gap_pp < 0 ? "promete-mais" : "sai-mais";
+}
+
+/** Três a quatro palavras. Se precisar de mais, é jargão. */
+export function leituraLabel(valor: Leitura): string {
+  switch (valor) {
+    case "poucos":
+      return "poucos jogos";
+    case "certo":
+      return "bate certo";
+    case "promete-mais":
+      return "promete a mais";
+    case "sai-mais":
+      return "sai mais vezes";
+  }
+}
+
+/**
+ * A cor de uma leitura, dos tokens que já existem.
+ *
+ * Verde para o que bate certo — é medida contra o que aconteceu, e não uma
+ * previsão a torcer por si própria. Âmbar para o que se desvia mais do que a
+ * amostra permite, nos dois sentidos: prometer a mais e prometer a menos são
+ * o mesmo defeito visto de dois lados. Cinzento para o que ainda não tem
+ * jogos que cheguem, que no princípio de uma época é quase tudo.
+ */
+export function leituraCor(valor: Leitura): string {
+  if (valor === "certo") return "text-[hsl(var(--sl-green))]";
+  if (valor === "poucos") return "text-muted-foreground";
+  return "text-[hsl(var(--warning-ink))]";
 }
