@@ -329,24 +329,39 @@ const servidor = createServer(async (req, res) => {
                gap_pp: desvio, margin_pp: margem, verdict: veredicto };
     };
     return json(res, {
+      // Numeros REAIS, medidos em producao a 5 de Dezembro: 1386 jogos de
+      // onze competicoes. A pre-visualizacao nao chega ao Render, por isso
+      // estao copiados a mao — mas sao os que o endpoint devolveu.
       groups: [
-        { grupo: "Resultado", ...linha(330, 33.3, 33.3), markets: [] },
-        { grupo: "Cantos", ...linha(95, 67.6, 70.5), markets: [] },
-        { grupo: "Combinados", ...linha(440, 47.2, 47.5), markets: [] },
-        { grupo: "Golos", ...linha(220, 44.3, 39.1), markets: [] },
-        { grupo: "Ambas Marcam", ...linha(110, 58.4, 50.9), markets: [] },
-      ].sort((a, b) =>
-        (a.verdict === "cedo") - (b.verdict === "cedo") ||
-        Math.abs(a.gap_pp) - Math.abs(b.gap_pp)),
-      leagues_counted: ["Premier League"],
-      leagues_missing: ["Bundesliga", "La Liga", "Liga Portugal"],
-      seasons_counted: ["época actual", "2025/26", "2024/25"],
-      seasons_missing: 4,
-      fixtures_scored: 110,
-      predictions: 1870,
-      brier: 0.1842,
-      baseline_brier: 0.1996,
-      skill_pct: 7.7,
+        { grupo: "Resultado", ...linha(4158, 33.3, 33.3), markets: [
+          { market: "Casa", ...linha(1386, 43.8, 44.7) },
+          { market: "Empate", ...linha(1386, 25.8, 24.4) },
+          { market: "Fora", ...linha(1386, 30.3, 30.9) },
+        ] },
+        { grupo: "Golos", ...linha(2772, 46.4, 45.3), markets: [
+          { market: "Mais de 2.5 Golos", ...linha(1386, 58.5, 56.4) },
+          { market: "Mais de 3.5 Golos", ...linha(1386, 34.2, 34.3) },
+        ] },
+        { grupo: "Cantos", ...linha(2673, 52.3, 51.6), markets: [
+          { market: "Mais de 8.5 Cantos", ...linha(891, 63.9, 62.1) },
+          { market: "Mais de 9.5 Cantos", ...linha(891, 52.2, 51.4) },
+          { market: "Mais de 10.5 Cantos", ...linha(891, 40.7, 41.2) },
+        ] },
+        { grupo: "Ambas Marcam", ...linha(1386, 59.5, 57.6), markets: [
+          { market: "Ambas Marcam", ...linha(1386, 59.5, 57.6) },
+        ] },
+      ],
+      leagues_counted: ["Premier League", "La Liga", "Bundesliga", "Serie A",
+        "Ligue 1", "Liga Portugal", "Championship", "Eredivisie",
+        "Brasileirão", "Liga dos Campeões", "Campeonato da Europa"],
+      leagues_missing: [],
+      seasons_counted: ["época actual"],
+      seasons_missing: 22,
+      fixtures_scored: 1386,
+      predictions: 16533,
+      brier: 0.2257,
+      baseline_brier: 0.2321,
+      skill_pct: 2.8,
       calibration: [],
       // Os dois lados de cada linha. Os numeros dos cantos sao os medidos a
       // serio (95 jogos, prometidos 67,6%, sairam 70,5%); os golos sao os da

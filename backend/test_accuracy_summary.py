@@ -387,3 +387,42 @@ def test_uma_epoca_em_falta_nao_apaga_a_liga(monkeypatch):
 
     assert resumo["leagues_missing"] == ["La Liga"]
     assert resumo["seasons_missing"] == 5
+
+
+def test_os_espelhos_dos_cantos_acompanham_as_linhas():
+    # As linhas de cantos vivem no corners.py e os espelhos estao escritos a
+    # mao no football_data. Se alguem acrescentar uma linha de 11.5 e nao se
+    # lembrar daqui, o grupo volta a contar um lado e o seu oposto — e volta
+    # a dar 50,0% certinhos, que e o aspecto de estar tudo bem.
+    from corners import CORNER_LINES
+
+    for linha in CORNER_LINES:
+        assert f"Menos de {linha:g} Cantos" in fd.MIRRORED_MARKETS
+        assert f"Mais de {linha:g} Cantos" not in fd.MIRRORED_MARKETS
+
+
+def test_um_grupo_de_lados_opostos_deixa_de_dar_cinquenta_certinhos(monkeypatch):
+    # O defeito, reproduzido. Com o "mais" e o "menos" da mesma linha os dois
+    # a contar, a media e exactamente 50/50 qualquer que seja a qualidade do
+    # modelo: um sai sempre que o outro nao sai. Agora so o "mais" conta, e o
+    # numero volta a dizer alguma coisa.
+    _semear(
+        monkeypatch,
+        {
+            "Premier League": _relatorio(
+                "Premier League", 891,
+                [
+                    _mercado("Mais de 9.5 Cantos", "Cantos", 891, 52.2, 51.4),
+                    _mercado("Menos de 9.5 Cantos", "Cantos", 891, 47.8, 48.6,
+                             counted=False),
+                ],
+            )
+        },
+    )
+
+    cantos = next(
+        g for g in fd.accuracy_summary()["groups"] if g["grupo"] == "Cantos"
+    )
+
+    assert cantos["samples"] == 891
+    assert (cantos["predicted_pct"], cantos["actual_pct"]) == (52.2, 51.4)

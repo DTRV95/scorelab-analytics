@@ -1352,6 +1352,15 @@ CALIBRATION_BUCKET_PCT = 10
 # rather than by merit, so the totals count one side of each pair. The mirrors
 # still get their own row in the per-market table, where they are worth reading
 # on their own terms.
+# O lado "menos" de cada linha. Fica fora das somas porque sai sempre que o
+# "mais" nao sai: contar os dois e contar o mesmo jogo duas vezes, uma de
+# cada lado. Continua medido, e e dele que sai a resposta a "de que lado?".
+#
+# Os cantos faltavam aqui, e a falta tinha consequencia visivel: com as seis
+# linhas de cantos a contar, o grupo dava 50,0% prometidos e 50,0%
+# acontecidos — exactamente, sempre, qualquer que fosse a qualidade do
+# modelo, porque um lado e o complemento do outro. Um "bate certo" que era
+# aritmetica e nao prova de nada.
 MIRRORED_MARKETS = frozenset(
     {
         "1X",
@@ -1360,6 +1369,7 @@ MIRRORED_MARKETS = frozenset(
         "Menos de 3.5 Golos",
         "BTTS No",
     }
+    | {f"Menos de {linha:g} Cantos" for linha in (8.5, 9.5, 10.5)}
 )
 
 

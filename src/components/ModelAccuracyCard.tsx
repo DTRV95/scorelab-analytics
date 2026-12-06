@@ -4,7 +4,7 @@ import {
   leitura,
   leituraCor,
   leituraLabel,
-  type AccuracyGroup,
+  type AccuracyMarket,
   type AccuracyPair,
   type AccuracyRow,
   type AccuracySummary,
@@ -40,8 +40,8 @@ import {
  * conta, que é como deve ser.
  */
 
-/** Os três que alguém aposta. Os Combinados ficam no detalhe. */
-const NA_HOME = ["Cantos", "Golos", "Resultado"];
+/** Quatro mercados. A página do acerto tem os vinte e um. */
+const NA_HOME = 4;
 
 /** Quantas linhas de "mais ou menos" cabem numa página que é um resumo. */
 const PARES_NA_HOME = 2;
@@ -152,9 +152,10 @@ function Cabeca({
       <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-white/55">
         {rotulo}
       </p>
-      <p className="sl-figure mt-1 truncate text-[20px] leading-none">
-        {valor}
-      </p>
+      {/* Duas linhas, sem cortar. O valor era um nome de grupo — "Cantos" —
+          e passou a ser um nome de mercado, que é "Mais de 3.5 Golos" e não
+          cabe em meia largura de telemóvel. Um nome cortado não é resposta. */}
+      <p className="sl-figure mt-1 text-[17px] leading-[1.15]">{valor}</p>
       <p className="mt-1.5 truncate text-[11px] leading-tight text-white/55">
         {nota}
       </p>
@@ -166,42 +167,55 @@ export function ModelAccuracyCard({
   summary,
   loading = false,
   failed = false,
-  only = NA_HOME,
+  limit = NA_HOME,
 }: {
   summary: AccuracySummary | null;
   loading?: boolean;
   failed?: boolean;
-  /** Que grupos mostrar. Vazio mostra todos. */
-  only?: string[];
+  /** Quantos mercados mostrar. Zero mostra todos. */
+  limit?: number;
 }) {
-  const todos = summary?.groups ?? [];
-  const grupos: AccuracyGroup[] =
-    only.length > 0
-      ? only
-          .map((nome) => todos.find((g) => g.grupo === nome))
-          .filter((g): g is AccuracyGroup => Boolean(g))
-      : todos;
-
-  // Os que ainda nao tem jogos que cheguem vao para o fim da lista. Ler
-  // primeiro aquilo sobre o que nao ha nada a dizer e comecar pelo ruido.
-  const ordenados = [...grupos].sort(
-    (a, b) =>
-      Number(leitura(a) === "poucos") - Number(leitura(b) === "poucos"),
+  /**
+   * Mercados, e não grupos. A razão é aritmética e custou-me uma versão
+   * inteira: a média de acertos de um conjunto COMPLETO de saídas anula-se
+   * sempre. O Resultado conta Casa, Empate e Fora, que são as três saídas
+   * do mesmo jogo e somam cem dos dois lados — logo a média dá 33,3% e
+   * 33,3%, exactamente, por mau que o modelo fosse. Os Cantos davam 50/50
+   * pela mesma razão, com o "mais" e o "menos" de cada linha a contar.
+   *
+   * Um mercado sozinho nunca se anula. E é também o que alguém aposta: nunca
+   * ninguém apostou num grupo.
+   */
+  const mercados: AccuracyMarket[] = (summary?.groups ?? []).flatMap(
+    (grupo) => grupo.markets,
   );
+
+  // Primeiro o que não bate certo, que é a notícia; depois o resto, pelo
+  // tamanho da amostra; e por fim o que ainda não tem jogos que cheguem.
+  const ordenados = [...mercados].sort((a, b) => {
+    const pesoA = leitura(a) === "poucos" ? 2 : leitura(a) === "certo" ? 1 : 0;
+    const pesoB = leitura(b) === "poucos" ? 2 : leitura(b) === "certo" ? 1 : 0;
+    if (pesoA !== pesoB) return pesoA - pesoB;
+    if (pesoA === 0) return Math.abs(b.gap_pp) - Math.abs(a.gap_pp);
+    return b.samples - a.samples;
+  });
+
+  const linhas = limit > 0 ? ordenados.slice(0, limit) : ordenados;
+  const escondidos = ordenados.length - linhas.length;
 
   // O melhor e o pior, e só entre os que já têm jogos que cheguem. Nomear um
   // "pior" com base em quarenta jogos seria inventar um culpado.
-  const julgados = ordenados.filter((g) => leitura(g) !== "poucos");
+  const julgados = ordenados.filter((m) => leitura(m) !== "poucos");
   const certeiro = [...julgados].sort(
     (a, b) => Math.abs(a.gap_pp) - Math.abs(b.gap_pp),
   )[0];
   const cuidado = julgados
-    .filter((g) => leitura(g) !== "certo")
+    .filter((m) => leitura(m) !== "certo")
     .sort((a, b) => Math.abs(b.gap_pp) - Math.abs(a.gap_pp))[0];
 
   /** "diz 44 · saiu 39" — a prova por baixo do nome, sem uma palavra. */
-  const prova = (grupo: AccuracyGroup) =>
-    `diz ${pct(grupo.predicted_pct)} · saiu ${pct(grupo.actual_pct)}`;
+  const prova = (linha: AccuracyMarket) =>
+    `diz ${pct(linha.predicted_pct)} · saiu ${pct(linha.actual_pct)}`;
 
   const pares = (summary?.pairs ?? []).slice(0, PARES_NA_HOME);
 
@@ -253,7 +267,7 @@ export function ModelAccuracyCard({
             Não deu para ler o acerto do modelo. Volta daqui a pouco.
           </p>
         </div>
-      ) : grupos.length === 0 ? (
+      ) : linhas.length === 0 ? (
         <div className="sl-card px-4 py-6">
           <p className="sl-meta text-center">
             Ainda não há épocas medidas. Isto aparece depois de o modelo
@@ -267,12 +281,12 @@ export function ModelAccuracyCard({
             <div className="sl-board grid grid-cols-2 divide-x divide-white/10">
               <Cabeca
                 rotulo="Mais certeiro"
-                valor={certeiro ? certeiro.grupo : "—"}
+                valor={certeiro ? certeiro.market : "—"}
                 nota={certeiro ? prova(certeiro) : ""}
               />
               <Cabeca
                 rotulo="Com cuidado"
-                valor={cuidado ? cuidado.grupo : "Nenhum"}
+                valor={cuidado ? cuidado.market : "Nenhum"}
                 nota={cuidado ? prova(cuidado) : "todos batem certo"}
               />
             </div>
@@ -281,16 +295,16 @@ export function ModelAccuracyCard({
           {/* Cantos ou golos. Duas barras por grupo: a leitura é se têm o
               mesmo tamanho, não qual é a maior. */}
           <div className="sl-card mt-2 overflow-hidden">
-            {ordenados.map((group, index) => {
-              const estado = leitura(group);
+            {linhas.map((linha, index) => {
+              const estado = leitura(linha);
               return (
                 <div
-                  key={group.grupo}
+                  key={linha.market}
                   className={`px-3 py-3 ${index > 0 ? "border-t border-border" : ""}`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-[15px] font-semibold text-foreground">
-                      {group.grupo}
+                    <p className="min-w-0 text-[15px] font-semibold text-foreground">
+                      {linha.market}
                     </p>
                     <p
                       className={`flex-none text-[13px] font-medium ${leituraCor(estado)}`}
@@ -298,7 +312,7 @@ export function ModelAccuracyCard({
                       {leituraLabel(estado)}
                     </p>
                   </div>
-                  <DizSaiu row={group} />
+                  <DizSaiu row={linha} />
                 </div>
               );
             })}
@@ -330,7 +344,7 @@ export function ModelAccuracyCard({
         </>
       )}
 
-      {!loading && !failed && summary && grupos.length > 0 && (
+      {!loading && !failed && summary && linhas.length > 0 && (
         <p className="sl-micro mt-2">
           {summary.fixtures_scored.toLocaleString("pt-PT")} jogos em{" "}
           {summary.leagues_counted.length}{" "}
@@ -338,6 +352,7 @@ export function ModelAccuracyCard({
           {summary.seasons_counted.length > 1
             ? ` e ${summary.seasons_counted.length} épocas`
             : ""}
+          {escondidos > 0 ? ` · mais ${escondidos} em Ver mercados` : ""}
           {summary.leagues_missing.length > 0
             ? ` · ainda sem ${summary.leagues_missing.join(", ")}`
             : ""}
