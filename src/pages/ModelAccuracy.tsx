@@ -13,6 +13,11 @@ import {
   YAxis,
 } from "recharts";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { MarketSides } from "@/components/MarketSides";
+import {
+  fetchAccuracySummary,
+  type AccuracySummary,
+} from "@/lib/accuracySummary";
 import {
   SERIES,
   axisLabel,
@@ -176,6 +181,27 @@ export default function ModelAccuracy() {
   const [error, setError] = useState<string | null>(null);
   const [measuredAt, setMeasuredAt] = useState<number | null>(null);
 
+  /**
+   * Os dois lados de cada linha, somados em todas as competições.
+   *
+   * Vivia na página inicial e saiu de lá: três barras duplas mais dois
+   * cartões destes eram de mais para uma página que é um resumo. Aqui é o
+   * que se vem ver, e vem de uma chamada só — o resumo já está calculado.
+   */
+  const [pares, setPares] = useState<AccuracySummary | null>(null);
+
+  useEffect(() => {
+    const controlo = new AbortController();
+    fetchAccuracySummary(controlo.signal)
+      .then((resumo) => setPares(resumo))
+      .catch((erro) => {
+        if (controlo.signal.aborted) return;
+        void erro;
+        setPares(null);
+      });
+    return () => controlo.abort();
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetch(buildApiUrl("/data/status"))
@@ -261,6 +287,12 @@ export default function ModelAccuracy() {
         variants={stagger}
         className="space-y-4"
       >
+        {pares && pares.pairs.length > 0 && (
+          <motion.div variants={fadeUp}>
+            <MarketSides pairs={pares.pairs} />
+          </motion.div>
+        )}
+
         <motion.div variants={fadeUp} className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="sl-section-title text-[15px]">Acerto do modelo</h1>
