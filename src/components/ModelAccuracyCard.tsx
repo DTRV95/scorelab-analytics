@@ -138,27 +138,45 @@ export function ModelAccuracyCard({
         </div>
       ) : (
         <div className="sl-card overflow-hidden">
+          {/* O cabeçalho das colunas.
+              É o que faz isto ler-se como uma tabela e não como uma lista
+              de cartões: duas grandezas na mesma coluna, encostadas à
+              direita, com o nome por cima. Sem ele, "64%" e "62%" na mesma
+              linha são dois números soltos. */}
+          <div className="flex items-end gap-3 border-b border-border px-4 pb-1.5 pt-2.5">
+            <span className="min-w-0 flex-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Mercado
+            </span>
+            <span className="w-[46px] flex-none text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Modelo
+            </span>
+            <span className="w-[62px] flex-none text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Entrou
+            </span>
+          </div>
+
           {linhas.map((linha, index) => (
             <div
               key={linha.market}
-              className={`flex items-center gap-3 px-4 py-3.5 ${
+              className={`flex items-center gap-3 px-4 py-3 ${
                 index > 0 ? "border-t border-border" : ""
               }`}
             >
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold leading-tight text-foreground">
+                <p className="truncate text-[15px] font-semibold leading-tight text-foreground">
                   {linha.market}
                 </p>
-                {/* A prova, numa linha. O "o modelo disse" ao lado do
-                    "entrou" e o que separa isto de uma lista de mercados
-                    comuns: sem ele, 75% so quer dizer que o mercado e
-                    barato. */}
                 <p className="sl-micro mt-0.5">
-                  o modelo disse {pct(linha.predicted_pct)} ·{" "}
                   {linha.samples.toLocaleString("pt-PT")} jogos
                 </p>
               </div>
-              <p className="sl-figure flex-none text-[26px] leading-none text-foreground">
+              {/* O que o modelo disse, em corpo pequeno e cinzento: é a
+                  referência, não a notícia. Sem ele ao lado, uma taxa de
+                  entrada alta só quer dizer que o mercado é barato. */}
+              <p className="font-mono-data w-[46px] flex-none text-right text-[14px] text-muted-foreground">
+                {pct(linha.predicted_pct)}
+              </p>
+              <p className="sl-figure w-[62px] flex-none text-right text-[24px] leading-none text-foreground">
                 {pct(linha.actual_pct)}
               </p>
             </div>
