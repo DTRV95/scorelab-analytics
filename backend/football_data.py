@@ -1126,6 +1126,7 @@ def board_results(days: int = 7, limit: int = MAX_RESULT_MATCHES) -> Dict[str, A
 
         cantos_reais = None
         if nome_casa and nome_fora:
+            # Sempre a epoca actual: isto confere os jogos dos ultimos dias.
             cantos_reais = match_corners(league_key, nome_casa, nome_fora)
         if cantos_reais:
             outcomes.update(settle_corner_markets(*cantos_reais))
@@ -1369,6 +1370,22 @@ def _bucket_label(probability_pct: float) -> str:
     return f"{floor}-{floor + CALIBRATION_BUCKET_PCT}%"
 
 
+def _corner_season(season: Optional[int]) -> Optional[str]:
+    """A epoca no formato do football-data.co.uk, ou None para a actual.
+
+    As duas fontes contam a mesma epoca de maneiras diferentes: o
+    football-data.org diz 2024 para 2024/25, o football-data.co.uk escreve
+    "2425". Sem esta traducao, conferir um jogo de uma epoca passada ia
+    buscar os cantos ao CSV da epoca ACTUAL — e como as mesmas duas equipas
+    voltam a jogar todos os anos, encontrava la um jogo com o mesmo nome e
+    liquidava a previsao com os cantos do jogo errado. Em silencio, que e o
+    pior modo de estar errado.
+    """
+    if season is None:
+        return None
+    return f"{season % 100:02d}{(season + 1) % 100:02d}"
+
+
 def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, Any]:
     """How the model actually did, measured on every match already played.
 
@@ -1476,7 +1493,9 @@ def model_accuracy(league_key: str, season: Optional[int] = None) -> Dict[str, A
             match.get("awayTeam") or {}
         ).get("name")
         if nome_casa and nome_fora:
-            cantos_reais = match_corners(league_key, nome_casa, nome_fora)
+            cantos_reais = match_corners(
+                league_key, nome_casa, nome_fora, _corner_season(season)
+            )
             if cantos_reais:
                 outcomes.update(settle_corner_markets(*cantos_reais))
 
@@ -1646,6 +1665,28 @@ MARKET_PAIRS: Tuple[Tuple[str, str, str], ...] = (
 )
 
 
+# As epocas que entram na soma, alem da actual.
+#
+# Nao sao todas as que a fonte tem, e a razao e a unica que importa numa
+# pagina destas: o modelo foi AFINADO em 17 691 jogos ate Junho de 2024 e
+# validado nos seguintes. Medi-lo nas epocas que ajudaram a escolher a
+# correccao do lambda era corrigir o proprio exame — daria um numero melhor
+# e nao queria dizer nada.
+#
+# Junho de 2024 e a fronteira, por isso entram 2024/25 e 2025/26 e mais
+# nenhuma para tras. Sao cerca de sete mil jogos a juntar aos mil e
+# trezentos da epoca actual, e e o que faz a margem cair de tres pontos
+# para menos de um — que e a diferenca entre "esta tudo calibrado" e
+# conseguir ver um enviesamento de um ponto.
+ACCURACY_SEASONS: Tuple[Optional[int], ...] = (None, 2025, 2024)
+
+
+def _season_label(season: Optional[int]) -> str:
+    if season is None:
+        return "época actual"
+    return f"{season}/{(season + 1) % 100:02d}"
+
+
 def accuracy_summary(
     leagues: Optional[List[str]] = None, cached_only: bool = True
 ) -> Dict[str, Any]:
@@ -1677,7 +1718,11 @@ def accuracy_summary(
     # somas, medidos na mesma, e e deles que sai a resposta a "de que lado?".
     lados: Dict[str, Dict[str, Any]] = {}
     contadas: List[str] = []
-    faltam: List[str] = []
+    # Os pares liga-epoca que ainda nao estao calculados, e as ligas que nao
+    # trouxeram epoca nenhuma. Sao coisas diferentes: trinta e tres pares em
+    # falta numa lista e ilegivel, e uma liga de que nao se sabe NADA e uma
+    # noticia de outra ordem — e a que tem de ir ao rodape da pagina.
+    pares_em_falta: List[str] = []
     jogos = 0
     # A curva de calibracao, somada: por faixa de probabilidade, o que o
     # modelo disse contra o que aconteceu. E o grafico que diz se um 70% e
@@ -1690,21 +1735,34 @@ def accuracy_summary(
     baseline_sum = 0.0
     previsoes = 0
 
-    for league_key in alvo:
-        cache_key = f"accuracy:{league_key}:current"
+    epocas: List[Optional[int]] = []
+
+    # Um ciclo so, sobre pares liga-epoca. Dois ciclos encaixados obrigavam
+    # a reindentar o corpo inteiro, e o corpo e o mesmo: um relatorio e um
+    # relatorio, venha da epoca que vier.
+    for league_key, season in [
+        (liga, epoca) for liga in alvo for epoca in ACCURACY_SEASONS
+    ]:
+        cache_key = f"accuracy:{league_key}:{season or 'current'}"
         relatorio = _cache_get(cache_key, ACCURACY_TTL)
 
         if relatorio is None:
             if cached_only:
-                faltam.append(league_key)
+                pares_em_falta.append(f"{league_key} ({_season_label(season)})")
                 continue
             try:
-                relatorio = model_accuracy(league_key)
+                relatorio = model_accuracy(league_key, season)
             except Exception:
-                faltam.append(league_key)
+                pares_em_falta.append(f"{league_key} ({_season_label(season)})")
                 continue
 
-        contadas.append(league_key)
+        # Uma liga conta uma vez, tenha trazido uma epoca ou tres; as epocas
+        # contam-se a parte. Repetir o nome da liga por epoca fazia onze
+        # competicoes parecerem trinta e tres.
+        if league_key not in contadas:
+            contadas.append(league_key)
+        if season not in epocas:
+            epocas.append(season)
         jogos += int(relatorio.get("fixtures_scored") or 0)
 
         # O Brier de cada liga pesa pelas previsoes que traz. Uma media simples
@@ -1873,7 +1931,13 @@ def accuracy_summary(
     return {
         "groups": linhas,
         "leagues_counted": contadas,
-        "leagues_missing": faltam,
+        # So as ligas de que nao se sabe nada. Uma liga com duas das tres
+        # epocas calculadas ja diz alguma coisa e nao e uma ausencia.
+        "leagues_missing": [liga for liga in alvo if liga not in contadas],
+        "seasons_counted": [_season_label(epoca) for epoca in epocas],
+        # Quantos pares liga-epoca ainda nao foram calculados. Um numero e
+        # nao uma lista: a lista tem trinta e tres entradas e ninguem a le.
+        "seasons_missing": len(pares_em_falta),
         "fixtures_scored": jogos,
         # O numero de previsoes conferidas, nao de jogos: cada jogo rende uma
         # previsao por mercado.

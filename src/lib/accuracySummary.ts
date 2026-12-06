@@ -86,6 +86,13 @@ export interface AccuracySummary {
    * de duas ligas passava por ser uma soma de onze.
    */
   leagues_missing: string[];
+  /** As épocas que entraram, já com nome: "época actual", "2024/25". */
+  seasons_counted: string[];
+  /**
+   * Quantos pares liga-época ainda não foram calculados. Um número e não
+   * uma lista: a lista tem trinta e três entradas e ninguém a lê.
+   */
+  seasons_missing: number;
   fixtures_scored: number;
 }
 

@@ -340,6 +340,8 @@ const servidor = createServer(async (req, res) => {
         Math.abs(a.gap_pp) - Math.abs(b.gap_pp)),
       leagues_counted: ["Premier League"],
       leagues_missing: ["Bundesliga", "La Liga", "Liga Portugal"],
+      seasons_counted: ["época actual", "2025/26", "2024/25"],
+      seasons_missing: 4,
       fixtures_scored: 110,
       predictions: 1870,
       brier: 0.1842,

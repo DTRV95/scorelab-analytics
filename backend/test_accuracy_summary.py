@@ -326,3 +326,64 @@ def test_uma_linha_so_com_um_lado_medido_nao_vira_par(monkeypatch):
     )
 
     assert fd.accuracy_summary()["pairs"] == []
+
+
+def test_os_cantos_de_uma_epoca_passada_vao_ao_csv_dessa_epoca():
+    # A armadilha que somar epocas quase abriu. As duas fontes contam as
+    # epocas de maneiras diferentes, e o match_corners sem epoca vai ao CSV
+    # da ACTUAL. Como as mesmas duas equipas voltam a jogar todos os anos,
+    # conferir um jogo de 2024/25 encontrava la um Arsenal-Chelsea de
+    # 2026/27 e liquidava a previsao com os cantos do jogo errado — sem
+    # erro nenhum, so com numeros falsos.
+    assert fd._corner_season(2024) == "2425"
+    assert fd._corner_season(2025) == "2526"
+    # A epoca actual nao se traduz: e assim que o fd_form sabe que e para
+    # usar a dele.
+    assert fd._corner_season(None) is None
+
+
+def test_soma_as_epocas_da_mesma_liga_sem_a_contar_tres_vezes(monkeypatch):
+    # Tres epocas da mesma liga sao uma competicao, nao tres. O rodape da
+    # pagina diz "em N competicoes", e com o nome repetido por epoca onze
+    # ligas passavam a trinta e tres.
+    guardado = {
+        "accuracy:Premier League:current": _relatorio(
+            "Premier League", 110,
+            [_mercado("Casa", "Resultado", 110, 45.0, 45.0)],
+        ),
+        "accuracy:Premier League:2025": _relatorio(
+            "Premier League", 380,
+            [_mercado("Casa", "Resultado", 380, 45.0, 45.0)],
+        ),
+        "accuracy:Premier League:2024": _relatorio(
+            "Premier League", 380,
+            [_mercado("Casa", "Resultado", 380, 45.0, 45.0)],
+        ),
+    }
+    monkeypatch.setattr(fd, "_cache_get", lambda key, ttl: guardado.get(key))
+
+    resumo = fd.accuracy_summary(leagues=["Premier League"])
+
+    assert resumo["leagues_counted"] == ["Premier League"]
+    assert resumo["fixtures_scored"] == 870
+    assert len(resumo["seasons_counted"]) == 3
+    # E a amostra do mercado soma as tres, que e o ponto de tudo isto.
+    casa = next(g for g in resumo["groups"] if g["grupo"] == "Resultado")
+    assert casa["samples"] == 870
+
+
+def test_uma_epoca_em_falta_nao_apaga_a_liga(monkeypatch):
+    # Uma liga com duas das tres epocas calculadas ja diz alguma coisa. Po-la
+    # em "ainda sem" seria dizer que nao se sabe nada dela.
+    guardado = {
+        "accuracy:Premier League:current": _relatorio(
+            "Premier League", 110,
+            [_mercado("Casa", "Resultado", 110, 45.0, 45.0)],
+        ),
+    }
+    monkeypatch.setattr(fd, "_cache_get", lambda key, ttl: guardado.get(key))
+
+    resumo = fd.accuracy_summary(leagues=["Premier League", "La Liga"])
+
+    assert resumo["leagues_missing"] == ["La Liga"]
+    assert resumo["seasons_missing"] == 5

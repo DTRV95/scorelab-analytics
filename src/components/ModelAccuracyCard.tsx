@@ -335,6 +335,9 @@ export function ModelAccuracyCard({
           {summary.fixtures_scored.toLocaleString("pt-PT")} jogos em{" "}
           {summary.leagues_counted.length}{" "}
           {summary.leagues_counted.length === 1 ? "competição" : "competições"}
+          {summary.seasons_counted.length > 1
+            ? ` e ${summary.seasons_counted.length} épocas`
+            : ""}
           {summary.leagues_missing.length > 0
             ? ` · ainda sem ${summary.leagues_missing.join(", ")}`
             : ""}
