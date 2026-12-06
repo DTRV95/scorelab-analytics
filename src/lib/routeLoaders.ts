@@ -19,6 +19,7 @@ export const routeLoaders = {
   probability: () => import("@/pages/ProbabilityRadar"),
   modelLab: () => import("@/pages/ModelLab"),
   accuracy: () => import("@/pages/ModelAccuracy"),
+  valor: () => import("@/pages/Value"),
   cantos: () => import("@/pages/CornerResults"),
   leagues: () => import("@/pages/Leagues"),
   matchDeepDive: () => import("@/pages/MatchDeepDive"),

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ModelAccuracyCard } from "@/components/ModelAccuracyCard";
+import { ValueBoard } from "@/components/ValueBoard";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
 import { HubHeader } from "@/components/HubHeader";
@@ -16,6 +17,7 @@ import { canonicalMarket } from "@/lib/marketNames";
 import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
+import { fetchValueBoard, type ValueBoard as Quadro } from "@/lib/valueBoard";
 import {
   fetchAccuracySummary,
   type AccuracySummary,
@@ -101,6 +103,36 @@ export default function Home() {
     loading: boolean;
     failed: boolean;
   }>({ unavailable: [], computedAt: 0, loading: true, failed: false });
+
+  /**
+   * Onde há valor hoje.
+   *
+   * Vem antes do acerto na página de propósito: o acerto é a prova de que
+   * se pode confiar nisto, e a prova vem depois da afirmação, não antes.
+   * Pedido à parte do acerto porque são coisas de ritmos diferentes — os
+   * preços mudam durante o dia, o acerto muda uma vez por noite.
+   */
+  const [valor, setValor] = useState<{
+    board: Quadro | null;
+    loading: boolean;
+    failed: boolean;
+  }>({ board: null, loading: true, failed: false });
+
+  useEffect(() => {
+    const controlo = new AbortController();
+
+    fetchValueBoard(controlo.signal)
+      .then((board) => setValor({ board, loading: false, failed: false }))
+      .catch((erro) => {
+        if (controlo.signal.aborted) return;
+        // Uma lista vazia por falta de preço não se mostra como "hoje não
+        // há nada": são respostas diferentes e a segunda seria mentira.
+        void erro;
+        setValor({ board: null, loading: false, failed: true });
+      });
+
+    return () => controlo.abort();
+  }, []);
 
   /**
    * O acerto do modelo, somado em todas as competições.
@@ -316,6 +348,14 @@ export default function Home() {
             jogos. O desempenho pessoal continua acima da dobra num
             telemóvel, logo a seguir. */}
         <div className="min-w-0 space-y-6">
+        <motion.div variants={fadeUp}>
+          <ValueBoard
+            board={valor.board}
+            loading={valor.loading}
+            failed={valor.failed}
+          />
+        </motion.div>
+
         <motion.div variants={fadeUp}>
           <ModelAccuracyCard
             summary={acerto.summary}

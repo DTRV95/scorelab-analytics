@@ -272,6 +272,50 @@ const servidor = createServer(async (req, res) => {
   // So a Premier esta aqui, por isso as amostras sao as de uma liga — e e
   // por isso que quase tudo diz "cedo": com cento e dez jogos a margem come
   // qualquer desvio, que e exactamente o que este ecra tem de mostrar.
+  // O quadro de valor. Os jogos sao os reais do quadro em producao; as
+  // odds sao inventadas aqui, porque a fonte de precos nao se alcanca deste
+  // contentor. As vantagens estao dentro do que o modelo costuma dar — nao
+  // sao as vantagens de sonho que fariam a captura parecer melhor do que o
+  // produto e.
+  if (caminho.startsWith("/data/value-board")) {
+    const jogos = comDatasDeHoje();
+    const linha = (jogo, market, grupo, modelo, baixo, implicito, odd) => ({
+      fixture_id: jogo.fixture_id,
+      league: jogo.league,
+      home_name: jogo.home_name,
+      home_crest: jogo.home_crest ?? null,
+      home_tla: jogo.home_tla ?? null,
+      away_name: jogo.away_name,
+      away_crest: jogo.away_crest ?? null,
+      away_tla: jogo.away_tla ?? null,
+      kickoff: jogo.kickoff,
+      market,
+      grupo,
+      odds: odd,
+      implied_pct: implicito,
+      model_pct: modelo,
+      model_low_pct: baixo,
+      edge_pp: Math.round((modelo - implicito) * 10) / 10,
+      edge_lb_pp: Math.round((baixo - implicito) * 10) / 10,
+      derived_price: false,
+      books: 9,
+    });
+    const rows = [];
+    if (jogos[0]) rows.push(linha(jogos[0], "Mais de 2.5 Golos", "Golos", 58.4, 55.1, 51.3, 1.95));
+    if (jogos[1]) rows.push(linha(jogos[1], "Casa", "Resultado", 47.2, 44.6, 41.8, 2.39));
+    if (jogos[2]) rows.push(linha(jogos[2], "1X", "Resultado", 73.6, 71.2, 69.0, 1.45));
+    if (jogos[3]) rows.push(linha(jogos[3], "Menos de 3.5 Golos", "Golos", 68.1, 65.4, 63.9, 1.56));
+    rows.sort((a, b) => b.edge_lb_pp - a.edge_lb_pp);
+    return json(res, {
+      rows,
+      fixtures_total: jogos.length,
+      fixtures_priced: Math.min(jogos.length, 8),
+      edge_lb_min_pp: 1.0,
+      odds_min: 1.3,
+      odds_max: 6.0,
+    });
+  }
+
   if (caminho.startsWith("/data/accuracy-summary")) {
     const linha = (samples, diz, aconteceu) => {
       const p = aconteceu / 100;

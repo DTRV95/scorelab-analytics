@@ -21,6 +21,7 @@ import bigballs_data
 import bzzoiro_data
 import news_data
 import odds_api
+import value
 
 MAX_RESULT_LOOKUPS = 200
 # Uma semana cheia das onze competições dá à volta de cem jogos analisáveis.
@@ -604,6 +605,43 @@ def data_model_accuracy(request: Request, league: str, season: Optional[int] = N
         return football_data.model_accuracy(league, season)
     except football_data.ProviderUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/data/value-board")
+@limiter.limit("10/minute")
+def data_value_board(request: Request, days: int = 3):
+    """Onde e que vale a pena apostar hoje, e porque.
+
+    O resto da aplicacao diz o que acha que vai acontecer. Isto diz onde e
+    que isso vale dinheiro, que nao e a mesma coisa: um mercado que entra
+    em tres de cada quatro jogos nao e uma boa aposta, e um mercado comum,
+    e o preco ja sabe disso. O que conta e a distancia entre a nossa
+    probabilidade e a que o preco implica, ja sem a margem da casa.
+
+    So entram as linhas em que a ponta PESSIMISTA da nossa propria banda
+    ainda bate o preco. Quando nao ha nenhuma, a resposta certa e dizer
+    que hoje nao ha nada — e nao encher a lista com meio ponto de
+    vantagem por linha, que e apostar em ruido com ar de metodo.
+
+    O custo cabe no plano: a fonte cobra por listagem de liga e nao por
+    jogo, por isso um quadro de cem jogos em oito ligas sao oito chamadas.
+    """
+    if not football_data.is_configured():
+        raise HTTPException(status_code=503, detail="Fonte de dados não configurada.")
+
+    try:
+        board = football_data.probability_board(days, limit=MAX_BOARD_MATCHES)
+    except football_data.ProviderUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    precos = value.prices_for_board(board)
+    resumo = value.value_board(board, precos)
+
+    # Quanto saldo isto gastou e quanto resta. Um quadro vazio por falta de
+    # saldo nao e o mesmo que um quadro vazio por falta de valor, e sem
+    # isto as duas coisas lem-se igual.
+    resumo["odds_meter"] = odds_api.meter()
+    return resumo
 
 
 @app.get("/data/accuracy-summary")

@@ -20,9 +20,10 @@ const NA_HOME = 3;
  *
  * O critério está escrito por cima e não implícito: estas são as MAIORES
  * PROBABILIDADES, que não é o mesmo que as melhores oportunidades. Uma
- * probabilidade alta a um preço baixo não vale nada, e a aplicação não tem
- * — ainda — uma medida de valor contra o preço que mereça estar aqui. Até
- * ter, diz-se o que se está mesmo a ordenar.
+ * probabilidade alta a um preço baixo não vale nada. Essa outra pergunta —
+ * onde é que o preço está errado — tem agora a sua própria secção, que vive
+ * acima desta na página inicial; aqui continua a dizer-se o que se está
+ * mesmo a ordenar, que é a probabilidade.
  */
 function GameRow({ match }: { match: BoardMatch }) {
   const pct = Math.round(match.headline_pct);
