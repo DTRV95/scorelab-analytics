@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { MarketSides } from "@/components/MarketSides";
+import { ModelAccuracyCard } from "@/components/ModelAccuracyCard";
 import {
   fetchAccuracySummary,
   type AccuracySummary,
@@ -287,6 +288,17 @@ export default function ModelAccuracy() {
         variants={stagger}
         className="space-y-4"
       >
+        {/* O ouro e os dois lados, que viviam na página inicial.
+            Saíram de lá porque respondiam à mesma pergunta que o quadro de
+            valor — "onde aposto?" — e duas respostas à mesma pergunta no
+            mesmo ecrã tiram força uma à outra. Aqui são o detalhe que
+            sustenta a outra, que é o que sempre foram. */}
+        {pares && (
+          <motion.div variants={fadeUp}>
+            <ModelAccuracyCard summary={pares} limit={5} />
+          </motion.div>
+        )}
+
         {pares && pares.pairs.length > 0 && (
           <motion.div variants={fadeUp}>
             <MarketSides pairs={pares.pairs} />

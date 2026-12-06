@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { ModelAccuracyCard } from "@/components/ModelAccuracyCard";
 import { ValueBoard } from "@/components/ValueBoard";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
@@ -18,10 +17,6 @@ import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
 import { fetchValueBoard, type ValueBoard as Quadro } from "@/lib/valueBoard";
-import {
-  fetchAccuracySummary,
-  type AccuracySummary,
-} from "@/lib/accuracySummary";
 import { type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fadeUp, stagger } from "@/lib/motion";
 
@@ -107,10 +102,11 @@ export default function Home() {
   /**
    * Onde há valor hoje.
    *
-   * Vem antes do acerto na página de propósito: o acerto é a prova de que
-   * se pode confiar nisto, e a prova vem depois da afirmação, não antes.
-   * Pedido à parte do acerto porque são coisas de ritmos diferentes — os
-   * preços mudam durante o dia, o acerto muda uma vez por noite.
+   * É a única secção de apostas desta página, e é de propósito. O acerto
+   * histórico do modelo respondia à mesma pergunta aos olhos de quem chega
+   * — "onde aposto?" — e duas respostas à mesma pergunta no mesmo ecrã são
+   * uma a tirar força à outra. O acerto é a PROVA de que se pode confiar
+   * nisto, e a prova vive na página do acerto, a um toque daqui.
    */
   const [valor, setValor] = useState<{
     board: Quadro | null;
@@ -129,35 +125,6 @@ export default function Home() {
         // há nada": são respostas diferentes e a segunda seria mentira.
         void erro;
         setValor({ board: null, loading: false, failed: true });
-      });
-
-    return () => controlo.abort();
-  }, []);
-
-  /**
-   * O acerto do modelo, somado em todas as competições.
-   *
-   * É a resposta à pergunta que esta página passou a fazer. Vem de uma só
-   * chamada porque o trabalho nocturno é que faz as contas caras: uma época
-   * de uma liga é uma simulação por jogo, e onze ligas num pedido de
-   * utilizador é uma página que não abre.
-   */
-  const [acerto, setAcerto] = useState<{
-    summary: AccuracySummary | null;
-    loading: boolean;
-    failed: boolean;
-  }>({ summary: null, loading: true, failed: false });
-
-  useEffect(() => {
-    const controlo = new AbortController();
-
-    fetchAccuracySummary(controlo.signal)
-      .then((summary) => setAcerto({ summary, loading: false, failed: false }))
-      .catch((erro) => {
-        if (controlo.signal.aborted) return;
-        // Sem números não se inventam zeros: diz-se que não deu.
-        void erro;
-        setAcerto({ summary: null, loading: false, failed: true });
       });
 
     return () => controlo.abort();
@@ -353,14 +320,6 @@ export default function Home() {
             board={valor.board}
             loading={valor.loading}
             failed={valor.failed}
-          />
-        </motion.div>
-
-        <motion.div variants={fadeUp}>
-          <ModelAccuracyCard
-            summary={acerto.summary}
-            loading={acerto.loading}
-            failed={acerto.failed}
           />
         </motion.div>
 
