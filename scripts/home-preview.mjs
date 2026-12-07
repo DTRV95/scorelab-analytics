@@ -252,32 +252,13 @@ const servidor = createServer(async (req, res) => {
     ]);
   }
 
-  if (caminho.startsWith("/rest/v1/")) {
-    const tabela = caminho.slice("/rest/v1/".length);
-    return json(res, TABELAS[tabela] ?? []);
-  }
-
-  // O motor. A aplicação só lá vai se o quadro guardado não servir.
-  if (caminho.startsWith("/data/probability-board")) {
-    return json(res, {
-      matches: comDatasDeHoje(),
-      unavailable: [],
-      skipped: 0,
-      truncated: 0,
-    });
-  }
-
-  // O acerto do modelo, somado. Numeros REAIS: vieram do motor em producao,
-  // Premier League, 110 jogos reprevistos e conferidos contra o resultado.
-  // So a Premier esta aqui, por isso as amostras sao as de uma liga — e e
-  // por isso que quase tudo diz "cedo": com cento e dez jogos a margem come
-  // qualquer desvio, que e exactamente o que este ecra tem de mostrar.
-  // O quadro de valor. Os jogos sao os reais do quadro em producao; as
-  // odds sao inventadas aqui, porque a fonte de precos nao se alcanca deste
-  // contentor. As vantagens estao dentro do que o modelo costuma dar — nao
-  // sao as vantagens de sonho que fariam a captura parecer melhor do que o
-  // produto e.
-  if (caminho.startsWith("/data/value-board")) {
+  // O quadro de valor, agora lido da tabela do Supabase e nao do motor.
+  // O servidor de pre-visualizacao serve as duas portas: a aplicacao usa a
+  // primeira, e a segunda fica para quem quiser ver o que o motor devolve.
+  if (
+    caminho === "/rest/v1/value_snapshots" ||
+    caminho.startsWith("/data/value-board")
+  ) {
     const jogos = comDatasDeHoje();
     const linha = (jogo, market, grupo, modelo, baixo, implicito, odd) => ({
       fixture_id: jogo.fixture_id,
@@ -306,15 +287,54 @@ const servidor = createServer(async (req, res) => {
     if (jogos[2]) rows.push(linha(jogos[2], "1X", "Resultado", 73.6, 71.2, 69.0, 1.45));
     if (jogos[3]) rows.push(linha(jogos[3], "Menos de 3.5 Golos", "Golos", 68.1, 65.4, 63.9, 1.56));
     rows.sort((a, b) => b.edge_lb_pp - a.edge_lb_pp);
-    return json(res, {
+    const quadro = {
       rows,
       fixtures_total: jogos.length,
       fixtures_priced: Math.min(jogos.length, 8),
       edge_lb_min_pp: 1.0,
       odds_min: 1.3,
       odds_max: 6.0,
+    };
+    // Pela porta do Supabase sai uma LINHA de tabela, com o carimbo das
+    // horas; pela porta do motor sai o quadro em si.
+    if (caminho === "/rest/v1/value_snapshots") {
+      return json(res, [
+        {
+          key: "days:2",
+          payload: quadro,
+          rows: rows.length,
+          computed_at: new Date(Date.now() - 3 * 3600_000).toISOString(),
+        },
+      ]);
+    }
+    return json(res, quadro);
+  }
+
+  if (caminho.startsWith("/rest/v1/")) {
+    const tabela = caminho.slice("/rest/v1/".length);
+    return json(res, TABELAS[tabela] ?? []);
+  }
+
+  // O motor. A aplicação só lá vai se o quadro guardado não servir.
+  if (caminho.startsWith("/data/probability-board")) {
+    return json(res, {
+      matches: comDatasDeHoje(),
+      unavailable: [],
+      skipped: 0,
+      truncated: 0,
     });
   }
+
+  // O acerto do modelo, somado. Numeros REAIS: vieram do motor em producao,
+  // Premier League, 110 jogos reprevistos e conferidos contra o resultado.
+  // So a Premier esta aqui, por isso as amostras sao as de uma liga — e e
+  // por isso que quase tudo diz "cedo": com cento e dez jogos a margem come
+  // qualquer desvio, que e exactamente o que este ecra tem de mostrar.
+  // O quadro de valor. Os jogos sao os reais do quadro em producao; as
+  // odds sao inventadas aqui, porque a fonte de precos nao se alcanca deste
+  // contentor. As vantagens estao dentro do que o modelo costuma dar — nao
+  // sao as vantagens de sonho que fariam a captura parecer melhor do que o
+  // produto e.
 
   if (caminho.startsWith("/data/accuracy-summary")) {
     const linha = (samples, diz, aconteceu) => {

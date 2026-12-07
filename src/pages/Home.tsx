@@ -16,7 +16,10 @@ import { canonicalMarket } from "@/lib/marketNames";
 import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
-import { fetchValueBoard, type ValueBoard as Quadro } from "@/lib/valueBoard";
+import {
+  fetchValueBoard,
+  type ValueSnapshot,
+} from "@/lib/valueBoard";
 import { type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fadeUp, stagger } from "@/lib/motion";
 
@@ -109,22 +112,22 @@ export default function Home() {
    * nisto, e a prova vive na página do acerto, a um toque daqui.
    */
   const [valor, setValor] = useState<{
-    board: Quadro | null;
+    snapshot: ValueSnapshot | null;
     loading: boolean;
     failed: boolean;
-  }>({ board: null, loading: true, failed: false });
+  }>({ snapshot: null, loading: true, failed: false });
 
   useEffect(() => {
     const controlo = new AbortController();
 
-    fetchValueBoard(controlo.signal)
-      .then((board) => setValor({ board, loading: false, failed: false }))
+    fetchValueBoard()
+      .then((snapshot) => setValor({ snapshot, loading: false, failed: false }))
       .catch((erro) => {
         if (controlo.signal.aborted) return;
         // Uma lista vazia por falta de preço não se mostra como "hoje não
         // há nada": são respostas diferentes e a segunda seria mentira.
         void erro;
-        setValor({ board: null, loading: false, failed: true });
+        setValor({ snapshot: null, loading: false, failed: true });
       });
 
     return () => controlo.abort();
@@ -317,7 +320,7 @@ export default function Home() {
         <div className="min-w-0 space-y-6">
         <motion.div variants={fadeUp}>
           <ValueBoard
-            board={valor.board}
+            snapshot={valor.snapshot}
             loading={valor.loading}
             failed={valor.failed}
           />

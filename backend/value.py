@@ -58,6 +58,27 @@ EDGE_LB_MIN_PP = 1.0
 ODDS_MIN = 1.30
 ODDS_MAX = 6.00
 
+# As competicoes onde se defrontam equipas de campeonatos diferentes.
+#
+# Ficam de fora, e a razao e um limite conhecido do motor e nao uma questao
+# de gosto: a forca de uma equipa e calculada DENTRO da sua propria liga —
+# registo em casa do visitado, registo fora do visitante, na mesma
+# competicao e na mesma epoca. Isso nao da nenhuma maneira de comparar duas
+# equipas que nunca jogaram no mesmo campeonato.
+#
+# Medido no quadro de 7 de Dezembro: das 69 linhas que passavam a barra, 32
+# eram da Liga dos Campeoes, com uma vantagem media de 9 pontos e um maximo
+# de 33,1 — um Villarreal-Sabah FK em que o mercado paga 5,16 no 2X e o
+# modelo dava 51,8%. O modelo nao descobriu valor nenhum ali: leu o dominio
+# do Sabah no campeonato azeri como forca absoluta, porque nao tem como
+# saber que o campeonato azeri nao e a La Liga.
+#
+# Voltam no dia em que houver uma medida de forca entre ligas. Ate la, uma
+# linha destas nao e uma oportunidade — e um ponto cego com ar de numero.
+CROSS_LEAGUE_COMPETITIONS = frozenset(
+    {"Liga dos Campeões", "Campeonato da Europa"}
+)
+
 # Um preco de duas casas nao e o mercado, e a mediana de dois numeros e um
 # deles. Abaixo disto nao se chama preco de mercado a isto.
 MIN_BOOKS = 3
@@ -144,6 +165,8 @@ def value_board(
     com_preco = 0
 
     for match in jogos:
+        if str(match.get("league")) in CROSS_LEAGUE_COMPETITIONS:
+            continue
         preco = precos.get(str(match.get("fixture_id")))
         if not preco or not preco.get("implied_pct"):
             continue
@@ -162,7 +185,11 @@ def value_board(
         # De quantos jogos se falou e sobre quantos se pode falar. Sem isto,
         # uma lista de duas linhas tanto pode querer dizer "o mercado esta
         # eficiente hoje" como "so conseguimos ver dois jogos".
-        "fixtures_total": len(jogos),
+        "fixtures_total": sum(
+            1
+            for match in jogos
+            if str(match.get("league")) not in CROSS_LEAGUE_COMPETITIONS
+        ),
         "fixtures_priced": com_preco,
         "edge_lb_min_pp": EDGE_LB_MIN_PP,
         "odds_min": ODDS_MIN,

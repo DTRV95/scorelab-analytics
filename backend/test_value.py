@@ -205,3 +205,29 @@ def test_sem_banda_exige_se_o_mesmo_do_valor_central():
 
     # 0,5 pontos de vantagem nao chega para a barra de um ponto.
     assert value.value_board(board, precos)["rows"] == []
+
+
+def test_competicoes_entre_paises_ficam_de_fora():
+    # O motor calcula a forca de uma equipa DENTRO da sua liga. Numa
+    # competicao entre paises isso nao compara nada: o dominio do Sabah no
+    # campeonato azeri le-se como forca absoluta, e sai um 2X a 5,16 com 33
+    # pontos de vantagem que nao existe. Um ponto cego com ar de numero e
+    # pior do que uma lista mais curta.
+    board = {
+        "matches": [
+            _jogo(1, [_mercado("2X", 51.8, 49.0)], league="Liga dos Campeões"),
+            _jogo(2, [_mercado("Casa", 56.0, 54.0)], league="Premier League"),
+        ]
+    }
+    precos = {
+        "1": _preco({"2X": 18.5}, {"2X": 5.16}),
+        "2": _preco({"Casa": 53.0}, {"Casa": 2.00}),
+    }
+
+    resumo = value.value_board(board, precos)
+
+    assert [linha["league"] for linha in resumo["rows"]] == ["Premier League"]
+    # E o jogo excluido tambem nao conta para o "de quantos jogos se falou":
+    # dizer "1 de 2" quando um deles nunca foi considerado e inventar
+    # cobertura que nao ha.
+    assert resumo["fixtures_total"] == 1

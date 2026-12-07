@@ -3,7 +3,10 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ValueBoard } from "@/components/ValueBoard";
 import { fadeUp, stagger } from "@/lib/motion";
-import { fetchValueBoard, type ValueBoard as Quadro } from "@/lib/valueBoard";
+import {
+  fetchValueBoard,
+  type ValueSnapshot,
+} from "@/lib/valueBoard";
 
 /**
  * Todas as apostas que hoje passam a barra.
@@ -16,20 +19,20 @@ import { fetchValueBoard, type ValueBoard as Quadro } from "@/lib/valueBoard";
  */
 export default function Value() {
   const [estado, setEstado] = useState<{
-    board: Quadro | null;
+    snapshot: ValueSnapshot | null;
     loading: boolean;
     failed: boolean;
-  }>({ board: null, loading: true, failed: false });
+  }>({ snapshot: null, loading: true, failed: false });
 
   useEffect(() => {
     const controlo = new AbortController();
 
-    fetchValueBoard(controlo.signal)
-      .then((board) => setEstado({ board, loading: false, failed: false }))
+    fetchValueBoard()
+      .then((snapshot) => setEstado({ snapshot, loading: false, failed: false }))
       .catch((erro) => {
         if (controlo.signal.aborted) return;
         void erro;
-        setEstado({ board: null, loading: false, failed: true });
+        setEstado({ snapshot: null, loading: false, failed: true });
       });
 
     return () => controlo.abort();
@@ -53,7 +56,7 @@ export default function Value() {
 
         <motion.div variants={fadeUp}>
           <ValueBoard
-            board={estado.board}
+            snapshot={estado.snapshot}
             loading={estado.loading}
             failed={estado.failed}
             limit={0}

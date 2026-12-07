@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Barra } from "@/components/Barra";
 import { MatchCrests } from "@/components/TeamCrest";
 import { timeLabel } from "@/components/TodayMatches";
-import type { ValueBoard as Quadro, ValueRow } from "@/lib/valueBoard";
+import type { ValueRow, ValueSnapshot } from "@/lib/valueBoard";
 
 /**
  * Onde é que vale a pena apostar hoje.
@@ -91,17 +91,18 @@ function Linha({ row }: { row: ValueRow }) {
 }
 
 export function ValueBoard({
-  board,
+  snapshot,
   loading = false,
   failed = false,
   limit = NA_HOME,
 }: {
-  board: Quadro | null;
+  snapshot: ValueSnapshot | null;
   loading?: boolean;
   failed?: boolean;
   /** Zero mostra todas. */
   limit?: number;
 }) {
+  const board = snapshot?.board ?? null;
   const todas = board?.rows ?? [];
   const linhas = limit > 0 ? todas.slice(0, limit) : todas;
   const escondidas = todas.length - linhas.length;
@@ -152,13 +153,15 @@ export function ValueBoard({
               do que foi visto, porque "o mercado está eficiente hoje" e "só
               vimos dois jogos" não são a mesma notícia. */}
           <p className="sl-meta text-center">
-            Hoje nenhuma aposta passa a barra.
+            {board
+              ? "Hoje nenhuma aposta passa a barra."
+              : "Os preços de hoje ainda não foram recolhidos."}
           </p>
-          {board && (
-            <p className="sl-micro mt-1 text-center">
-              {board.fixtures_priced} de {board.fixtures_total} jogos com preço
-            </p>
-          )}
+          <p className="sl-micro mt-1 text-center">
+            {board
+              ? `${board.fixtures_priced} de ${board.fixtures_total} jogos com preço`
+              : "São recolhidos uma vez por dia, de manhã."}
+          </p>
         </div>
       ) : (
         <div className="sl-card overflow-hidden">
@@ -173,9 +176,14 @@ export function ValueBoard({
         </div>
       )}
 
-      {!loading && !failed && board && linhas.length > 0 && (
+      {!loading && !failed && board && snapshot && linhas.length > 0 && (
         <p className="sl-micro mt-2">
-          {board.fixtures_priced} de {board.fixtures_total} jogos com preço ·
+          Preços das{" "}
+          {new Date(snapshot.pricedAt).toLocaleTimeString("pt-PT", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}{" "}
+          · {board.fixtures_priced} de {board.fixtures_total} jogos com preço ·
           barra em {board.edge_lb_min_pp.toFixed(1)} pontos
           {escondidas > 0 ? ` · mais ${escondidas} em Ver todas` : ""}
         </p>
