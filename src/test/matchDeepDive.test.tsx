@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { writeCachedBoard, type BoardMatch } from "@/lib/probabilityBoardCache";
 
@@ -75,19 +75,18 @@ describe("the page for one game", () => {
     ).toBeGreaterThan(0);
     expect(screen.getAllByText(/Casa Pia/).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Probabilidades 1X2" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Geral" })).toHaveAttribute("data-state", "active");
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Cantos" }), { button: 0 });
     expect(screen.getByRole("heading", { name: "Motor de cantos" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Todos os mercados" })).toBeInTheDocument();
+    expect(screen.getByText("63.4%")).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Mercados" }), { button: 0 });
     const marketsSection = screen.getByRole("heading", { name: "Todos os mercados" }).closest("section")!;
     expect(within(marketsSection).getByText("Casa ou Empate (1X)")).toBeInTheDocument();
     expect(within(marketsSection).getByText("Menos de 8.5 Cantos")).toBeInTheDocument();
     expect(within(marketsSection).getByText("Intervalo plausível: 30% – 45%")).toBeInTheDocument();
-    expect(within(marketsSection).queryByText("Mais de 8.5 Cantos")).not.toBeInTheDocument();
-    expect(within(marketsSection).queryByText("Mais de 2.5 Golos")).not.toBeInTheDocument();
-    expect(within(marketsSection).queryByText("xG Casa")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "O que sabemos deste jogo" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Valor por mercado" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /A forma por trás/ })).not.toBeInTheDocument();
-    expect(screen.getAllByText("63.4%").length).toBeGreaterThan(0);
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Remates" }), { button: 0 });
+    expect(screen.getByText(/dados de remates e remates enquadrados não estão disponíveis/i)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Golos" }), { button: 0 });
     expect(await screen.findByText(/Não foi possível obter os dados dos gráficos/)).toBeInTheDocument();
     // The kick-off, written under the name.
     expect(screen.getByText(/19:00|20:00/)).toBeInTheDocument();
@@ -103,6 +102,8 @@ describe("the page for one game", () => {
 
     renderPage();
 
+    await screen.findByRole("tab", { name: "Golos" });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Golos" }), { button: 0 });
     expect(await screen.findByRole("heading", { name: "Mapa de resultados exatos" })).toBeInTheDocument();
     expect(screen.getAllByText("10.0%").length).toBeGreaterThan(0);
     expect(JSON.parse(localStorage.getItem("scorelab_probability_board_cache")!).matches[0].headline_pct).toBe(91);

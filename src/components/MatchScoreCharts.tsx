@@ -38,7 +38,7 @@ export function MatchScoreCharts({ match, loading = false, onRetry }: { match: B
           <thead><tr><th scope="col" className="min-w-6 text-muted-foreground">Casa / Fora</th>{scores[0].map((_, i) => <th key={i} scope="col" className="min-w-10 font-medium text-muted-foreground">{i}</th>)}</tr></thead>
           <tbody>{scores.map((row, home) => <tr key={home}><th scope="row" className="font-medium text-muted-foreground">{home}</th>{row.map((value, away) => <td key={away} className={`rounded px-1.5 py-2 font-mono-data font-semibold ${value / maxCell > 0.55 ? "text-white dark:text-slate-950" : "text-foreground"}`} style={{ backgroundColor: `hsl(var(--sl-intel) / ${0.08 + 0.8 * value / maxCell})` }}>{(value * 100).toFixed(1)}%</td>)}</tr>)}</tbody>
         </table></div>
-        <p className="mt-2 text-xs text-muted-foreground">Desliza horizontalmente para ver todos os resultados.</p>
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><span>Menor</span><span className="flex gap-0.5" aria-hidden="true">{[0.15, 0.35, 0.55, 0.85].map((opacity) => <span key={opacity} className="size-3 rounded-sm" style={{ backgroundColor: `hsl(var(--sl-intel) / ${opacity})` }} />)}</span><span>Maior probabilidade</span></div><p className="mt-2 text-xs text-muted-foreground">Desliza horizontalmente para ver todos os resultados.</p>
       </div>
     </div>
   </section>;

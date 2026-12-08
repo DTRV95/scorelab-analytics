@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { ValueBoard } from "@/components/ValueBoard";
 import { HomeChallenges } from "@/components/HomeChallenges";
 import { HomeInsights } from "@/components/HomeInsights";
 import { HubHeader } from "@/components/HubHeader";
@@ -16,10 +15,6 @@ import { canonicalMarket } from "@/lib/marketNames";
 import { seenByPlan } from "@/lib/seenStore";
 import { type PlanBet } from "@/lib/planStore";
 import { loadBoard } from "@/lib/boardSource";
-import {
-  fetchValueBoard,
-  type ValueSnapshot,
-} from "@/lib/valueBoard";
 import { type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fadeUp, stagger } from "@/lib/motion";
 
@@ -101,37 +96,6 @@ export default function Home() {
     loading: boolean;
     failed: boolean;
   }>({ unavailable: [], computedAt: 0, loading: true, failed: false });
-
-  /**
-   * Onde há valor hoje.
-   *
-   * É a única secção de apostas desta página, e é de propósito. O acerto
-   * histórico do modelo respondia à mesma pergunta aos olhos de quem chega
-   * — "onde aposto?" — e duas respostas à mesma pergunta no mesmo ecrã são
-   * uma a tirar força à outra. O acerto é a PROVA de que se pode confiar
-   * nisto, e a prova vive na página do acerto, a um toque daqui.
-   */
-  const [valor, setValor] = useState<{
-    snapshot: ValueSnapshot | null;
-    loading: boolean;
-    failed: boolean;
-  }>({ snapshot: null, loading: true, failed: false });
-
-  useEffect(() => {
-    const controlo = new AbortController();
-
-    fetchValueBoard()
-      .then((snapshot) => setValor({ snapshot, loading: false, failed: false }))
-      .catch((erro) => {
-        if (controlo.signal.aborted) return;
-        // Uma lista vazia por falta de preço não se mostra como "hoje não
-        // há nada": são respostas diferentes e a segunda seria mentira.
-        void erro;
-        setValor({ snapshot: null, loading: false, failed: true });
-      });
-
-    return () => controlo.abort();
-  }, []);
 
   /**
    * Only what is still being played.
@@ -318,14 +282,6 @@ export default function Home() {
             jogos. O desempenho pessoal continua acima da dobra num
             telemóvel, logo a seguir. */}
         <div className="min-w-0 space-y-6">
-        <motion.div variants={fadeUp}>
-          <ValueBoard
-            snapshot={valor.snapshot}
-            loading={valor.loading}
-            failed={valor.failed}
-          />
-        </motion.div>
-
         <motion.div variants={fadeUp}>
           <TopGames
             board={games}
