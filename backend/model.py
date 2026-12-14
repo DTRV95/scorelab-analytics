@@ -13,6 +13,8 @@ MAX_GOALS = 10
 BOOTSTRAP_ITERATIONS = 10_000
 DEFAULT_RHO = -0.08
 DEFAULT_SHRINKAGE_MATCHES = 6.0
+# Identifies the 1X2 interval implementation; point forecasts are unchanged.
+RESULT_MODEL_VERSION = "scorelab-1x2-2026-12-14-joint-intervals-v1"
 
 
 @dataclass(frozen=True)
@@ -578,6 +580,7 @@ def estimate_market_distributions(
     data,
     iterations: int = BOOTSTRAP_ITERATIONS,
     score_matrix_out: Optional[List] = None,
+    result_samples_out: Optional[List] = None,
 ) -> Dict[str, Tuple[float, float, float]]:
     """Simulate the match `iterations` times and derive every market's mean
     probability and 5%-95% interval from the same set of simulations.
@@ -609,6 +612,11 @@ def estimate_market_distributions(
     probs = _apply_goal_pressure_vector(
         _market_probs_vector(matrices), perturbed_home, perturbed_away, data
     )
+
+    if result_samples_out is not None:
+        # Preserve joint draws: marginal quantiles cannot be normalized into
+        # quantiles of a normalized three-way distribution.
+        result_samples_out.append(np.column_stack([probs[k] for k in ("Casa", "Empate", "Fora")]))
 
     return {
         name: (
@@ -798,12 +806,15 @@ def forecast(
     context. Both the priced analysis and the probability-only view build on
     exactly this, so a fix here can never leave the two disagreeing."""
     lambda_home, lambda_away = estimate_lambdas(data)
+    result_samples: List[np.ndarray] = []
     distributions = estimate_market_distributions(
-        lambda_home, lambda_away, data, iterations, score_matrix_out
+        lambda_home, lambda_away, data, iterations, score_matrix_out, result_samples
     )
     # Calibrated here, where both views read it, so the odds-free page and
     # the priced one can never quote the same market differently.
-    return lambda_home, lambda_away, calibrate_distributions(distributions)
+    return lambda_home, lambda_away, calibrate_distributions(
+        distributions, result_samples[0] if result_samples else None
+    )
 
 
 def sample_confidence(data) -> Tuple[float, str]:
@@ -1019,6 +1030,7 @@ def calibrate_pct(raw_pct: float, market: Optional[str] = None) -> float:
 
 def calibrate_distributions(
     distributions: Dict[str, Tuple[float, float, float]],
+    result_samples: Optional[np.ndarray] = None,
 ) -> Dict[str, Tuple[float, float, float]]:
     """Every market of a forecast, calibrated, and still agreeing with itself.
 
@@ -1073,6 +1085,21 @@ def calibrate_distributions(
                 continue
             ceiling = min(coherent[part][index] for part in parts if part in coherent)
             coherent[name][index] = min(coherent[name][index], ceiling)
+
+    if result_samples is not None and len(result_samples):
+        bounded = np.clip(np.asarray(result_samples), _CALIBRATION_EDGE, 1 - _CALIBRATION_EDGE)
+        offsets = np.array([MARKET_CALIBRATION.get(name, 0.0) for name in ("Casa", "Empate", "Fora")])
+        z = CALIBRATION_INTERCEPT + CALIBRATION_SLOPE * np.log(bounded / (1 - bounded)) + offsets
+        calibrated = 1 / (1 + np.exp(-z))
+        calibrated /= calibrated.sum(axis=1, keepdims=True)
+        draws = {
+            "Casa": calibrated[:, 0], "Empate": calibrated[:, 1], "Fora": calibrated[:, 2],
+            "1X": calibrated[:, 0] + calibrated[:, 1],
+            "2X": calibrated[:, 1] + calibrated[:, 2],
+        }
+        for name, values in draws.items():
+            if name in coherent:
+                coherent[name][1], coherent[name][2] = map(float, np.quantile(values, [0.05, 0.95]))
 
     return {name: tuple(values) for name, values in coherent.items()}
 

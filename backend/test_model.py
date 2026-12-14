@@ -780,3 +780,43 @@ def test_score_matrix_is_exported_without_changing_market_forecasts():
     np.random.seed(128)
     response = ProbabilityResponse(**probabilidades_jogo(data, iterations=400))
     assert response.matriz_resultados == captured
+
+
+def test_1x2_intervals_are_joint_draw_quantiles_without_changing_means():
+    import numpy as np
+    from model import calibrate_distributions, calibrate
+
+    samples = np.array([[.70, .20, .10], [.55, .28, .17], [.40, .30, .30], [.20, .35, .45]])
+    averages = samples.mean(axis=0)
+    raw = {name: (p, max(0., p - .1), min(1., p + .1)) for name, p in zip(("Casa", "Empate", "Fora"), averages)}
+    raw.update({"1X": (.7, .6, .8), "2X": (.5, .4, .6), "Mais de 2.5 Golos": (.5, .4, .6), "Menos de 2.5 Golos": (.5, .4, .6)})
+    old = calibrate_distributions(raw)
+    new = calibrate_distributions(raw, samples)
+    transformed = np.array([[calibrate(value, name) for value, name in zip(row, ("Casa", "Empate", "Fora"))] for row in samples])
+    transformed /= transformed.sum(axis=1, keepdims=True)
+    for key, values in (("Casa", transformed[:, 0]), ("Empate", transformed[:, 1]), ("Fora", transformed[:, 2]), ("1X", transformed[:, 0] + transformed[:, 1]), ("2X", transformed[:, 1] + transformed[:, 2])):
+        assert new[key][0] == pytest.approx(old[key][0])
+        assert new[key][1:] == pytest.approx(np.quantile(values, [.05, .95]))
+        assert new[key][1] <= new[key][2]
+    assert new["Menos de 2.5 Golos"] == old["Menos de 2.5 Golos"]
+    assert sum(new[k][0] for k in ("Casa", "Empate", "Fora")) == pytest.approx(1)
+    assert new["1X"][0] == pytest.approx(new["Casa"][0] + new["Empate"][0])
+    assert new["2X"][0] == pytest.approx(new["Fora"][0] + new["Empate"][0])
+
+
+def test_forecast_uses_joint_intervals_with_original_market_means():
+    import numpy as np
+    from model import forecast, estimate_market_distributions, estimate_lambdas, calibrate_distributions
+
+    data = average_match(12)
+    np.random.seed(123)
+    lh, la = estimate_lambdas(data)
+    raw = estimate_market_distributions(lh, la, data, iterations=400)
+    old = calibrate_distributions(raw)
+    np.random.seed(123)
+    _, _, new = forecast(data, iterations=400)
+    for name in old:
+        assert new[name][0] == pytest.approx(old[name][0])
+    for name in ("Casa", "Empate", "Fora", "1X", "2X"):
+        assert new[name][1] <= new[name][2]
+    assert new["Mais de 2.5 Golos"] == old["Mais de 2.5 Golos"]

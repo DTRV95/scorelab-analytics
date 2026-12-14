@@ -36,7 +36,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 BASE_URL = "https://www.football-data.co.uk/mmz4281"
@@ -448,6 +448,50 @@ def shots_record(
     registo = _side_record(linhas, home_name, away_name, "HST", "AST")
     return _as_payload(*registo, "remates") if registo else None
 
+
+
+def historical_form(
+    league_code: str, home_name: str, away_name: str, before: str,
+    blocking: bool = False,
+) -> Dict[str, float]:
+    """CSV inputs available strictly before a historical match.
+
+    CSV dates have no dependable timezone/kickoff metadata. Exclude the
+    fixture date and preceding date, including malformed dates, rather than
+    guessing when a previous-day match finished. Season and league averages
+    must be cut off too, not just each team's goals.
+    """
+    try:
+        cutoff = datetime.fromisoformat(before.replace("Z", "+00:00")).date()
+    except (AttributeError, TypeError, ValueError):
+        return {}
+    rows = league_rows(league_code, season_code(cutoff), blocking=blocking)
+    dated = []
+    for row in rows:
+        raw = (row.get("Date") or "").strip()
+        when = None
+        for fmt in ("%d/%m/%Y", "%d/%m/%y"):
+            try:
+                when = datetime.strptime(raw, fmt).date()
+                break
+            except ValueError:
+                pass
+        if when is not None and when < cutoff - timedelta(days=1):
+            dated.append((when, row))
+    dated.sort(key=lambda item: item[0])
+    prior = [row for _, row in dated]
+    result: Dict[str, float] = {}
+    for name, home_col, away_col in (("cantos", "HC", "AC"), ("remates", "HST", "AST")):
+        record = _side_record(prior, home_name, away_name, home_col, away_col)
+        if not record:
+            continue
+        result.update(_as_payload(*record, name))
+        pairs = [(_inteiro(row.get(home_col)), _inteiro(row.get(away_col))) for row in prior]
+        pairs = [(h, a) for h, a in pairs if h is not None and a is not None]
+        if len(pairs) >= 30:
+            result[f"league_home_{'corners' if name == 'cantos' else 'shots'}_avg"] = round(sum(h for h, _ in pairs) / len(pairs), 3)
+            result[f"league_away_{'corners' if name == 'cantos' else 'shots'}_avg"] = round(sum(a for _, a in pairs) / len(pairs), 3)
+    return result
 
 def match_corners(
     league_code: str,

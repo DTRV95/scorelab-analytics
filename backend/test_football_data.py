@@ -624,11 +624,10 @@ def test_scoring_a_game_never_sees_the_rates_it_helped_make():
         [("Liga Portugal", season, season[-1]), ("Liga Portugal", season, season[-2])]
     )
 
-    # The 5-0 two days ago counts for the game played yesterday, and for
-    # itself it does not: on the morning of its own kickoff, nothing in that
-    # season had gone over 2.5 goals.
+    # A previous-day kickoff does not prove that its final result was known.
+    # Both forecasts exclude the fixture date and the preceding UTC date.
     assert rates[500]["Mais de 2.5 Golos"] == 0.0
-    assert rates[501]["Mais de 2.5 Golos"] > 0.0
+    assert rates[501]["Mais de 2.5 Golos"] == 0.0
     assert rates[500]["Casa"] == 0.0
 
 
@@ -1401,3 +1400,32 @@ if __name__ == "__main__":
         check()
         print(f"ok  {check.__name__}")
     print(f"\n{len(checks)} verificações passaram")
+
+
+def test_prefill_historico_pede_forma_csv_com_corte_temporal(monkeypatch):
+    import fd_form
+
+    calls = []
+    monkeypatch.setattr(fd_form, "historical_form", lambda league, home, away, before: calls.append((league, home, away, before)) or {"remates_casa": 7})
+    monkeypatch.setattr(fd_form, "shots_record", lambda *args, **kwargs: pytest.fail("historic forecast read current shots"))
+    monkeypatch.setattr(fd_form, "corner_record", lambda *args, **kwargs: pytest.fail("historic forecast read current corners"))
+    old = match(1)
+    old["utcDate"] = "2026-09-10T18:30:00Z"
+    target = match(2)
+    target["utcDate"] = "2026-09-13T18:30:00Z"
+    payload = football_data._prefill_for_match([old, target], target, "PL", before=target["utcDate"])
+    assert payload["forma_csv"] == {"remates_casa": 7}
+    assert calls == [("PL", "A", "B", target["utcDate"])]
+
+
+def test_corte_historico_rejeita_datas_sem_garantia_de_resultado():
+    before = "2026-09-13T12:00:00Z"
+    same_day = match(1); same_day["utcDate"] = "2026-09-13T10:00:00Z"
+    previous_day = match(2); previous_day["utcDate"] = "2026-09-12T23:30:00Z"
+    older = match(3); older["utcDate"] = "2026-09-11T20:00:00Z"
+    invalid = match(4); invalid["utcDate"] = "not-a-date"
+    assert not football_data._played_before(same_day, before)
+    assert not football_data._played_before(previous_day, before)
+    assert not football_data._played_before(invalid, before)
+    assert football_data._played_before(older, before)
+    assert football_data._played_before(same_day, None)

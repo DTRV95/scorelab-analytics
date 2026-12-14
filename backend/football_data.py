@@ -635,16 +635,21 @@ def _kickoff_stamp(kickoff: str) -> Optional[float]:
 
 
 def _played_before(match: Dict[str, Any], before: Optional[str]) -> bool:
-    """Was this match already played by `before` (an ISO-8601 UTC kickoff)?
+    """Use only historical results that were plausibly finished before kickoff.
 
-    The provider's dates are all the same fixed-width UTC format, so comparing
-    them as strings orders them correctly. `before` is what keeps a scored
-    forecast honest: rebuilding what the model knew on the morning of a match
-    must not see the match itself, nor anything played after it.
+    The provider exposes the scheduled kickoff and today's final status, not
+    when the result became available. A previous kickoff is not proof of a
+    finished result. Conservatively exclude the fixture date and the preceding
+    UTC date. Invalid/missing timestamps are never evidence of a past result.
     """
-    if not before:
+    if before is None:
         return True
-    return (match.get("utcDate") or "") < before
+    try:
+        cutoff = datetime.fromisoformat(before.replace("Z", "+00:00")).date()
+        kicked_off = datetime.fromisoformat(match["utcDate"].replace("Z", "+00:00")).date()
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+    return kicked_off < cutoff - timedelta(days=1)
 
 
 def _team_side_record(
@@ -940,23 +945,31 @@ def _rates_before(
         hits = {name: 0 for name, _ in PROBABILITY_MARKETS}
         total = 0
 
+        # Advance only through results safely before the target, rather than
+        # immediately consuming earlier kickoffs that may still be playing.
+        cursor = 0
         for match in ordered:
+            cutoff = match.get("utcDate")
+            if not cutoff:
+                continue
+            while cursor < len(ordered):
+                if _kickoff_stamp(ordered[cursor].get("utcDate") or "") is None:
+                    cursor += 1
+                    continue
+                if not _played_before(ordered[cursor], cutoff):
+                    break
+                home_goals, away_goals = _full_time_goals(ordered[cursor])
+                settled = settle_markets(home_goals, away_goals)
+                for name in hits:
+                    if settled.get(name):
+                        hits[name] += 1
+                total += 1
+                cursor += 1
             if match.get("id") in entry["ids"]:
                 snapshots[match["id"]] = (
-                    {
-                        name: round(100 * landed / total, 1)
-                        for name, landed in hits.items()
-                    }
-                    if total >= MIN_LEAGUE_SAMPLE
-                    else {}
+                    {name: round(100 * landed / total, 1) for name, landed in hits.items()}
+                    if total >= MIN_LEAGUE_SAMPLE else {}
                 )
-
-            home_goals, away_goals = _full_time_goals(match)
-            settled = settle_markets(home_goals, away_goals)
-            for name in hits:
-                if settled.get(name):
-                    hits[name] += 1
-            total += 1
 
     return snapshots
 
@@ -1304,6 +1317,14 @@ def _prefill_for_match(
     averages = league_goal_averages(matches, before)
     if averages:
         payload["league_averages"] = averages
+
+    if before is not None:
+        # A historical forecast cannot read the current full-season CSV.
+        from fd_form import historical_form
+        historic = historical_form(league_key, payload["equipa_casa"], payload["equipa_fora"], before)
+        if historic:
+            payload["forma_csv"] = historic
+        return payload
 
     # Os cantos vêm de outro sítio, porque este fornecedor não os tem: ver
     # backend/fd_form.py. Falham em silêncio de propósito — sem cantos o

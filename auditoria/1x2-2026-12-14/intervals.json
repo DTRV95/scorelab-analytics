@@ -1,0 +1,46 @@
+{
+  "fixtures": 82,
+  "iterations": 2000,
+  "counts": {
+    "Casa": {
+      "reversed": 38,
+      "mean_outside_sorted": 6
+    },
+    "Empate": {
+      "reversed": 82,
+      "mean_outside_sorted": 0
+    },
+    "Fora": {
+      "reversed": 2,
+      "mean_outside_sorted": 0
+    },
+    "1X": {
+      "reversed": 80,
+      "mean_outside_sorted": 0
+    },
+    "2X": {
+      "reversed": 44,
+      "mean_outside_sorted": 6
+    },
+    "Menos de 2.5 Golos": {
+      "reversed": 82,
+      "mean_outside_sorted": 0
+    }
+  },
+  "legacy_mean_simulated_coverage": {
+    "1X": 0.3918780487804878,
+    "2X": 0.17099999999999999
+  },
+  "legacy_mean_absolute_quantile_error": {
+    "1X": 0.025171571244113875,
+    "2X": 0.03405893683828118
+  },
+  "corrected_mean_simulated_coverage": {
+    "1X": 0.9000000000000004,
+    "2X": 0.9000000000000004
+  },
+  "corrected_mean_absolute_quantile_error": {
+    "1X": 0.0,
+    "2X": 0.0
+  }
+}

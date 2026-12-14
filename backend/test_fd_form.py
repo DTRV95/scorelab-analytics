@@ -422,3 +422,30 @@ def test_the_names_the_board_really_produces_all_resolve():
             falhas.append(f"{liga}: {nome}")
 
     assert not falhas, "sem cantos por causa do nome: " + ", ".join(falhas)
+
+
+def test_historical_form_excludes_match_day_future_and_other_seasons():
+    def row(day, home, away, hs, aws, hc, ac):
+        return {"Date": day, "HomeTeam": home, "AwayTeam": away,
+                "HST": str(hs), "AST": str(aws), "HC": str(hc), "AC": str(ac)}
+
+    semear("PL", [
+        row("01/09/2024", "Man City", "Chelsea", 6, 2, 8, 3),
+        row("03/09/2024", "Everton", "Arsenal", 3, 5, 4, 7),
+        row("10/09/2024", "Man City", "Arsenal", 30, 30, 30, 30),
+        row("11/09/2024", "Man City", "Arsenal", 50, 50, 50, 50),
+        row("", "Man City", "Arsenal", 99, 99, 99, 99),
+    ], epoca="2425")
+    semear("PL", [row("01/09/2026", "Man City", "Arsenal", 80, 80, 80, 80)], epoca="2627")
+
+    result = fd_form.historical_form("PL", "Man City", "Arsenal", "2024-09-10T19:00:00Z")
+    assert result["jogos_remates_casa"] == 1
+    assert result["remates_casa"] == 6
+    assert result["remates_fora"] == 5
+    assert result["cantos_casa"] == 8
+    assert result["cantos_fora"] == 7
+    assert "league_home_shots_avg" not in result
+
+
+def test_historical_form_rejects_bad_cutoff():
+    assert fd_form.historical_form("PL", "A", "B", "invalid") == {}
