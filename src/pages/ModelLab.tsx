@@ -28,6 +28,7 @@ import {
   yAxisProps,
 } from "@/lib/chartTheme";
 import { fadeUp, stagger } from "@/lib/motion";
+import { ModelV2Research } from "@/components/ModelV2Research";
 
 interface AuditRow extends ModelAuditMarketResult {
   analysisId: string;
@@ -649,6 +650,8 @@ export default function ModelLab() {
             />
           }
         />
+
+        <ModelV2Research />
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <MetricBlock
