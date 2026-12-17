@@ -46,6 +46,20 @@ def test_incomplete_competition_never_assigns_top_or_bottom():
     assert all(not row["form"]["top_five"] and not row["form"]["bottom_five"] for row in rows)
 
 
+def test_venue_stats_and_form_filter_before_taking_last_five():
+    start = datetime(2026, 8, 1, tzinfo=timezone.utc)
+    matches = []
+    for i in range(6):
+        matches.append(fixture(1, 2, 2, 0, start + timedelta(days=2 * i)))
+        matches.append(fixture(2, 1, 1, 0, start + timedelta(days=2 * i + 1)))
+    one = next(row for row in football_data._season_table(matches) if row["team_id"] == 1)
+    assert (one["played"], one["points"], one["form"]["run"]) == (12, 18, "DVDVD")
+    assert (one["venues"]["home"]["played"], one["venues"]["home"]["points"], one["venues"]["home"]["form"]["run"]) == (6, 18, "VVVVV")
+    assert (one["venues"]["away"]["played"], one["venues"]["away"]["points"], one["venues"]["away"]["form"]["run"]) == (6, 0, "DDDDD")
+    assert one["venues"]["home"]["goal_difference"] == 12
+    assert one["venues"]["away"]["goal_difference"] == -6
+
+
 def test_promotion_playoffs_do_not_change_league_points_or_form():
     matches = full_season()
     playoff = fixture(1, 6, 8, 0, datetime(2026, 9, 1, tzinfo=timezone.utc))

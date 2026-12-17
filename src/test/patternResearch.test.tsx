@@ -43,10 +43,11 @@ describe("padrões experimentais nos jogos", () => {
     render(<PickReadings match={game} />);
     expect(screen.getByText("Padrões históricos")).toBeInTheDocument();
     expect(screen.getByText("Cuidado")).toBeInTheDocument();
-    expect(screen.getByText(/Estados: Apostar · Cuidado · Não apostar/)).toBeInTheDocument();
+    expect(screen.getByText(/Comparação experimental/)).toBeInTheDocument();
     expect(screen.getByText(/63,4% no histórico/)).toBeInTheDocument();
     expect(screen.getByText(/232 jogos/)).toBeInTheDocument();
     expect(screen.getByText(/Não é uma previsão ajustada/)).toBeInTheDocument();
+    expect(screen.getByText(/ainda não valida os estados Apostar ou Não apostar/)).toBeInTheDocument();
     expect(screen.queryByText("Boa escolha")).not.toBeInTheDocument();
   });
 

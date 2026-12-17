@@ -2,6 +2,10 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { writeCachedBoard, type BoardMatch } from "@/lib/probabilityBoardCache";
+import type { LeagueRates, SeasonTeam } from "@/lib/leagueReport";
+
+vi.mock("@/hooks/useLeagueRates", () => ({ useLeagueRates: () => new Map() }));
+vi.mock("@/hooks/useSeasonForms", () => ({ useSeasonForms: vi.fn(() => new Map()) }));
 
 vi.mock("@/components/layout/AppLayout", () => ({
   AppLayout: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -12,6 +16,7 @@ vi.mock("@/lib/modelAccuracy", () => ({
 }));
 
 import MatchDeepDive from "@/pages/MatchDeepDive";
+import { useSeasonForms } from "@/hooks/useSeasonForms";
 
 const match = {
   fixture_id: 77,
@@ -37,6 +42,7 @@ const match = {
 
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(useSeasonForms).mockReturnValue(new Map());
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: true, json: async () => ({}) })),
@@ -57,6 +63,30 @@ const renderPage = () =>
   );
 
 describe("the page for one game", () => {
+  it("mantém os indicadores de forma corretos nos emblemas ao abrir um jogo futuro", async () => {
+    const form = { played: 5, points: 12, run: "VVVVE", scored: 8, conceded: 2, previous_points: 8, improving: true, rank: 2, top_five: true, bottom_five: false };
+    const home = { team_id: 1, team: "FC Porto", short_name: "Porto", form } as SeasonTeam;
+    const away = { team_id: 2, team: "Casa Pia", short_name: "Casa Pia", form: { ...form, improving: false, top_five: false, bottom_five: true } } as SeasonTeam;
+    const rates = { league: "Liga Portugal", played: 50, markets: [], teams: [home, away], last_result_at: "2026-12-14T20:15:00Z" } as LeagueRates;
+    vi.mocked(useSeasonForms).mockReturnValue(new Map([["Liga Portugal", rates]]));
+    const future = { ...match, kickoff: new Date(Date.now() + 86_400_000).toISOString() };
+    writeCachedBoard({ days: 7, matches: [future], unavailable: [], skipped: 0 });
+    renderPage();
+    expect(await screen.findByRole("img", { name: /FC Porto: entre as cinco melhores formas/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Casa Pia: entre as cinco piores formas/ })).toBeInTheDocument();
+    expect(screen.getByText(/Resultados até/)).toBeInTheDocument();
+  });
+
+  it("não apresenta a forma atual como se fosse anterior a um jogo passado", async () => {
+    const old = { ...match, kickoff: new Date(Date.now() - 86_400_000).toISOString() };
+    const team = { team_id: 1, team: "FC Porto", short_name: "Porto", form: { played: 5, points: 15, top_five: true } } as SeasonTeam;
+    vi.mocked(useSeasonForms).mockReturnValue(new Map([["Liga Portugal", { league: "Liga Portugal", played: 50, markets: [], teams: [team] }]]));
+    writeCachedBoard({ days: 7, matches: [old], unavailable: [], skipped: 0 });
+    renderPage();
+    await screen.findByRole("tab", { name: "Geral" });
+    expect(screen.queryByRole("img", { name: /FC Porto: entre as cinco melhores formas/ })).not.toBeInTheDocument();
+  });
+
   it("opens on the game, instead of a blank screen", async () => {
     // It went blank: a helper that writes the kick-off was deleted along with
     // a panel that moved out of this file, and nothing rendered this page in

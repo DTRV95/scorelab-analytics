@@ -2022,7 +2022,7 @@ def _season_table(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         hg, ag = _full_time_goals(match)
         if not _is_finished(match) or hg is None or ag is None or len(sides) != 2 or None in sides:
             continue
-        for row, scored, conceded in ((sides[0], hg, ag), (sides[1], ag, hg)):
+        for row, scored, conceded, venue in ((sides[0], hg, ag, "home"), (sides[1], ag, hg, "away")):
             outcome = "V" if scored > conceded else "E" if scored == conceded else "D"
             points = 3 if outcome == "V" else 1 if outcome == "E" else 0
             row["played"] += 1
@@ -2030,7 +2030,7 @@ def _season_table(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             row["scored"] += scored
             row["conceded"] += conceded
             row["points"] += points
-            row["_games"].append({"result": outcome, "points": points, "scored": scored, "conceded": conceded})
+            row["_games"].append({"result": outcome, "points": points, "scored": scored, "conceded": conceded, "venue": venue})
 
     rows = list(teams.values())
     for row in rows:
@@ -2043,6 +2043,26 @@ def _season_table(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "scored": sum(game["scored"] for game in last), "conceded": sum(game["conceded"] for game in last),
             "previous_points": previous_points, "improving": points > previous_points if previous_points is not None and len(last) == FORM_WINDOW else None,
             "rank": None, "top_five": False, "bottom_five": False}
+
+        # Additional, descriptive splits use the same finished league games.
+        # Keep the existing overall form and its markers unchanged.
+        row["venues"] = {}
+        for venue in ("home", "away"):
+            venue_games = [game for game in games if game["venue"] == venue]
+            recent = venue_games[-FORM_WINDOW:]
+            scored = sum(game["scored"] for game in venue_games)
+            conceded = sum(game["conceded"] for game in venue_games)
+            row["venues"][venue] = {
+                "played": len(venue_games), "won": sum(game["result"] == "V" for game in venue_games),
+                "drawn": sum(game["result"] == "E" for game in venue_games),
+                "lost": sum(game["result"] == "D" for game in venue_games),
+                "scored": scored, "conceded": conceded, "goal_difference": scored - conceded,
+                "points": sum(game["points"] for game in venue_games),
+                "form": {"played": len(recent), "points": sum(game["points"] for game in recent),
+                         "run": "".join(game["result"] for game in recent),
+                         "scored": sum(game["scored"] for game in recent),
+                         "conceded": sum(game["conceded"] for game in recent)},
+            }
 
     # Do not mark the top or bottom when one of the season's known teams has
     # fewer than five matches, or the competition has fewer than ten teams.

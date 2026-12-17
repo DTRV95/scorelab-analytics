@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { LeagueRates, SeasonTeam } from "@/lib/leagueReport";
 import { findSeasonTeam, formDescription } from "@/lib/teamForm";
 import { TeamFormMark } from "@/components/TeamFormMark";
@@ -59,20 +59,45 @@ describe("forma por equipa", () => {
 });
 
 describe("classificações", () => {
+  it("mostra primeiro as ligas e abre a competição escolhida", () => {
+    render(<MemoryRouter initialEntries={["/classificacoes"]}><Routes><Route path="/classificacoes" element={<Standings />} /><Route path="/classificacoes/:league" element={<Standings />} /></Routes></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /Liga Portugal/ })).toHaveAttribute("href", "/classificacoes/liga-portugal");
+    expect(fetchLeagueReport).not.toHaveBeenCalled();
+  });
+
   it("mostra os dados reais recebidos e a sequência de forma", async () => {
     vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5, table: [team], last_result_at: "2026-12-09T15:00:00Z" });
-    render(<MemoryRouter><Standings /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/classificacoes/liga-portugal"]}><Routes><Route path="/classificacoes/:league" element={<Standings />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("Sporting Teste")).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Sporting Teste/ });
     expect(within(row).getByText("17")).toBeInTheDocument();
     expect(within(row).getByLabelText(/Últimos 5 jogos: VVEVD/)).toBeInTheDocument();
     expect(screen.getByText(/não inclui eventuais penalizações/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Histórico de apostas/ })).toHaveAttribute("href", "/apostas");
+    expect(screen.getByRole("link", { name: /Todas as ligas/ })).toHaveAttribute("href", "/classificacoes");
+  });
+
+  it("alterna estatísticas e forma distintas para casa e fora", async () => {
+    const split = { ...team, venues: {
+      home: { played: 6, won: 4, drawn: 1, lost: 1, scored: 12, conceded: 5, goal_difference: 7, points: 13, form: { played: 5, points: 10, run: "VVEVD", scored: 9, conceded: 4 } },
+      away: { played: 4, won: 1, drawn: 1, lost: 2, scored: 8, conceded: 7, goal_difference: 1, points: 4, form: { played: 4, points: 4, run: "DEVD", scored: 8, conceded: 7 } },
+    } };
+    vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5, table: [split] });
+    render(<MemoryRouter initialEntries={["/classificacoes/liga-portugal"]}><Routes><Route path="/classificacoes/:league" element={<Standings />} /></Routes></MemoryRouter>);
+    await screen.findByText("Sporting Teste");
+    fireEvent.click(screen.getByRole("button", { name: "Fora" }));
+    let row = screen.getByRole("row", { name: /Sporting Teste/ });
+    expect(within(row).getByLabelText(/Últimos 4 jogos: DEVD/)).toBeInTheDocument();
+    expect(within(row).getAllByText("4").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Casa" }));
+    row = screen.getByRole("row", { name: /Sporting Teste/ });
+    expect(within(row).getByText("13")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Forma" }));
+    expect(within(screen.getByRole("row", { name: /Sporting Teste/ })).getByText("10")).toBeInTheDocument();
   });
 
   it("indica quando o backend ainda não fornece uma tabela", async () => {
     vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5 });
-    render(<MemoryRouter><Standings /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/classificacoes/liga-portugal"]}><Routes><Route path="/classificacoes/:league" element={<Standings />} /></Routes></MemoryRouter>);
     expect(await screen.findByText(/tabela da época ainda não está disponível/)).toBeInTheDocument();
   });
 });

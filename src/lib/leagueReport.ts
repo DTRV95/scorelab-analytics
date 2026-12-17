@@ -24,6 +24,18 @@ export interface FormRow {
   run: string;
 }
 
+export interface VenueStats {
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  scored: number;
+  conceded: number;
+  goal_difference: number;
+  points: number;
+  form: { played: number; points: number; run: string; scored: number; conceded: number };
+}
+
 export interface SeasonTeam {
   team_id: number;
   team: string;
@@ -38,6 +50,8 @@ export interface SeasonTeam {
   conceded: number;
   goal_difference: number;
   points: number;
+  /** Optional while older backend deployments remain in service. */
+  venues?: { home: VenueStats; away: VenueStats };
   form: {
     played: number;
     points: number;

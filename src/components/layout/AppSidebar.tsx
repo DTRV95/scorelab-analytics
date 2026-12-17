@@ -115,6 +115,7 @@ export function AppSidebar() {
               // isso a entrada tem de ficar acesa em todas elas.
               const isActive =
                 location.pathname === item.url ||
+                (item.url === "/classificacoes" && location.pathname.startsWith("/classificacoes/")) ||
                 (item.challenges && location.pathname.startsWith("/desafios"));
               const unseen = item.challenges ? waiting : 0;
               // Um convite é alguém à espera de resposta, o que é mais alto do

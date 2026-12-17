@@ -113,6 +113,7 @@ const App = () => {
                     <Route path="/match/:fixtureId" element={<ProtectedRoute><MatchDeepDive /></ProtectedRoute>} />
                     <Route path="/ligas" element={<ProtectedRoute><Leagues /></ProtectedRoute>} />
                     <Route path="/classificacoes" element={<ProtectedRoute><Standings /></ProtectedRoute>} />
+                    <Route path="/classificacoes/:league" element={<ProtectedRoute><Standings /></ProtectedRoute>} />
                     <Route path="/accuracy" element={<ProtectedRoute><ModelAccuracy /></ProtectedRoute>} />
                     <Route path="/valor" element={<ProtectedRoute><Value /></ProtectedRoute>} />
                     <Route path="/cantos" element={<ProtectedRoute><CornerResults /></ProtectedRoute>} />

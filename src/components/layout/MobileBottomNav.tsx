@@ -37,6 +37,7 @@ export function MobileBottomNav() {
         {items.map((entry) => {
           const isActive =
             location.pathname === entry.url ||
+            (entry.url === "/classificacoes" && location.pathname.startsWith("/classificacoes/")) ||
             (entry.url === "/dashboard" && location.pathname === "/") ||
             (entry.url === "/probability" && location.pathname.startsWith("/match/"));
           const asking = entry.url === "/desafios" ? invites.length : 0;

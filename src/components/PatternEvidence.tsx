@@ -17,10 +17,7 @@ export function PatternEvidence({ match, headlineOnly = false }: { match: BoardM
         <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">{readings.length ? "Cuidado" : "Dados indisponíveis"}</span>
       </div>
       <p className="px-4 pb-3 text-xs leading-5 text-muted-foreground">
-        Jogos da mesma liga, faixa de probabilidade e golos esperados. Não é uma previsão ajustada. Histórico até {historicalDate}; não atualiza automaticamente.
-      </p>
-      <p className="px-4 pb-3 text-xs leading-5 text-muted-foreground">
-        Estados: Apostar · Cuidado · Não apostar. O padrão é experimental: ainda não há validação para atribuir Apostar ou Não apostar.
+        Comparação experimental · Histórico até {historicalDate} · Não atualiza automaticamente.
       </p>
       {readings.length ? (
         <div className="divide-y divide-border border-t border-border">
@@ -33,7 +30,7 @@ export function PatternEvidence({ match, headlineOnly = false }: { match: BoardM
                 </span>
               </div>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                {reading.n.toLocaleString("pt-PT")} jogos · modelo {pct(reading.forecastPct)} · intervalo aproximado {pct(reading.interval[0])}–{pct(reading.interval[1])}
+                {reading.n.toLocaleString("pt-PT")} jogos · modelo {pct(reading.forecastPct)} · intervalo {pct(reading.interval[0])}–{pct(reading.interval[1])}
               </p>
             </div>
           ))}
@@ -41,9 +38,8 @@ export function PatternEvidence({ match, headlineOnly = false }: { match: BoardM
       ) : <p className="border-t border-border px-4 py-3 text-xs leading-5 text-muted-foreground">Sem comparação disponível para este jogo ou mercado.</p>}
       <details className="border-t border-border px-4 py-3 text-xs leading-5 text-muted-foreground">
         <summary className="cursor-pointer font-semibold text-foreground">Como ler e limitações</summary>
-        <p className="mt-2">Histórico até {historicalDate}; esta cópia não é atualizada automaticamente. As previsões antigas foram reconstruídas com parâmetros de 2026 e a disponibilidade dos dados não foi comprovada.</p>
-        <p className="mt-2">O intervalo é uma aproximação que assume jogos independentes. Quando tem largura superior a 20 pontos percentuais, ocultamos a frequência por ser imprecisa; este limite não valida o padrão.</p>
-        <p className="mt-2">Cuidado indica que o padrão ainda é experimental, não uma previsão de perda. Sem comparação, o estado é Dados indisponíveis. Este indicador não altera as probabilidades nem a sugestão de mercado existente.</p>
+        <p className="mt-2">Compara jogos da mesma liga, faixa de probabilidade e golos esperados. As previsões históricas foram reconstruídas com parâmetros de 2026 e a disponibilidade dos dados não foi comprovada. Não é uma previsão ajustada.</p>
+        <p className="mt-2">O intervalo é aproximado e assume jogos independentes; se a largura exceder 20 pontos percentuais, a frequência é ocultada. O padrão ainda não valida os estados Apostar ou Não apostar. Cuidado não prevê uma perda e não altera as probabilidades.</p>
       </details>
     </section>
   );
