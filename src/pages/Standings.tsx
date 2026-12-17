@@ -9,19 +9,27 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fetchLeagueReport, type LeagueReport, type SeasonTeam, type VenueStats } from "@/lib/leagueReport";
 
 const LEAGUES = [
-  { slug: "liga-portugal", name: "Liga Portugal", country: "Portugal", flag: "PT" },
-  { slug: "premier-league", name: "Premier League", country: "Inglaterra", flag: "EN" },
-  { slug: "championship", name: "Championship", country: "Inglaterra", flag: "EN" },
-  { slug: "la-liga", name: "La Liga", country: "Espanha", flag: "ES" },
-  { slug: "serie-a", name: "Serie A", country: "Itália", flag: "IT" },
-  { slug: "bundesliga", name: "Bundesliga", country: "Alemanha", flag: "DE" },
-  { slug: "ligue-1", name: "Ligue 1", country: "França", flag: "FR" },
-  { slug: "eredivisie", name: "Eredivisie", country: "Países Baixos", flag: "NL" },
-  { slug: "brasileirao", name: "Brasileirão", country: "Brasil", flag: "BR" },
+  { slug: "liga-portugal", name: "Liga Portugal", country: "Portugal", flag: "PT", emblem: "https://crests.football-data.org/PPL.png" },
+  { slug: "premier-league", name: "Premier League", country: "Inglaterra", flag: "EN", emblem: "https://crests.football-data.org/PL.png" },
+  { slug: "championship", name: "Championship", country: "Inglaterra", flag: "EN", emblem: "https://crests.football-data.org/ELC.png" },
+  { slug: "la-liga", name: "La Liga", country: "Espanha", flag: "ES", emblem: "https://crests.football-data.org/laliga.png" },
+  { slug: "serie-a", name: "Serie A", country: "Itália", flag: "IT", emblem: "https://crests.football-data.org/c111.png" },
+  { slug: "bundesliga", name: "Bundesliga", country: "Alemanha", flag: "DE", emblem: "https://crests.football-data.org/BL1.png" },
+  { slug: "ligue-1", name: "Ligue 1", country: "França", flag: "FR", emblem: "https://crests.football-data.org/FL1.png" },
+  { slug: "eredivisie", name: "Eredivisie", country: "Países Baixos", flag: "NL", emblem: "https://crests.football-data.org/ED.png" },
+  { slug: "brasileirao", name: "Brasileirão", country: "Brasil", flag: "BR", emblem: "https://crests.football-data.org/bsa.png" },
 ] as const;
 type Venue = "total" | "home" | "away";
 type View = "table" | "form";
 type Form = VenueStats["form"];
+
+/** Official competition emblem supplied by the existing provider catalogue. */
+function LeagueEmblem({ league }: { league: (typeof LEAGUES)[number] }) {
+  const [failed, setFailed] = useState(false);
+  return <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-xl bg-white p-1.5 text-sm font-bold text-[hsl(var(--sl-nav))] ring-1 ring-border">
+    {failed ? league.flag : <img src={league.emblem} alt="" loading="lazy" onError={() => setFailed(true)} className="h-full w-full object-contain" />}
+  </span>;
+}
 
 function FormRun({ form }: { form: Form }) {
   return <div className="flex items-center gap-0.5 sm:gap-1" aria-label={`Últimos ${form.played} jogos: ${form.run || "sem jogos"}; ${form.points} pontos`}>
@@ -45,7 +53,7 @@ function LeaguePicker() {
     <div><h2 className="mb-1 text-base font-bold">Ligas disponíveis</h2><p className="text-sm text-muted-foreground">Resultados da época, em casa e fora.</p></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {LEAGUES.map((item) => <Link key={item.slug} to={`/classificacoes/${item.slug}`} className="sl-card flex min-h-20 items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span aria-hidden="true" className="flex size-11 flex-none items-center justify-center rounded-xl bg-muted text-sm font-bold">{item.flag}</span>
+        <LeagueEmblem league={item} />
         <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">{item.name}</span><span className="mt-1 block text-xs text-muted-foreground">{item.country}</span></span>
         <ChevronRight className="size-4 flex-none text-muted-foreground" aria-hidden="true" />
       </Link>)}
@@ -88,10 +96,10 @@ function LeagueTable({ slug }: { slug: string }) {
       return bPoints - aPoints || bDiff - aDiff || (view === "form" ? bf.scored - af.scored : b.stats.scored - a.stats.scored) || a.team.team.localeCompare(b.team.team, "pt");
     }), [table, venue, view]);
   const venueLabel = venue === "home" ? "em casa" : venue === "away" ? "fora" : "no total";
-  return <AppLayout><div className="mx-auto flex max-w-6xl flex-col gap-5">
+  return <AppLayout><div className="mx-auto flex max-w-3xl flex-col gap-5">
     <Link to="/classificacoes" className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Todas as ligas</Link>
     {!league ? <div className="sl-card p-5"><h1 className="text-xl font-bold">Liga não encontrada</h1><p className="mt-2 text-sm text-muted-foreground">Escolhe uma das ligas disponíveis.</p></div> : <>
-      <header className="flex items-center gap-4 border-b border-border pb-5"><span aria-hidden="true" className="flex size-12 flex-none items-center justify-center rounded-xl bg-muted text-sm font-bold">{league.flag}</span><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{league.country} · Época atual</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{league.name}</h1><p className="mt-1 text-xs text-muted-foreground">{data ? dateLabel(data.last_result_at) : "Classificação e forma"}</p></div></header>
+      <header className="flex items-center gap-4 border-b border-border pb-5"><LeagueEmblem league={league} /><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">{league.country} · Época atual</p><h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{league.name}</h1><p className="mt-1 text-xs text-muted-foreground">{data ? dateLabel(data.last_result_at) : "Classificação e forma"}</p></div></header>
       <section className="sl-card overflow-hidden">
         <div className="space-y-3 border-b border-border p-4 sm:px-5">
           <div className="flex gap-2" role="group" aria-label="Tipo de classificação">{([['table', 'Classificação'], ['form', 'Forma']] as const).map(([key, label]) => <button key={key} type="button" className="sl-chip sl-tap" data-active={view === key} aria-pressed={view === key} onClick={() => setView(key)}>{label}</button>)}</div>
@@ -104,18 +112,15 @@ function LeagueTable({ slug }: { slug: string }) {
         {!loading && !error && Array.isArray(table) && table.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">Ainda não existem equipas ou jogos disponíveis para esta época.</p>}
         {!loading && !error && Array.isArray(table) && table.length > 0 && !splitAvailable && <p className="px-4 py-6 text-sm text-muted-foreground">Os dados de casa e fora ainda não estão disponíveis nesta versão da fonte de dados.</p>}
         {!loading && !error && Array.isArray(table) && table.length > 0 && splitAvailable && <>
-          <p className="px-4 pb-1 pt-3 text-xs text-muted-foreground sm:hidden">Desliza a tabela para ver todas as estatísticas.</p>
-          <Table className="min-w-[680px] table-fixed"><TableHeader><TableRow><TableHead className="sticky left-0 z-10 w-28 bg-card px-2 min-[375px]:w-40 sm:w-52">Equipa</TableHead><TableHead className="w-10 px-2 text-right">Pts</TableHead><TableHead className="w-[104px] px-2 sm:w-36">Últimos 5</TableHead><TableHead className="w-11 px-2 text-right">J</TableHead><TableHead className="w-11 px-2 text-right">V</TableHead><TableHead className="w-11 px-2 text-right">E</TableHead><TableHead className="w-11 px-2 text-right">D</TableHead><TableHead className="w-11 px-2 text-right">GM</TableHead><TableHead className="w-11 px-2 text-right">GS</TableHead><TableHead className="w-11 px-2 text-right">DG</TableHead></TableRow></TableHeader>
+          <Table className="table-fixed"><TableHeader><TableRow><TableHead className="w-[52%] px-2 sm:px-4">Equipa</TableHead><TableHead className="w-[13%] px-1 text-right sm:px-3" title="Partidas jogadas">PJ</TableHead><TableHead className="w-[21%] px-1 text-right sm:px-3" title="Golos marcados:sofridos">G</TableHead><TableHead className="w-[14%] px-2 text-right sm:px-4" title="Pontos">P</TableHead></TableRow></TableHeader>
             <TableBody>{rows.map(({ team, stats }, index) => {
               const form = stats.form;
-              const results = [...form.run];
               const formView = view === "form";
               const scored = formView ? form.scored : stats.scored;
               const conceded = formView ? form.conceded : stats.conceded;
-              const difference = scored - conceded;
               return <TableRow key={team.team_id}>
-                <TableCell className="sticky left-0 z-10 bg-card px-2"><div className="flex min-w-0 items-center gap-1 min-[375px]:gap-2"><span className="w-4 flex-none text-right font-mono-data text-xs text-muted-foreground">{index + 1}</span><span className="relative inline-flex flex-none"><TeamCrest name={team.short_name || team.team} crest={team.crest} tla={team.tla} size={24} /><TeamFormMark team={team} /></span><span className="min-w-0 break-words font-semibold leading-tight" title={team.team}>{team.short_name || team.team}</span></div></TableCell>
-                <TableCell className="px-2 text-right font-mono-data font-bold">{formView ? form.points : stats.points}</TableCell><TableCell className="px-2"><FormRun form={form} /></TableCell><TableCell className="px-2 text-right font-mono-data">{formView ? form.played : stats.played}</TableCell><TableCell className="px-2 text-right font-mono-data">{formView ? results.filter((r) => r === "V").length : stats.won}</TableCell><TableCell className="px-2 text-right font-mono-data">{formView ? results.filter((r) => r === "E").length : stats.drawn}</TableCell><TableCell className="px-2 text-right font-mono-data">{formView ? results.filter((r) => r === "D").length : stats.lost}</TableCell><TableCell className="px-2 text-right font-mono-data">{scored}</TableCell><TableCell className="px-2 text-right font-mono-data">{conceded}</TableCell><TableCell className="px-2 text-right font-mono-data">{difference > 0 ? `+${difference}` : difference}</TableCell>
+                <TableCell className="px-2 py-2 sm:px-4"><div className="flex min-w-0 items-center gap-1.5 sm:gap-2"><span className="w-4 flex-none text-right font-mono-data text-xs text-muted-foreground">{index + 1}</span><span className="relative inline-flex flex-none"><TeamCrest name={team.short_name || team.team} crest={team.crest} tla={team.tla} size={24} /><TeamFormMark team={team} /></span><span className="flex min-w-0 flex-col items-start gap-1"><span className="max-w-full break-words font-semibold leading-tight" title={team.team}>{team.short_name || team.team}</span><FormRun form={form} /></span></div></TableCell>
+                <TableCell className="px-1 text-right font-mono-data sm:px-3">{formView ? form.played : stats.played}</TableCell><TableCell className="whitespace-nowrap px-1 text-right font-mono-data sm:px-3">{scored}:{conceded}</TableCell><TableCell className="px-2 text-right font-mono-data font-bold sm:px-4">{formView ? form.points : stats.points}</TableCell>
               </TableRow>;
             })}</TableBody>
           </Table>
@@ -124,7 +129,7 @@ function LeagueTable({ slug }: { slug: string }) {
           <p className="flex items-start gap-2"><Star className="mt-0.5 size-3.5 flex-none fill-primary text-primary" /> Melhor forma geral ou melhoria face aos cinco jogos anteriores.</p>
           <p className="flex items-start gap-2"><Cloud className="mt-0.5 size-3.5 flex-none" /> Entre as cinco piores formas gerais. Os símbolos referem-se sempre à forma geral, independentemente do filtro.</p>
           <p>As tabelas de forma usam os últimos cinco jogos da seleção; equipas com menos jogos são apresentadas com a respetiva amostra.</p>
-          <p>Tabela calculada a partir dos resultados disponíveis: não inclui eventuais penalizações ou critérios oficiais de desempate. V = vitórias, E = empates, D = derrotas, GM = golos marcados, GS = sofridos, DG = diferença.</p>
+          <p>Tabela calculada a partir dos resultados disponíveis: não inclui eventuais penalizações ou critérios oficiais de desempate. PJ = partidas jogadas; G = golos marcados:sofridos; P = pontos. Na forma: V = vitória, E = empate, D = derrota.</p>
         </div>
       </section>
     </>}

@@ -63,6 +63,11 @@ describe("classificações", () => {
     render(<MemoryRouter initialEntries={["/classificacoes"]}><Routes><Route path="/classificacoes" element={<Standings />} /><Route path="/classificacoes/:league" element={<Standings />} /></Routes></MemoryRouter>);
     expect(screen.getByRole("link", { name: /Liga Portugal/ })).toHaveAttribute("href", "/classificacoes/liga-portugal");
     expect(fetchLeagueReport).not.toHaveBeenCalled();
+    const liga = screen.getByRole("link", { name: /Liga Portugal/ });
+    const emblem = liga.querySelector("img");
+    expect(emblem).toHaveAttribute("src", "https://crests.football-data.org/PPL.png");
+    fireEvent.error(emblem!);
+    expect(within(liga).getByText("PT")).toBeInTheDocument();
   });
 
   it("mostra os dados reais recebidos e a sequência de forma", async () => {
@@ -71,7 +76,9 @@ describe("classificações", () => {
     expect(await screen.findByText("Sporting Teste")).toBeInTheDocument();
     const row = screen.getByRole("row", { name: /Sporting Teste/ });
     expect(within(row).getByText("17")).toBeInTheDocument();
+    expect(within(row).getByText("20:12")).toBeInTheDocument();
     expect(within(row).getByLabelText(/Últimos 5 jogos: VVEVD/)).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Equipa", "PJ", "G", "P"]);
     expect(screen.getByText(/não inclui eventuais penalizações/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Todas as ligas/ })).toHaveAttribute("href", "/classificacoes");
   });
@@ -87,12 +94,15 @@ describe("classificações", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fora" }));
     let row = screen.getByRole("row", { name: /Sporting Teste/ });
     expect(within(row).getByLabelText(/Últimos 4 jogos: DEVD/)).toBeInTheDocument();
+    expect(within(row).getByText("8:7")).toBeInTheDocument();
     expect(within(row).getAllByText("4").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Casa" }));
     row = screen.getByRole("row", { name: /Sporting Teste/ });
     expect(within(row).getByText("13")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Forma" }));
-    expect(within(screen.getByRole("row", { name: /Sporting Teste/ })).getByText("10")).toBeInTheDocument();
+    row = screen.getByRole("row", { name: /Sporting Teste/ });
+    expect(within(row).getByText("10")).toBeInTheDocument();
+    expect(within(row).getByText("9:4")).toBeInTheDocument();
   });
 
   it("indica quando o backend ainda não fornece uma tabela", async () => {
