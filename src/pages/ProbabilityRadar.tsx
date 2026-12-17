@@ -460,6 +460,7 @@ function BoardMatchRow({
               )}
               <ProbabilityBreakdown
                 data={match}
+                patternMatch={verdict ? undefined : match}
                 onPick={verdict ? undefined : onAddToChallenge}
                 verdicts={verdicts}
                 /* No lugar do autocolante da amostra, que dizia um

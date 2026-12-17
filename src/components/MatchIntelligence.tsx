@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { TeamCrest } from "@/components/TeamCrest";
 import { MatchScoreCharts } from "@/components/MatchScoreCharts";
 import { MatchSuggestion } from "@/components/MatchSuggestion";
+import { PatternEvidence } from "@/components/PatternEvidence";
+import { PatternMarketStatus } from "@/components/PatternMarketStatus";
+import { patternReadings, type PatternReading } from "@/lib/patternResearch";
 import { MARKET_LABELS, type ProbabilityMarket } from "@/components/ProbabilityBreakdown";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { readCachedBoard, type BoardMatch } from "@/lib/probabilityBoardCache";
@@ -36,12 +39,13 @@ function Metrics({ items }: { items: { name: string; value: number | null | unde
   return <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">{items.map((item) => <div key={item.name} className="min-w-0"><p className="font-mono-data text-2xl font-bold tabular-nums text-foreground">{fmt(item.value)}</p><p className="mt-1 text-xs leading-4 text-muted-foreground">{item.name}</p></div>)}</div>;
 }
 
-function MarketRow({ market, interval = false }: { market: ProbabilityMarket; interval?: boolean }) {
-  return <div className="flex flex-col gap-1.5"><div className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 text-foreground">{label(market)}</span><span className="shrink-0 font-mono-data font-bold tabular-nums text-[hsl(var(--sl-intel))]">{pct(market.probabilidade_pct)}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{width: `${Math.min(100, Math.max(0, market.probabilidade_pct))}%`}} /></div>{interval && <p className="text-xs text-muted-foreground">Intervalo plausível: {market.min_pct.toFixed(0)}% – {market.max_pct.toFixed(0)}%</p>}</div>;
+function MarketRow({ market, interval = false, readings }: { market: ProbabilityMarket; interval?: boolean; readings?: Map<string, PatternReading> }) {
+  return <div className="flex flex-col gap-1.5"><div className="flex flex-wrap items-baseline justify-between gap-2 text-sm"><span className="min-w-0 text-foreground">{label(market)}</span><span className="flex items-center gap-2">{readings && <PatternMarketStatus reading={readings.get(market.mercado)} />}<span className="shrink-0 font-mono-data font-bold tabular-nums text-[hsl(var(--sl-intel))]">{pct(market.probabilidade_pct)}</span></span></div><div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full bg-[hsl(var(--sl-intel))]" style={{width: `${Math.min(100, Math.max(0, market.probabilidade_pct))}%`}} /></div>{interval && <p className="text-xs text-muted-foreground">Intervalo plausível: {market.min_pct.toFixed(0)}% – {market.max_pct.toFixed(0)}%</p>}</div>;
 }
 
-function MarketList({ markets, interval = false }: { markets: ProbabilityMarket[]; interval?: boolean }) {
-  return markets.length ? <div className="flex flex-col gap-4">{markets.map((m, i) => <MarketRow key={`${m.grupo}-${m.mercado}-${i}`} market={m} interval={interval} />)}</div> : <p className="text-sm leading-6 text-muted-foreground">Dados indisponíveis para este jogo.</p>;
+function MarketList({ markets, interval = false, match }: { markets: ProbabilityMarket[]; interval?: boolean; match?: BoardMatch }) {
+  const readings = match ? new Map(patternReadings(match).map((reading) => [reading.market, reading])) : undefined;
+  return markets.length ? <div className="flex flex-col gap-4">{markets.map((m, i) => <MarketRow key={`${m.grupo}-${m.mercado}-${i}`} market={m} interval={interval} readings={readings} />)}</div> : <p className="text-sm leading-6 text-muted-foreground">Dados indisponíveis para este jogo.</p>;
 }
 
 function Comparison({ match }: { match: BoardMatch }) {
@@ -61,7 +65,7 @@ function ResultProbabilities({ match }: { match: BoardMatch }) {
 
 function Overview({ match }: { match: BoardMatch }) {
   const highest = [...match.mercados].sort((a,b) => b.probabilidade_pct-a.probabilidade_pct).slice(0, 3);
-  return <div className="grid items-start gap-4 lg:grid-cols-2"><Section title="Indicadores do jogo" note="Valores esperados pelo modelo"><Metrics items={[{name:"Golos",value:match.total_golos_esperados},{name:"Cantos",value:match.total_cantos_esperados},{name:"Remates",value:null},{name:"Remates enquadrados",value:null}]} /></Section><ResultProbabilities match={match} /><Comparison match={match} /><Section title="Síntese do modelo" note="Mercados com maior probabilidade estimada"><MarketList markets={highest} /><p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Amostra {match.amostra_label} · {match.amostra_pct.toFixed(0)}%. Uma probabilidade elevada não significa, por si só, uma aposta de valor.</p></Section><div className="lg:col-span-2"><MatchSuggestion match={match} /></div></div>;
+  return <div className="grid items-start gap-4 lg:grid-cols-2"><Section title="Indicadores do jogo" note="Valores esperados pelo modelo"><Metrics items={[{name:"Golos",value:match.total_golos_esperados},{name:"Cantos",value:match.total_cantos_esperados},{name:"Remates",value:null},{name:"Remates enquadrados",value:null}]} /></Section><ResultProbabilities match={match} /><Comparison match={match} /><Section title="Síntese do modelo" note="Mercados com maior probabilidade estimada"><MarketList markets={highest} match={match} /><p className="mt-4 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">Amostra {match.amostra_label} · {match.amostra_pct.toFixed(0)}%. Uma probabilidade elevada não significa, por si só, uma aposta de valor.</p></Section><div className="lg:col-span-2"><MatchSuggestion match={match} /></div><div className="lg:col-span-2"><PatternEvidence match={match} /></div></div>;
 }
 
 function Category({ match, category, matrixLoading, onMatrixRetry }: { match: BoardMatch; category: "golos" | "cantos" | "remates"; matrixLoading: boolean; onMatrixRetry: () => void }) {
@@ -69,12 +73,12 @@ function Category({ match, category, matrixLoading, onMatrixRetry }: { match: Bo
   const isCorners = category === "cantos";
   const markets = match.mercados.filter((m) => `${m.grupo} ${m.mercado}`.toLocaleLowerCase("pt-PT").includes(category === "remates" ? "remat" : category === "cantos" ? "canto" : "golo") || (isGoals && /ambas/i.test(m.grupo + " " + m.mercado)));
   const items = isGoals ? [{name:"Casa",value:match.lambda_casa},{name:"Fora",value:match.lambda_fora},{name:"Total de golos",value:match.total_golos_esperados}] : isCorners ? [{name:"Casa",value:match.lambda_cantos_casa},{name:"Fora",value:match.lambda_cantos_fora},{name:"Total de cantos",value:match.total_cantos_esperados}] : [{name:"Remates totais",value:null},{name:"Enquadrados",value:null}];
-  return <div className="grid items-start gap-4 lg:grid-cols-2"><Section title={isGoals ? "Motor de golos" : isCorners ? "Motor de cantos" : "Motor de remates"} note={`Estimativas do modelo · Amostra ${match.amostra_label} (${match.amostra_pct.toFixed(0)}%)`}><Metrics items={items} />{!isGoals && <p className="mt-4 text-xs leading-5 text-muted-foreground">{isCorners ? "A distribuição de cantos e o histórico detalhado não estão disponíveis nesta previsão." : "Os dados de remates e remates enquadrados não estão disponíveis nesta previsão."}</p>}</Section><Section title={`Mercados de ${category}`} note="Probabilidade estimada e intervalo plausível"><MarketList markets={markets} interval /></Section>{isGoals && <div className="min-w-0 lg:col-span-2"><MatchScoreCharts match={match} loading={matrixLoading} onRetry={onMatrixRetry} /></div>}</div>;
+  return <div className="grid items-start gap-4 lg:grid-cols-2"><Section title={isGoals ? "Motor de golos" : isCorners ? "Motor de cantos" : "Motor de remates"} note={`Estimativas do modelo · Amostra ${match.amostra_label} (${match.amostra_pct.toFixed(0)}%)`}><Metrics items={items} />{!isGoals && <p className="mt-4 text-xs leading-5 text-muted-foreground">{isCorners ? "A distribuição de cantos e o histórico detalhado não estão disponíveis nesta previsão." : "Os dados de remates e remates enquadrados não estão disponíveis nesta previsão."}</p>}</Section><Section title={`Mercados de ${category}`} note="Probabilidade estimada e intervalo plausível. Cuidado: padrão experimental; sem dados: comparação indisponível."><MarketList markets={markets} interval match={match} /></Section>{isGoals && <div className="min-w-0 lg:col-span-2"><MatchScoreCharts match={match} loading={matrixLoading} onRetry={onMatrixRetry} /></div>}</div>;
 }
 
 function Markets({ match }: { match: BoardMatch }) {
   const groups = [...new Set(match.mercados.map((m) => m.grupo))];
-  return <div className="flex flex-col gap-4"><Section title="Todos os mercados" note="Probabilidades disponíveis na previsão. Odds de mercado e edge não estão disponíveis nesta vista."><div className="grid gap-6 lg:grid-cols-2">{groups.map((group) => <div key={group} className="min-w-0"><h3 className="mb-4 text-sm font-bold">{group}</h3><MarketList markets={match.mercados.filter((m) => m.grupo === group)} interval /></div>)}{groups.length === 0 && <p className="text-sm text-muted-foreground">Não há mercados disponíveis para este jogo.</p>}</div></Section></div>;
+  return <div className="flex flex-col gap-4"><Section title="Todos os mercados" note="Cuidado: padrão experimental; sem dados: comparação indisponível. Odds e vantagem de mercado não estão disponíveis nesta vista."><div className="grid gap-6 lg:grid-cols-2">{groups.map((group) => <div key={group} className="min-w-0"><h3 className="mb-4 text-sm font-bold">{group}</h3><MarketList markets={match.mercados.filter((m) => m.grupo === group)} interval match={match} /></div>)}{groups.length === 0 && <p className="text-sm text-muted-foreground">Não há mercados disponíveis para este jogo.</p>}</div></Section><PatternEvidence match={match} /></div>;
 }
 
 export function MatchIntelligence({ match, matrixLoading, onMatrixRetry }: { match: BoardMatch; matrixLoading: boolean; onMatrixRetry: () => void }) {

@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
+import { PatternMarketStatus } from "@/components/PatternMarketStatus";
+import { patternReadings } from "@/lib/patternResearch";
+import type { BoardMatch } from "@/lib/probabilityBoardCache";
 
 export interface ProbabilityMarket {
   mercado: string;
@@ -106,8 +109,10 @@ export function ProbabilityBreakdown({
   onPick,
   verdicts,
   heading,
+  patternMatch,
 }: {
   data: ProbabilityResult;
+  patternMatch?: BoardMatch;
   /**
    * Dado, cada mercado passa a ser um botão que o leva para o boletim.
    *
@@ -134,6 +139,7 @@ export function ProbabilityBreakdown({
    */
   heading?: ReactNode;
 }) {
+  const readings = patternMatch ? new Map(patternReadings(patternMatch).map((reading) => [reading.market, reading])) : undefined;
   const groups = GROUP_ORDER.map((grupo) => ({
     grupo,
     mercados: data.mercados
@@ -217,6 +223,7 @@ export function ProbabilityBreakdown({
                       onClick: () =>
                         onPick(market.mercado, market.probabilidade_pct),
                       "aria-label": `Juntar ${nome} ao boletim`,
+                      "aria-description": readings ? readings.has(market.mercado) ? "Padrão experimental: cuidado" : "Sem dados históricos" : undefined,
                     }
                   : {})}
                 data-entrou={
@@ -290,6 +297,7 @@ export function ProbabilityBreakdown({
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
                   Intervalo plausível: {market.min_pct.toFixed(0)}% – {market.max_pct.toFixed(0)}%
                 </p>
+                {readings && <div className="mt-2"><PatternMarketStatus reading={readings.get(market.mercado)} /></div>}
               </Linha>
               );
             })}
