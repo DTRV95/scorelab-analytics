@@ -82,7 +82,7 @@ import {
 import { matchTips, type MatchTip } from "@/lib/matchTips";
 import { useLeagueRates } from "@/hooks/useLeagueRates";
 import { useSeasonForms } from "@/hooks/useSeasonForms";
-import { findSeasonTeam, formDescription } from "@/lib/teamForm";
+import { findSeasonTeam, formDescription, isTopVenueForm } from "@/lib/teamForm";
 import type { LeagueRates } from "@/lib/leagueReport";
 import { fadeUp, stagger } from "@/lib/motion";
 
@@ -219,6 +219,8 @@ function BoardMatchRow({
   const futureMatch = !!match.kickoff && Date.parse(match.kickoff) > Date.now() && !verdict;
   const homeForm = futureMatch ? findSeasonTeam(leagueRates, match.home_name) : null;
   const awayForm = futureMatch ? findSeasonTeam(leagueRates, match.away_name) : null;
+  const homeTopVenue = isTopVenueForm(leagueRates, homeForm, "home");
+  const awayTopVenue = isTopVenueForm(leagueRates, awayForm, "away");
   /**
    * Três momentos, e não dois.
    *
@@ -292,7 +294,7 @@ function BoardMatchRow({
         className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3 pr-1 text-left transition-colors hover:bg-muted/50 sm:px-4"
         onClick={onContinue}
         aria-label={`Abrir análise de ${match.home_name} vs ${match.away_name}`}
-        aria-description={[formDescription(homeForm), formDescription(awayForm)].filter(Boolean).join(". ") || undefined}
+        aria-description={[formDescription(homeForm, "home", homeTopVenue), formDescription(awayForm, "away", awayTopVenue)].filter(Boolean).join(". ") || undefined}
       >
         {/* A mesma linha que está no Início: jogo e mercado à esquerda, a
             probabilidade sozinha à direita, e a seta no fim, onde uma seta
@@ -308,6 +310,8 @@ function BoardMatchRow({
           awayTla={match.away_tla}
           homeForm={homeForm}
           awayForm={awayForm}
+          homeTopVenue={homeTopVenue}
+          awayTopVenue={awayTopVenue}
         />
 
         <div className="min-w-0 flex-1">
@@ -1446,7 +1450,7 @@ export default function ProbabilityRadar() {
                     </p>
                   ) : (
                   <div className="mt-4 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0">
-                    <p className="text-xs leading-5 text-muted-foreground xl:col-span-2">★ Entre as cinco melhores formas ou a melhorar · ☁ Entre as cinco piores formas. Símbolos dependem dos últimos resultados disponíveis de cada liga.</p>
+                    <p className="text-xs leading-5 text-muted-foreground xl:col-span-2">★ Top 5 de forma geral · ☁ Últimas 5 formas gerais · C/F Top 5 de forma em casa/fora. Baseado nos últimos resultados disponíveis de cada liga.</p>
                     {leagueGroups.map(({ league, items }) => (
                       <div key={league} className="overflow-hidden rounded-xl border border-border bg-card">
                         {/* O mesmo cabeçalho que todas as outras secções da

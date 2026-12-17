@@ -118,6 +118,8 @@ export function MatchCrests({
   awayTla,
   homeForm,
   awayForm,
+  homeTopVenue = false,
+  awayTopVenue = false,
   size = 24,
 }: {
   homeName: string;
@@ -128,12 +130,14 @@ export function MatchCrests({
   awayTla?: string | null;
   homeForm?: SeasonTeam | null;
   awayForm?: SeasonTeam | null;
+  homeTopVenue?: boolean;
+  awayTopVenue?: boolean;
   size?: number;
 }) {
   return (
     <span className="sl-crest-pair">
-      <span className="relative inline-flex"><TeamCrest name={homeName} crest={homeCrest} tla={homeTla} size={size} /><TeamFormMark team={homeForm ?? null} /></span>
-      <span className="relative inline-flex"><TeamCrest name={awayName} crest={awayCrest} tla={awayTla} size={size} /><TeamFormMark team={awayForm ?? null} /></span>
+      <span className="relative inline-flex"><TeamCrest name={homeName} crest={homeCrest} tla={homeTla} size={size} /><TeamFormMark team={homeForm ?? null} venue="home" topVenue={homeTopVenue} /></span>
+      <span className="relative inline-flex"><TeamCrest name={awayName} crest={awayCrest} tla={awayTla} size={size} /><TeamFormMark team={awayForm ?? null} venue="away" topVenue={awayTopVenue} /></span>
     </span>
   );
 }

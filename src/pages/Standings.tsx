@@ -7,6 +7,7 @@ import { TeamFormMark } from "@/components/TeamFormMark";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchLeagueReport, type LeagueReport, type SeasonTeam, type VenueStats } from "@/lib/leagueReport";
+import { isTopVenueForm } from "@/lib/teamForm";
 
 const LEAGUES = [
   { slug: "liga-portugal", name: "Liga Portugal", country: "Portugal", flag: "PT", emblem: "https://crests.football-data.org/PPL.png" },
@@ -119,15 +120,15 @@ function LeagueTable({ slug }: { slug: string }) {
               const scored = formView ? form.scored : stats.scored;
               const conceded = formView ? form.conceded : stats.conceded;
               return <TableRow key={team.team_id}>
-                <TableCell className="px-2 py-2 sm:px-4"><div className="flex min-w-0 items-center gap-1.5 sm:gap-2"><span className="w-4 flex-none text-right font-mono-data text-xs text-muted-foreground">{index + 1}</span><span className="relative inline-flex flex-none"><TeamCrest name={team.short_name || team.team} crest={team.crest} tla={team.tla} size={24} /><TeamFormMark team={team} /></span><span className="flex min-w-0 flex-col items-start gap-1"><span className="max-w-full break-words font-semibold leading-tight" title={team.team}>{team.short_name || team.team}</span><FormRun form={form} /></span></div></TableCell>
+                <TableCell className="px-2 py-2 sm:px-4"><div className="flex min-w-0 items-center gap-1.5 sm:gap-2"><span className="w-4 flex-none text-right font-mono-data text-xs text-muted-foreground">{index + 1}</span><span className="relative inline-flex flex-none"><TeamCrest name={team.short_name || team.team} crest={team.crest} tla={team.tla} size={24} /><TeamFormMark team={team} venue={venue === "total" ? undefined : venue} topVenue={venue !== "total" && isTopVenueForm(data ? { ...data, teams: table } : undefined, team, venue)} /></span><span className="flex min-w-0 flex-col items-start gap-1"><span className="max-w-full break-words font-semibold leading-tight" title={team.team}>{team.short_name || team.team}</span><FormRun form={form} /></span></div></TableCell>
                 <TableCell className="px-1 text-right font-mono-data sm:px-3">{formView ? form.played : stats.played}</TableCell><TableCell className="whitespace-nowrap px-1 text-right font-mono-data sm:px-3">{scored}:{conceded}</TableCell><TableCell className="px-2 text-right font-mono-data font-bold sm:px-4">{formView ? form.points : stats.points}</TableCell>
               </TableRow>;
             })}</TableBody>
           </Table>
         </>}
         <div className="space-y-2 border-t border-border px-4 py-4 text-xs leading-5 text-muted-foreground sm:px-5">
-          <p className="flex items-start gap-2"><Star className="mt-0.5 size-3.5 flex-none fill-primary text-primary" /> Melhor forma geral ou melhoria face aos cinco jogos anteriores.</p>
-          <p className="flex items-start gap-2"><Cloud className="mt-0.5 size-3.5 flex-none" /> Entre as cinco piores formas gerais. Os símbolos referem-se sempre à forma geral, independentemente do filtro.</p>
+          <p className="flex items-start gap-2"><Star className="mt-0.5 size-3.5 flex-none fill-primary text-primary" /> Entre as cinco melhores formas gerais.</p>
+          <p className="flex items-start gap-2"><Cloud className="mt-0.5 size-3.5 flex-none" /> Entre as cinco piores formas gerais. C/F indica top 5 em casa/fora, no respetivo filtro.</p>
           <p>As tabelas de forma usam os últimos cinco jogos da seleção; equipas com menos jogos são apresentadas com a respetiva amostra.</p>
           <p>Tabela calculada a partir dos resultados disponíveis: não inclui eventuais penalizações ou critérios oficiais de desempate. PJ = partidas jogadas; G = golos marcados:sofridos; P = pontos. Na forma: V = vitória, E = empate, D = derrota.</p>
         </div>

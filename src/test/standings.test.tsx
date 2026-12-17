@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { LeagueRates, SeasonTeam } from "@/lib/leagueReport";
-import { findSeasonTeam, formDescription } from "@/lib/teamForm";
+import { findSeasonTeam, formDescription, isTopVenueForm } from "@/lib/teamForm";
 import { TeamFormMark } from "@/components/TeamFormMark";
 import { MatchCrests } from "@/components/TeamCrest";
 import { useSeasonForms } from "@/hooks/useSeasonForms";
@@ -34,19 +34,37 @@ describe("forma por equipa", () => {
     expect(findSeasonTeam(undefined, "Sporting Teste")).toBeNull();
   });
 
-  it("explica uma equipa que está a melhorar e também entre as piores", () => {
+  it("não marca uma equipa a melhorar como top 5", () => {
     const both = { ...team, form: { ...team.form, top_five: false, bottom_five: true } };
     render(<TeamFormMark team={both} />);
     const description = formDescription(both)!;
-    expect(description).toMatch(/a melhorar/);
+    expect(description).not.toMatch(/a melhorar|cinco melhores/);
     expect(description).toMatch(/cinco piores/);
     expect(screen.getByRole("img", { name: description })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: description }).querySelector(".lucide-star")).not.toBeInTheDocument();
+    expect(formDescription({ ...team, form: { ...team.form, top_five: false, bottom_five: false } })).toBeNull();
     expect(formDescription({ ...team, form: { ...team.form, played: 3 } })).toBeNull();
   });
 
+  it("classifica a forma em casa e fora separadamente e não inventa empates ou amostras", () => {
+    const makeStats = (points: number) => ({ played: 5, won: 0, drawn: 0, lost: 0, scored: points, conceded: 0, goal_difference: points, points, form: { played: 5, points, run: "VVVVV", scored: points, conceded: 0 } });
+    const teams = Array.from({ length: 10 }, (_, index) => ({ ...team, team_id: index + 1, team: `Equipa ${index}`, venues: { home: makeStats(15 - index), away: makeStats(6 + index) } }));
+    const league = { ...rates, teams };
+    expect(isTopVenueForm(league, teams[0], "home")).toBe(true);
+    expect(isTopVenueForm(league, teams[0], "away")).toBe(false);
+    expect(isTopVenueForm(league, teams[9], "away")).toBe(true);
+    const tied = teams.map((row, i) => i === 5 ? { ...row, venues: { ...row.venues, home: teams[4].venues.home } } : row);
+    expect(isTopVenueForm({ ...league, teams: tied }, tied[4], "home")).toBe(false);
+    expect(isTopVenueForm({ ...league, teams: tied }, tied[5], "home")).toBe(false);
+    expect(isTopVenueForm({ ...league, teams: teams.slice(0, 9) }, teams[0], "home")).toBe(false);
+    const incomplete = teams.map((row, i) => i === 9 ? { ...row, venues: { ...row.venues, home: { ...row.venues.home, form: { ...row.venues.home.form, played: 4 } } } } : row);
+    expect(isTopVenueForm({ ...league, teams: incomplete }, teams[0], "home")).toBe(false);
+  });
+
   it("sobrepõe o indicador aos símbolos existentes na linha do jogo", () => {
-    render(<MatchCrests homeName="Sporting Teste" awayName="Outra equipa" homeForm={team} />);
-    expect(screen.getByRole("img", { name: /Sporting Clube de Teste:.*cinco melhores/ })).toBeInTheDocument();
+    render(<MatchCrests homeName="Sporting Teste" awayName="Outra equipa" homeForm={team} homeTopVenue />);
+    expect(screen.getByRole("img", { name: /Sporting Clube de Teste:.*cinco melhores formas gerais.*cinco melhores formas em casa/ })).toBeInTheDocument();
+    expect(screen.getByText("C")).toBeInTheDocument();
   });
 
   it("obtém a forma quando a liga ainda não está na cache do quadro", async () => {

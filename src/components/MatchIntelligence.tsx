@@ -12,7 +12,7 @@ import { readCachedBoard, type BoardMatch } from "@/lib/probabilityBoardCache";
 import { fetchResultsSnapshot, type ScoredMatch } from "@/lib/boardResults";
 import { useLeagueRates } from "@/hooks/useLeagueRates";
 import { useSeasonForms } from "@/hooks/useSeasonForms";
-import { findSeasonTeam, formDescription } from "@/lib/teamForm";
+import { findSeasonTeam, formDescription, isTopVenueForm } from "@/lib/teamForm";
 import type { LeagueRates } from "@/lib/leagueReport";
 
 const fmt = (n: number | null | undefined) => n == null || !Number.isFinite(n) ? "—" : n.toFixed(2);
@@ -32,18 +32,20 @@ function MatchHeader({ match, result, leagueRates }: { match: BoardMatch; result
   const futureMatch = !!match.kickoff && Date.parse(match.kickoff) > Date.now() && !result;
   const homeForm = futureMatch ? findSeasonTeam(leagueRates, match.home_name) : null;
   const awayForm = futureMatch ? findSeasonTeam(leagueRates, match.away_name) : null;
-  const hasMark = !!(formDescription(homeForm) || formDescription(awayForm));
+  const homeTopVenue = isTopVenueForm(leagueRates, homeForm, "home");
+  const awayTopVenue = isTopVenueForm(leagueRates, awayForm, "away");
+  const hasMark = !!(formDescription(homeForm, "home", homeTopVenue) || formDescription(awayForm, "away", awayTopVenue));
   const formDate = leagueRates?.last_result_at ? new Date(leagueRates.last_result_at) : null;
   const formUpdated = formDate && !Number.isNaN(formDate.getTime()) ? new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" }).format(formDate) : null;
   return <header className="sl-card px-4 py-5 sm:px-6">
     <div className="text-center"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{match.league}</p><p className="mt-1 text-xs text-muted-foreground">{kickoff} · {result ? "Terminado" : validDate && date.getTime() > Date.now() ? "Agendado" : "Estado indisponível"}</p></div>
     <div className="mx-auto mt-5 grid max-w-xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 text-center">
-      <div className="flex min-w-0 flex-col items-center gap-2"><span className="relative inline-flex"><TeamCrest name={match.home_name} crest={match.home_crest} tla={match.home_tla} size={52} /><TeamFormMark team={homeForm} large /></span><h1 className="break-words text-sm font-bold leading-tight sm:text-base">{match.home_name}</h1><span className="text-xs text-muted-foreground">Casa</span></div>
+      <div className="flex min-w-0 flex-col items-center gap-2"><span className="relative inline-flex"><TeamCrest name={match.home_name} crest={match.home_crest} tla={match.home_tla} size={52} /><TeamFormMark team={homeForm} large venue="home" topVenue={homeTopVenue} /></span><h1 className="break-words text-sm font-bold leading-tight sm:text-base">{match.home_name}</h1><span className="text-xs text-muted-foreground">Casa</span></div>
       <div className="pt-4 text-sm font-semibold text-muted-foreground">{result ? <span className="font-mono-data text-xl text-foreground">{result.home_goals} – {result.away_goals}</span> : "vs"}</div>
-      <div className="flex min-w-0 flex-col items-center gap-2"><span className="relative inline-flex"><TeamCrest name={match.away_name} crest={match.away_crest} tla={match.away_tla} size={52} /><TeamFormMark team={awayForm} large /></span><p className="break-words text-sm font-bold leading-tight sm:text-base">{match.away_name}</p><span className="text-xs text-muted-foreground">Fora</span></div>
+      <div className="flex min-w-0 flex-col items-center gap-2"><span className="relative inline-flex"><TeamCrest name={match.away_name} crest={match.away_crest} tla={match.away_tla} size={52} /><TeamFormMark team={awayForm} large venue="away" topVenue={awayTopVenue} /></span><p className="break-words text-sm font-bold leading-tight sm:text-base">{match.away_name}</p><span className="text-xs text-muted-foreground">Fora</span></div>
     </div>
     <p className="mt-4 text-center text-xs text-muted-foreground">{updated ? `Previsão atualizada a ${updated}` : "Data da previsão indisponível"}</p>
-    {hasMark && <p className="mt-2 text-center text-xs leading-5 text-muted-foreground">★ Top 5 ou a melhorar · ☁ Últimas 5 formas{formUpdated ? ` · Resultados até ${formUpdated}` : ""}</p>}
+    {hasMark && <p className="mt-2 text-center text-xs leading-5 text-muted-foreground">★ Top 5 geral · ☁ Últimas 5 formas · C/F Top 5 em casa/fora{formUpdated ? ` · Resultados até ${formUpdated}` : ""}</p>}
   </header>;
 }
 
