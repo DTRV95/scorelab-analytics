@@ -24,12 +24,43 @@ export interface FormRow {
   run: string;
 }
 
+export interface SeasonTeam {
+  team_id: number;
+  team: string;
+  short_name: string | null;
+  tla: string | null;
+  crest: string | null;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  scored: number;
+  conceded: number;
+  goal_difference: number;
+  points: number;
+  form: {
+    played: number;
+    points: number;
+    run: string;
+    scored: number;
+    conceded: number;
+    previous_points: number | null;
+    improving: boolean | null;
+    rank: number | null;
+    top_five: boolean;
+    bottom_five: boolean;
+  };
+}
+
 /** A competition's market rates, with nothing else attached. */
 export interface LeagueRates {
   league: string;
   /** Matches already played this season, which every percentage is out of. */
   played: number;
   markets: LeagueMarket[];
+  /** Optional for compatibility with older server deployments. */
+  teams?: SeasonTeam[] | null;
+  last_result_at?: string | null;
 }
 
 export interface LeagueReport extends LeagueRates {
@@ -40,6 +71,7 @@ export interface LeagueReport extends LeagueRates {
   };
   form: FormRow[];
   form_window: number;
+  table?: SeasonTeam[] | null;
 }
 
 export async function fetchLeagueReport(

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { BarChart3, Globe, Percent, Ticket, Trophy } from "lucide-react";
+import { BarChart3, Globe, ListOrdered, Percent, Trophy } from "lucide-react";
 import { usePlanBoard } from "@/hooks/usePlanBoard";
 import { cn } from "@/lib/utils";
 
@@ -15,17 +15,14 @@ import { cn } from "@/lib/utils";
  * Agora é uma barra: a superfície da aplicação, um fio por cima, cinco
  * destinos iguais, e o laranja só no sítio onde se está.
  *
- * Os cinco são os reais e não mudaram. Num telemóvel não há barra lateral,
- * por isso o que está aqui é tudo o que há: o quadro para encontrar um jogo,
- * os desafios para o apostar e seguir, as apostas soltas, e o que cada
- * competição dá. A banca não está aqui porque o saldo vive no topo de todas
- * as páginas e abre-se a partir dele.
+ * Cinco destinos em mobile: início, jogos, desafios, tabela e ligas.
+ * O histórico de apostas continua acessível a partir da tabela e da banca.
  */
 const items = [
   { title: "Início", url: "/dashboard", icon: BarChart3 },
   { title: "Jogos", url: "/probability", icon: Percent },
   { title: "Desafios", url: "/desafios", icon: Trophy },
-  { title: "Apostas", url: "/apostas", icon: Ticket },
+  { title: "Tabela", url: "/classificacoes", icon: ListOrdered },
   { title: "Ligas", url: "/ligas", icon: Globe },
 ];
 

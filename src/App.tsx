@@ -30,6 +30,7 @@ const ModelAccuracy = lazy(routeLoaders.accuracy);
 const Value = lazy(routeLoaders.valor);
 const CornerResults = lazy(routeLoaders.cantos);
 const Leagues = lazy(routeLoaders.leagues);
+const Standings = lazy(routeLoaders.standings);
 const MatchDeepDive = lazy(routeLoaders.matchDeepDive);
 const Challenges = lazy(routeLoaders.challenge);
 const ChallengeCatalogue = lazy(routeLoaders.challenges);
@@ -111,6 +112,7 @@ const App = () => {
                     <Route path="/plano" element={<Navigate to="/desafios" replace />} />
                     <Route path="/match/:fixtureId" element={<ProtectedRoute><MatchDeepDive /></ProtectedRoute>} />
                     <Route path="/ligas" element={<ProtectedRoute><Leagues /></ProtectedRoute>} />
+                    <Route path="/classificacoes" element={<ProtectedRoute><Standings /></ProtectedRoute>} />
                     <Route path="/accuracy" element={<ProtectedRoute><ModelAccuracy /></ProtectedRoute>} />
                     <Route path="/valor" element={<ProtectedRoute><Value /></ProtectedRoute>} />
                     <Route path="/cantos" element={<ProtectedRoute><CornerResults /></ProtectedRoute>} />

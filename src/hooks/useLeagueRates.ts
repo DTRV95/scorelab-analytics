@@ -11,14 +11,19 @@ import { fetchLeagueRates, type LeagueRates } from "@/lib/leagueReport";
  */
 let held: Map<string, LeagueRates> | null = null;
 let asking: Promise<Map<string, LeagueRates>> | null = null;
+let heldAt = 0;
+let refreshedForBoard = 0;
+const MAX_AGE_MS = 30 * 60 * 1000;
 
-function read(): Promise<Map<string, LeagueRates>> {
-  if (held) return Promise.resolve(held);
+function read(force = false): Promise<Map<string, LeagueRates>> {
+  if (force && asking) return asking.then(() => read(true));
+  if (!force && held && Date.now() - heldAt < MAX_AGE_MS) return Promise.resolve(held);
   if (asking) return asking;
 
   asking = fetchLeagueRates()
     .then((rates) => {
       held = new Map(rates.map((row) => [row.league, row]));
+      heldAt = Date.now();
       return held;
     })
     // Unreachable, and the page says what it said before any of this existed:
@@ -31,21 +36,23 @@ function read(): Promise<Map<string, LeagueRates>> {
   return asking;
 }
 
-export function useLeagueRates(): Map<string, LeagueRates> {
+export function useLeagueRates(boardVersion = 0): Map<string, LeagueRates> {
   const [rates, setRates] = useState<Map<string, LeagueRates>>(
     () => held ?? new Map(),
   );
 
   useEffect(() => {
     let live = true;
-    void read().then((loaded) => {
+    const force = boardVersion > refreshedForBoard;
+    if (force) refreshedForBoard = boardVersion;
+    void read(force).then((loaded) => {
       if (live) setRates(loaded);
     });
 
     return () => {
       live = false;
     };
-  }, []);
+  }, [boardVersion]);
 
   return rates;
 }
@@ -54,4 +61,6 @@ export function useLeagueRates(): Map<string, LeagueRates> {
 export function forgetLeagueRates() {
   held = null;
   asking = null;
+  heldAt = 0;
+  refreshedForBoard = 0;
 }

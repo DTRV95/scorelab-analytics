@@ -181,14 +181,14 @@ describe("the thumb row, which on a phone is the whole menu", () => {
     expect(screen.queryByRole("link", { name: "Banca" })).toBeNull();
   });
 
-  it("keeps the four places a bet is made or followed", () => {
+  it("provides the five current destinations including league tables", () => {
     renderRow();
 
     for (const [name, url] of [
       ["Início", "/dashboard"],
       ["Jogos", "/probability"],
       ["Desafios", "/desafios"],
-      ["Apostas", "/apostas"],
+      ["Tabela", "/classificacoes"],
     ]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", url);
     }
@@ -210,7 +210,7 @@ describe("the thumb row, which on a phone is the whole menu", () => {
       "Início",
       "Jogos",
       "Desafios",
-      "Apostas",
+      "Tabela",
       "Ligas",
     ]);
   });

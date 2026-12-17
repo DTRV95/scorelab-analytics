@@ -1986,6 +1986,82 @@ def accuracy_summary(
 
 REPORT_TTL = 6 * 60 * 60
 FORM_WINDOW = 5
+DOMESTIC_TABLE_LEAGUES = {"Liga Portugal", "Premier League", "Championship", "La Liga", "Serie A", "Bundesliga", "Ligue 1", "Eredivisie", "Brasileirão"}
+
+
+def _is_table_stage(match: Dict[str, Any]) -> bool:
+    return match.get("stage") in (None, "REGULAR_SEASON", "LEAGUE_STAGE")
+
+
+def _season_table(matches: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Derived league table and form from the same season fixture cache.
+
+    This is not an official table: deductions, head-to-head tie-breaks and
+    corrections outside the provider's fixtures are not available here.
+    """
+    teams: Dict[int, Dict[str, Any]] = {}
+    for match in sorted(matches, key=lambda item: item.get("utcDate") or ""):
+        # Promotion/relegation playoffs are not part of the league table.
+        # Older cached fixture payloads omit stage; retain those as before.
+        if not _is_table_stage(match):
+            continue
+        sides = []
+        for side in ("homeTeam", "awayTeam"):
+            data = match.get(side) or {}
+            team_id = data.get("id")
+            if team_id is None:
+                sides.append(None)
+                continue
+            row = teams.setdefault(team_id, {"team_id": team_id, "team": data.get("name") or "?", "short_name": data.get("shortName"),
+                "tla": data.get("tla"), "crest": data.get("crest"), "played": 0, "won": 0, "drawn": 0, "lost": 0,
+                "scored": 0, "conceded": 0, "points": 0, "_games": []})
+            for key, source in (("team", "name"), ("short_name", "shortName"), ("tla", "tla"), ("crest", "crest")):
+                if data.get(source):
+                    row[key] = data[source]
+            sides.append(row)
+        hg, ag = _full_time_goals(match)
+        if not _is_finished(match) or hg is None or ag is None or len(sides) != 2 or None in sides:
+            continue
+        for row, scored, conceded in ((sides[0], hg, ag), (sides[1], ag, hg)):
+            outcome = "V" if scored > conceded else "E" if scored == conceded else "D"
+            points = 3 if outcome == "V" else 1 if outcome == "E" else 0
+            row["played"] += 1
+            row[{"V": "won", "E": "drawn", "D": "lost"}[outcome]] += 1
+            row["scored"] += scored
+            row["conceded"] += conceded
+            row["points"] += points
+            row["_games"].append({"result": outcome, "points": points, "scored": scored, "conceded": conceded})
+
+    rows = list(teams.values())
+    for row in rows:
+        games = row.pop("_games")
+        last, previous = games[-FORM_WINDOW:], games[-2 * FORM_WINDOW:-FORM_WINDOW]
+        points = sum(game["points"] for game in last)
+        previous_points = sum(game["points"] for game in previous) if len(previous) == FORM_WINDOW else None
+        row["goal_difference"] = row["scored"] - row["conceded"]
+        row["form"] = {"played": len(last), "points": points, "run": "".join(game["result"] for game in last),
+            "scored": sum(game["scored"] for game in last), "conceded": sum(game["conceded"] for game in last),
+            "previous_points": previous_points, "improving": points > previous_points if previous_points is not None and len(last) == FORM_WINDOW else None,
+            "rank": None, "top_five": False, "bottom_five": False}
+
+    # Do not mark the top or bottom when one of the season's known teams has
+    # fewer than five matches, or the competition has fewer than ten teams.
+    if len(rows) >= 10 and all(row["form"]["played"] == FORM_WINDOW for row in rows):
+        def form_key(row: Dict[str, Any]) -> Tuple[int, int, int]:
+            form = row["form"]
+            return (form["points"], form["scored"] - form["conceded"], form["scored"])
+
+        ranked = sorted(rows, key=lambda row: tuple(-value for value in form_key(row)) + (row["team"].casefold(),))
+        for index, row in enumerate(ranked):
+            key = form_key(row)
+            start = next(i for i, other in enumerate(ranked) if form_key(other) == key)
+            end = max(i for i, other in enumerate(ranked) if form_key(other) == key)
+            row["form"]["rank"] = start + 1
+            # A boundary-spanning tie cannot be fairly ordered by team name.
+            row["form"]["top_five"] = end < 5
+            row["form"]["bottom_five"] = start >= len(ranked) - 5
+    rows.sort(key=lambda row: (-row["points"], -row["goal_difference"], -row["scored"], row["team"].casefold()))
+    return rows
 
 
 def _form_table(played: List[Dict[str, Any]], window: int = FORM_WINDOW) -> List[Dict[str, Any]]:
@@ -2190,6 +2266,9 @@ def league_report(league_key: str, season: Optional[int] = None) -> Dict[str, An
         },
         "form": _form_table(played),
         "form_window": FORM_WINDOW,
+        # Additive fields: existing API consumers keep the same response shape.
+        "table": _season_table(matches) if league_key in DOMESTIC_TABLE_LEAGUES else None,
+        "last_result_at": max((match.get("utcDate") for match in played if match.get("utcDate") and (league_key not in DOMESTIC_TABLE_LEAGUES or _is_table_stage(match))), default=None),
     }
 
     _cache_put(cache_key, payload)
@@ -2319,6 +2398,8 @@ def league_rates() -> Dict[str, Any]:
             {
                 "league": report["league"],
                 "played": report["played"],
+                "teams": report.get("table"),
+                "last_result_at": report.get("last_result_at"),
                 "markets": [
                     {
                         "mercado": market["mercado"],

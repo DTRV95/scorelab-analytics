@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { TeamFormMark } from "@/components/TeamFormMark";
+import type { SeasonTeam } from "@/lib/leagueReport";
 
 /**
  * Os emblemas que já se sabe que não vêm.
@@ -114,6 +116,8 @@ export function MatchCrests({
   awayName,
   awayCrest,
   awayTla,
+  homeForm,
+  awayForm,
   size = 24,
 }: {
   homeName: string;
@@ -122,12 +126,14 @@ export function MatchCrests({
   awayName: string;
   awayCrest?: string | null;
   awayTla?: string | null;
+  homeForm?: SeasonTeam | null;
+  awayForm?: SeasonTeam | null;
   size?: number;
 }) {
   return (
     <span className="sl-crest-pair">
-      <TeamCrest name={homeName} crest={homeCrest} tla={homeTla} size={size} />
-      <TeamCrest name={awayName} crest={awayCrest} tla={awayTla} size={size} />
+      <span className="relative inline-flex"><TeamCrest name={homeName} crest={homeCrest} tla={homeTla} size={size} /><TeamFormMark team={homeForm ?? null} /></span>
+      <span className="relative inline-flex"><TeamCrest name={awayName} crest={awayCrest} tla={awayTla} size={size} /><TeamFormMark team={awayForm ?? null} /></span>
     </span>
   );
 }

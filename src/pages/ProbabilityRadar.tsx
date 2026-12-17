@@ -81,6 +81,9 @@ import {
 } from "@/hooks/usePullToRefresh";
 import { matchTips, type MatchTip } from "@/lib/matchTips";
 import { useLeagueRates } from "@/hooks/useLeagueRates";
+import { useSeasonForms } from "@/hooks/useSeasonForms";
+import { findSeasonTeam, formDescription } from "@/lib/teamForm";
+import type { LeagueRates } from "@/lib/leagueReport";
 import { fadeUp, stagger } from "@/lib/motion";
 
 const eur = new Intl.NumberFormat("pt-PT", {
@@ -150,6 +153,12 @@ function kickoffTime(kickoff: string | null) {
   return timeLabel(date);
 }
 
+function formDate(stamp: string | null | undefined) {
+  if (!stamp) return "Data dos resultados indisponível";
+  const date = new Date(stamp);
+  return Number.isNaN(date.getTime()) ? "Data dos resultados indisponível" : `Forma com resultados até ${new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" }).format(date)}`;
+}
+
 /**
  * What this game has that an ordinary game of its league does not.
  *
@@ -190,8 +199,10 @@ function BoardMatchRow({
   onFavourite,
   onAddToChallenge,
   verdict,
+  leagueRates,
 }: {
   match: BoardMatch;
+  leagueRates?: LeagueRates;
   /** Where this game stands out from its own competition. */
   tips: MatchTip[];
   isExpanded: boolean;
@@ -205,6 +216,9 @@ function BoardMatchRow({
   /** O jogo já jogado e marcado contra o que o quadro disse. */
   verdict?: ScoredMatch;
 }) {
+  const futureMatch = !!match.kickoff && Date.parse(match.kickoff) > Date.now() && !verdict;
+  const homeForm = futureMatch ? findSeasonTeam(leagueRates, match.home_name) : null;
+  const awayForm = futureMatch ? findSeasonTeam(leagueRates, match.away_name) : null;
   /**
    * Três momentos, e não dois.
    *
@@ -278,6 +292,7 @@ function BoardMatchRow({
         className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3 pr-1 text-left transition-colors hover:bg-muted/50 sm:px-4"
         onClick={onContinue}
         aria-label={`Abrir análise de ${match.home_name} vs ${match.away_name}`}
+        aria-description={[formDescription(homeForm), formDescription(awayForm)].filter(Boolean).join(". ") || undefined}
       >
         {/* A mesma linha que está no Início: jogo e mercado à esquerda, a
             probabilidade sozinha à direita, e a seta no fim, onde uma seta
@@ -291,6 +306,8 @@ function BoardMatchRow({
           awayName={match.away_name}
           awayCrest={match.away_crest}
           awayTla={match.away_tla}
+          homeForm={homeForm}
+          awayForm={awayForm}
         />
 
         <div className="min-w-0 flex-1">
@@ -670,13 +687,13 @@ export default function ProbabilityRadar() {
   const [skippedCount, setSkippedCount] = useState(0);
   // What each competition has given this season, to read every forecast on
   // this page against. One request for all of them, held for the session.
-  const rates = useLeagueRates();
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   // When the board on the screen was computed, and what the last press of
   // the refresh button did — the two things somebody needs to decide
   // whether to press it again.
   const [boardAt, setBoardAt] = useState(0);
+  const rates = useLeagueRates(boardAt);
   const [refreshNote, setRefreshNote] = useState("");
   const [activeDay, setActiveDay] = useState(0);
   // Yesterday sits in the same row of chips as today and tomorrow, and is
@@ -1042,6 +1059,7 @@ export default function ProbabilityRadar() {
 
     return [...groups.entries()].map(([league, items]) => ({ league, items }));
   }, [currentDay, curtos, onlyShortlist, onlyFavourites, favoritos, search]);
+  const formRates = useSeasonForms(pastOpen ? [] : leagueGroups.map((group) => group.league), rates);
 
   /**
    * As competições que hoje não jogam mas jogam mais à frente.
@@ -1428,6 +1446,7 @@ export default function ProbabilityRadar() {
                     </p>
                   ) : (
                   <div className="mt-4 space-y-5 xl:grid xl:grid-cols-2 xl:items-start xl:gap-5 xl:space-y-0">
+                    <p className="text-xs leading-5 text-muted-foreground xl:col-span-2">★ Entre as cinco melhores formas ou a melhorar · ☁ Entre as cinco piores formas. Símbolos dependem dos últimos resultados disponíveis de cada liga.</p>
                     {leagueGroups.map(({ league, items }) => (
                       <div key={league} className="overflow-hidden rounded-xl border border-border bg-card">
                         {/* O mesmo cabeçalho que todas as outras secções da
@@ -1439,11 +1458,13 @@ export default function ProbabilityRadar() {
                             {items.length}
                           </span>
                         </h2>
+                        {Array.isArray(formRates.get(league)?.teams) && <p className="px-3 pt-2 text-[11px] text-muted-foreground sm:px-4">{formDate(formRates.get(league)?.last_result_at)}</p>}
                         <div>
                           {items.map((match) => (
                             <BoardMatchRow
                               key={match.fixture_id}
                               match={match}
+                              leagueRates={formRates.get(match.league)}
                               tips={matchTips(
                                 match.mercados,
                                 rates.get(match.league),

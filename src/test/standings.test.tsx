@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { LeagueRates, SeasonTeam } from "@/lib/leagueReport";
+import { findSeasonTeam, formDescription } from "@/lib/teamForm";
+import { TeamFormMark } from "@/components/TeamFormMark";
+import { MatchCrests } from "@/components/TeamCrest";
+import { useSeasonForms } from "@/hooks/useSeasonForms";
+
+vi.mock("@/components/layout/AppLayout", () => ({ AppLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
+vi.mock("@/lib/leagueReport", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/leagueReport")>("@/lib/leagueReport")),
+  fetchLeagueReport: vi.fn(),
+}));
+import { fetchLeagueReport } from "@/lib/leagueReport";
+import Standings from "@/pages/Standings";
+
+const team: SeasonTeam = {
+  team_id: 1, team: "Sporting Clube de Teste", short_name: "Sporting Teste", tla: "SCT", crest: null,
+  played: 10, won: 5, drawn: 2, lost: 3, scored: 20, conceded: 12, goal_difference: 8, points: 17,
+  form: { played: 5, points: 10, run: "VVEVD", scored: 10, conceded: 5, previous_points: 7,
+    improving: true, rank: 3, top_five: true, bottom_five: false },
+};
+const rates: LeagueRates = { league: "Liga Portugal", played: 50, markets: [], teams: [team] };
+
+beforeEach(() => vi.clearAllMocks());
+afterEach(cleanup);
+
+describe("forma por equipa", () => {
+  it("reconcilia o nome curto exato e evita correspondências ambíguas", () => {
+    expect(findSeasonTeam(rates, " sporting  teste ")).toEqual(team);
+    expect(findSeasonTeam(rates, "Sporting")).toBeNull();
+    expect(findSeasonTeam({ ...rates, teams: [team, { ...team, team_id: 2 }] }, "Sporting Teste")).toBeNull();
+    expect(findSeasonTeam(undefined, "Sporting Teste")).toBeNull();
+  });
+
+  it("explica uma equipa que está a melhorar e também entre as piores", () => {
+    const both = { ...team, form: { ...team.form, top_five: false, bottom_five: true } };
+    render(<TeamFormMark team={both} />);
+    const description = formDescription(both)!;
+    expect(description).toMatch(/a melhorar/);
+    expect(description).toMatch(/cinco piores/);
+    expect(screen.getByRole("img", { name: description })).toBeInTheDocument();
+    expect(formDescription({ ...team, form: { ...team.form, played: 3 } })).toBeNull();
+  });
+
+  it("sobrepõe o indicador aos símbolos existentes na linha do jogo", () => {
+    render(<MatchCrests homeName="Sporting Teste" awayName="Outra equipa" homeForm={team} />);
+    expect(screen.getByRole("img", { name: /Sporting Clube de Teste:.*cinco melhores/ })).toBeInTheDocument();
+  });
+
+  it("obtém a forma quando a liga ainda não está na cache do quadro", async () => {
+    vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, league: "Eredivisie", goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5, table: [team] });
+    const empty = new Map<string, LeagueRates>();
+    const { result } = renderHook(() => useSeasonForms(["Eredivisie"], empty));
+    await waitFor(() => expect(findSeasonTeam(result.current.get("Eredivisie"), "Sporting Teste")).toEqual(team));
+    expect(fetchLeagueReport).toHaveBeenCalledWith("Eredivisie");
+  });
+});
+
+describe("classificações", () => {
+  it("mostra os dados reais recebidos e a sequência de forma", async () => {
+    vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5, table: [team], last_result_at: "2026-12-09T15:00:00Z" });
+    render(<MemoryRouter><Standings /></MemoryRouter>);
+    expect(await screen.findByText("Sporting Teste")).toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /Sporting Teste/ });
+    expect(within(row).getByText("17")).toBeInTheDocument();
+    expect(within(row).getByLabelText(/Últimos 5 jogos: VVEVD/)).toBeInTheDocument();
+    expect(screen.getByText(/não inclui eventuais penalizações/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Histórico de apostas/ })).toHaveAttribute("href", "/apostas");
+  });
+
+  it("indica quando o backend ainda não fornece uma tabela", async () => {
+    vi.mocked(fetchLeagueReport).mockResolvedValue({ ...rates, goals: { home_avg: 1, away_avg: 1, total_avg: 2 }, form: [], form_window: 5 });
+    render(<MemoryRouter><Standings /></MemoryRouter>);
+    expect(await screen.findByText(/tabela da época ainda não está disponível/)).toBeInTheDocument();
+  });
+});

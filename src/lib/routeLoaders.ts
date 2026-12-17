@@ -22,6 +22,7 @@ export const routeLoaders = {
   valor: () => import("@/pages/Value"),
   cantos: () => import("@/pages/CornerResults"),
   leagues: () => import("@/pages/Leagues"),
+  standings: () => import("@/pages/Standings"),
   matchDeepDive: () => import("@/pages/MatchDeepDive"),
   challenge: () => import("@/pages/Challenges"),
   challenges: () => import("@/pages/ChallengeCatalogue"),
@@ -44,7 +45,7 @@ const WARM: RouteKey[] = [
   "challenge",
   "probability",
   "challenges",
-  "looseBets",
+  "standings",
   "leagues",
 ];
 

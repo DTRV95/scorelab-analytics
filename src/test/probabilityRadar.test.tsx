@@ -580,7 +580,8 @@ describe("ProbabilityRadar board", () => {
 
     const first = renderPage();
     await screen.findByText("Porto vs Nacional");
-    const callsAfterFirstLoad = fetchMock.mock.calls.length;
+    const boardCalls = () => fetchMock.mock.calls.filter(([url]) => /\/data\/(status|probability-board)/.test(String(url))).length;
+    const callsAfterFirstLoad = boardCalls();
     expect(callsAfterFirstLoad).toBeGreaterThan(0);
 
     first.unmount();
@@ -589,7 +590,7 @@ describe("ProbabilityRadar board", () => {
     // Cached data renders straight away — no "a ligar ao motor" wait, and no
     // new network call for either the status check or the board itself.
     expect(screen.getByText("Porto vs Nacional")).toBeInTheDocument();
-    expect(fetchMock.mock.calls.length).toBe(callsAfterFirstLoad);
+    expect(boardCalls()).toBe(callsAfterFirstLoad);
   });
 
   it("still fetches fresh data when the user asks for a refresh", async () => {
